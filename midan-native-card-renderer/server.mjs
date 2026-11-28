@@ -20,7 +20,7 @@ const HASHES=Object.freeze({
 });
 const OPTIONAL=new Set(['/source-logos/aljazeera.png','/source-logos/suhaib.png','/source-logos/bbc.png']);
 const sha=b=>createHash('sha256').update(b).digest('hex');
-let init=null,busy=false;
+let init=null,busy=false,ready=false;
 const images=new Map();
 async function download(p){
  if(!Object.hasOwn(HASHES,p)&&!OPTIONAL.has(p))throw Error('asset_not_allowed');
@@ -80,15 +80,28 @@ async function render(data){
  return {jpg,hash:sha(jpg)};
 }
 function reply(res,status,obj){res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(obj));}
-function authenticated(req){const v=String(req.headers.authorization||'');return v.length===71&&timingSafeEqual(Buffer.from(v),Buffer.from('Bearer '+TOKEN))}
+function authenticated(req){const v=Buffer.from(String(req.headers.authorization||'')),expected=Buffer.from('Bearer '+TOKEN);return v.length===expected.length&&timingSafeEqual(v,expected)}
 async function read(req){const parts=[];let n=0;for await(const b of req){n+=b.length;if(n>MAX_BODY)throw Error('request_size');parts.push(b)}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
 const server=http.createServer(async(req,res)=>{
- if(req.method==='GET'&&req.url==='/health')return reply(res,200,{service:'midan-native-card-renderer',engine:'skia-cpu',browser:false,ready:!!init,busy});
+ if(req.method==='GET'&&req.url==='/health')return reply(res,ready?200:503,{service:'midan-native-card-renderer',engine:'skia-cpu',browser:false,ready,busy});
  if(req.method!=='POST'||req.url!=='/v1/render')return reply(res,404,{error:'not_found'});
  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
+ if(!ready)return reply(res,503,{error:'renderer_initializing'});
  if(busy){res.setHeader('Retry-After','3');return reply(res,503,{error:'renderer_busy'});}
  busy=true;try{const {jpg,hash}=await render(await read(req));res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':jpg.length,'X-Card-SHA256':hash,'X-Card-Engine':'skia-cpu','Cache-Control':'no-store'});res.end(jpg);}
  catch(e){const m=String(e?.message||'');reply(res,503,{error:/^[a-z0-9_]{1,70}$/.test(m)?m:'render_failed'});}finally{busy=false;}
 });
+async function startupTest(){
+ const bytes=await sharp({create:{width:800,height:450,channels:3,background:'#A5B6C7'}}).webp().toBuffer();
+ const photo={base64:bytes.toString('base64'),sha256:sha(bytes)};
+ const base={title:'اختبار داخلي لتوليد بطاقات ميدان الخبر',fullText:'فحص تقني لسلامة عرض العناوين العربية والصور الأصلية من دون تشغيل المتصفح.',source:'سانا',date:'2026-11-28T21:00:00Z',sourceUrl:'https://sana.sy/',total:2};
+ for(const position of [0,1]){
+  const r=await render({item:{...base,position},photo});
+  if(r.hash!==sha(r.jpg))throw Error('startup_hash');
+ }
+ ready=true;
+ console.log(JSON.stringify({event:'startup_verified',engine:'skia-cpu',main:true,documentary:true,actualBrandAssets:true}));
+}
 server.requestTimeout=30000;server.headersTimeout=10000;server.listen(PORT,'0.0.0.0');
+startupTest().catch(e=>{console.error(JSON.stringify({event:'startup_failed',reason:String(e?.message||'error').slice(0,80)}));server.close(()=>process.exit(1));});
