@@ -1,0 +1,17 @@
+{
+  "name": "midan-native-card-renderer",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "engines": {
+    "node": "22.x"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "check": "node --check server.mjs && node --check template.mjs"
+  },
+  "dependencies": {
+    "skia-canvas": "3.0.8",
+    "sharp": "0.34.5"
+  }
+}
