@@ -16,6 +16,26 @@ PINS = {
     "dallalna": ("com.dallalna.android", None),
 }
 
+def extract_certificate(sig):
+    # Android SDK output differs across build-tools releases.
+    pattern = re.compile(r"^[ \t]*(?:(Signer #[0-9]+)|((?:V1|V2|V3|V3\.1|V4) Signer(?: #[0-9]+)?):?)[ \t]+certificate SHA-256 digest:[ \t]*([0-9a-f]{64})[ \t\r]*$", re.I | re.M)
+    matches = list(pattern.finditer(sig))
+    seen = set()
+    values = set()
+    for m in matches:
+        label = (m.group(1) or m.group(2)).lower()
+        if re.search(r"#[0-9]+", label) and not label.endswith("#1"):
+            raise ValueError("Multiple signer indices")
+        scheme = label.split(" signer")[0] if m.group(2) else "legacy"
+        if scheme in seen:
+            raise ValueError("Repeated signer in scheme")
+        seen.add(scheme)
+        values.add(m.group(3).lower())
+    fields = [line for line in sig.splitlines() if re.search(r"certificate SHA-256 digest\s*:", line, re.I) and not re.match(r"^\s*Source Stamp", line, re.I)]
+    if not matches or len(fields) != len(matches) or len(values) != 1:
+        raise ValueError("Unexpected signing identities or unrecognized certificate format")
+    return next(iter(values))
+
 def inspect(path, aapt="aapt", apksigner="apksigner"):
     path = pathlib.Path(path)
     if path.is_symlink() or not path.is_file() or not 1024 <= path.stat().st_size <= MAX_BYTES:
@@ -30,15 +50,13 @@ def inspect(path, aapt="aapt", apksigner="apksigner"):
     if not 0 < code <= 2100000000 or not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", name):
         raise ValueError("Invalid version")
     sig = subprocess.check_output([apksigner, "verify", "--verbose", "--print-certs", str(path)], text=True, timeout=120, stderr=subprocess.STDOUT)
-    certs = re.findall(r"^[ \t]*Signer #[0-9]+ certificate SHA-256 digest:[ \t]*([0-9a-fA-F]{64})[ \t\r]*$", sig, re.M | re.I)
-    if len(certs) != 1:
-        raise ValueError("Unexpected signing identities: " + str(len(certs)) + "; certificate field labels=" + repr([line.split(":",1)[0][:100] for line in sig.splitlines() if "certificate" in line.lower() and "digest" in line.lower()][:12]))
+    cert = extract_certificate(sig)
     digest = hashlib.sha256()
     with path.open("rb") as file:
         while chunk := file.read(1024 * 1024):
             digest.update(chunk)
     return {"packageName": pkg, "versionCode": code, "versionName": name,
-            "certificateSha256": certs[0].lower(), "apkSha256": digest.hexdigest(),
+            "certificateSha256": cert, "apkSha256": digest.hexdigest(),
             "apkSize": path.stat().st_size}
 
 def validate(app, baseline, incoming):
