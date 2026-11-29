@@ -1,0 +1,78 @@
+{
+  "method": "local APK signing-block signature and chunked content-digest verification; binary manifest parsed; not a device install test or publication approval",
+  "publicationAuthorized": false,
+  "records": {
+    "midan-github-baseline": {
+      "packageName": "com.midanalkhabar.app",
+      "versionCode": 14,
+      "versionName": "1.3.10",
+      "sha256": "cc1690c671fc9039bec5b8391c24540e70cbe02b03c43a218796003ff26c10f9",
+      "apkSize": 3133529,
+      "certificateSha256": [
+        "079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c"
+      ],
+      "schemes": [
+        "v2"
+      ],
+      "disposition": "existing_public_release"
+    },
+    "midan-library": {
+      "packageName": "com.midanalkhabar.app",
+      "versionCode": 16,
+      "versionName": "1.3.12",
+      "sha256": "73cd5eaf7e7c570ac7430e07d8f67e7f6f9850cb5a8ecde9bdd9f101fa58be74",
+      "apkSize": 3182918,
+      "certificateSha256": [
+        "079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c"
+      ],
+      "schemes": [
+        "v2"
+      ],
+      "disposition": "local_reference_only"
+    },
+    "hasibat-library": {
+      "packageName": "com.syrianlira.calculator",
+      "versionCode": 39,
+      "versionName": "1.8.26",
+      "sha256": "c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44",
+      "apkSize": 11980513,
+      "certificateSha256": [
+        "ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5"
+      ],
+      "schemes": [
+        "v2"
+      ],
+      "disposition": "local_reference_only"
+    },
+    "shamna-library": {
+      "packageName": "com.shamna.qa",
+      "versionCode": 8,
+      "versionName": "1.7",
+      "sha256": "bc13911d83e2939c40cdebe45210c80cd4a5a33cfa966e38397c81ff15b11dd9",
+      "apkSize": 378517,
+      "certificateSha256": [
+        "65f1224f1c8539870478c1ffccfb82e02adf803686eab1a17385e547239f863e"
+      ],
+      "schemes": [
+        "v2",
+        "v3"
+      ],
+      "disposition": "qa_identity_only"
+    },
+    "dallalna-library": {
+      "packageName": "org.chromium.webapk.af096dfb94eddea96_v2",
+      "versionCode": 1,
+      "versionName": "1",
+      "sha256": "3210b204e529984aa3c58d89006b3434f8baf254b68b812b76b3e5fede0a1115",
+      "apkSize": 379419,
+      "certificateSha256": [
+        "f4ee8d15ea98a4eb12e476aa3a060f8aea6f9a6676a6325691383893e448f7e0",
+        "f9a8f75a7f0b5d2ccae8c2b570855640e709995558cd9706af74b84e68962faa"
+      ],
+      "schemes": [
+        "v2"
+      ],
+      "disposition": "wrong_package_for_native_update"
+    }
+  }
+}
