@@ -1,3 +1,6 @@
+function omitNamedSource(item){
+ try{const u=new URL(String(item?.sourceUrl||''));return u.protocol==='https:'&&u.hostname==='t.me'&&!u.username&&!u.password&&!u.port&&/^\/(?:s\/)?(?:alkhabour|suhebb0|sohebb1993|d24net|euphrats_post|nahermedia|alekhbariahsy)\/[1-9]\d*\/?$/i.test(u.pathname)}catch{return false}
+}
 export function createTemplate(runtime){const document=runtime.document,FontFace=runtime.FontFace;return (()=>{"use strict";
 const W=1080,H=1350, F='"Midan Plex Arabic"', C={navy:"#06142B",blue:"#0A2D60",gold:"#F0BC55",white:"#F4F7FC",muted:"#C7D8EC"};
 const entities={amp:"&",lt:"<",gt:">",quot:'"',apos:"'",nbsp:" ",ndash:"–",mdash:"—",hellip:"…"};
@@ -19,7 +22,7 @@ function documentary(item,photo,brand,logo){
  g.fillRect(0,95,W,3);g.fillStyle="#0B2344";g.fillRect(0,98,W,1130);
  contain(g,photo,0,98,W,1130);
  g.fillStyle=C.gold;g.fillRect(0,1228,W,3);
- font(g,31,600);g.fillStyle=C.white;const source="المصدر: "+clean(item.source||"ميدان الخبر");let size=31;while(size>20&&g.measureText(source).width>630)font(g,--size,600);g.fillText(source,logo?965:1030,1290);if(logo)contain(g,logo,980,1252,50,50);
+ font(g,31,600);g.fillStyle=C.white;const source=omitNamedSource(item)?"":"المصدر: "+clean(item.source||"ميدان الخبر");let size=31;while(size>20&&g.measureText(source).width>630)font(g,--size,600);g.fillText(source,logo?965:1030,1290);if(logo)contain(g,logo,980,1252,50,50);
  g.direction="ltr";g.textAlign="left";g.font="600 29px "+F;g.fillStyle=C.gold;g.fillText("@maydan_alkhabar",42,1290);
  return{canvas:c,title:"",summary:"",layout:{photo:true,kind:"documentary",width:W,height:H,font:"IBM Plex Sans Arabic"}};
 }
@@ -28,7 +31,7 @@ async function render(item){
  const title=clean(item.title),summary=brief(title,item.fullText||item.summary||"");if(!title||!item.photo)throw Error("missing_title_or_photo");
  const [regular,semibold]=await Promise.all([new FontFace("Midan Plex Arabic","url(/assets/midan-plex-regular.ttf)",{weight:"400"}).load(),new FontFace("Midan Plex Arabic","url(/assets/midan-plex-semibold.ttf)",{weight:"600"}).load()]);document.fonts.add(regular);document.fonts.add(semibold);
  const [photo,brand]=await Promise.all([image(item.photo),image("/assets/icon-192-v2.png")]);
- const logoUrl=/سانا/.test(item.source)?"/source-logos/sana.png":/الجزيرة/.test(item.source)?"/source-logos/aljazeera.png":/صهيب/.test(item.source)?"/source-logos/suhaib.png":/بي بي سي/.test(item.source)?"/source-logos/bbc.png":"";
+ const logoUrl=omitNamedSource(item)?"":/سانا/.test(item.source)?"/source-logos/sana.png":/الجزيرة/.test(item.source)?"/source-logos/aljazeera.png":/صهيب/.test(item.source)?"/source-logos/suhaib.png":/بي بي سي/.test(item.source)?"/source-logos/bbc.png":"";
  const logo=logoUrl?await image(logoUrl).catch(()=>null):null;
  if(item.position>0)return documentary(item,photo,brand,logo);
  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d",{alpha:false});
@@ -43,7 +46,7 @@ async function render(item){
  if(!tl)throw Error("title_does_not_fit");paint(g,tl,tb,600,C.white);
  if(summary){const sb={x:58,y:tb.y+tb.h+13,w:964,h:1196-(tb.y+tb.h+13)-15};summaryLayout=fit(g,summary,sb.w,sb.h,40,31,400,4);if(!summaryLayout)throw Error("summary_does_not_fit");g.fillStyle=C.gold;g.fillRect(977,sb.y+3,47,3);paint(g,summaryLayout,sb,400,C.muted)}
  g.fillStyle=C.navy;g.fillRect(0,1196,W,154);g.fillStyle=C.gold;g.fillRect(48,1196,984,2);
- const source="المصدر: "+clean(item.source||"ميدان الخبر");let size=29;font(g,size,600);while(size>19&&g.measureText(source).width>580)font(g,--size,600);g.fillStyle=C.white;g.fillText(source,logo?965:1024,1249);
+ const source=omitNamedSource(item)?"":"المصدر: "+clean(item.source||"ميدان الخبر");let size=29;font(g,size,600);while(size>19&&g.measureText(source).width>580)font(g,--size,600);g.fillStyle=C.white;g.fillText(source,logo?965:1024,1249);
  if(logo)contain(g,logo,980,1210,44,44);
  let date="";try{date=new Intl.DateTimeFormat("ar-SY",{timeZone:"Asia/Damascus",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(item.date))}catch{}font(g,23,400);g.textAlign="left";g.fillStyle=C.muted;g.fillText(date,48,1249);
  g.fillStyle="#0C325D";g.beginPath();g.roundRect(48,1270,984,61,12);g.fill();font(g,28,600);g.fillStyle=C.white;g.fillText("تيليجرام",1007,1310);g.textAlign="left";g.direction="ltr";g.fillStyle=C.gold;g.fillText("@maydan_alkhabar",75,1310);
