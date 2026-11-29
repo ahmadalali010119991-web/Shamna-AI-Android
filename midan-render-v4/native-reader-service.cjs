@@ -4,7 +4,7 @@ const os=require('node:os'),path=require('node:path'),crypto=require('node:crypt
 const {pipeline}=require('node:stream/promises');
 const {readAndPrepare,validateRef,connectBot,MAX_BYTES}=require('./native-reader.cjs');
 const codes=new Set(['INVALID_REF','UNAPPROVED_REF','INVALID_SIZE','INVALID_DOCUMENT_ID','INVALID_REVISION','MESSAGE_IDENTITY_MISMATCH','NATIVE_VIDEO_REQUIRED','MEDIA_IDENTITY_MISMATCH','RESTRICTED_MEDIA','PEER_IDENTITY_MISMATCH','DOWNLOAD_SIZE_MISMATCH','WRITE_FAILED','DOWNLOAD_INCOMPLETE','DOCUMENT_REPLACED','OUTPUT_PROOF_INVALID','READER_NOT_CONFIGURED','BOT_IDENTITY_MISMATCH','INVALID_VIDEO','OUTPUT_VALIDATION_FAILED','AUDIO_CHANNELS_CHANGED','UNSUPPORTED_EXTRA_MEDIA_TRACKS','NON_SQUARE_PIXELS_REQUIRE_REVIEW']);
-const errorCode=e=>codes.has(e?.message)?e.message:'READER_PROCESS_FAILED';
+const errorCode=e=>codes.has(e?.message)||/^(?:MT_AUTH|MT_IDENTITY|MT_RESOLVE|MT_READ|MT_DOWNLOAD|TRANSCODE)_[A-Z_]{1,60}$/.test(e?.message||'')?e.message:'READER_PROCESS_FAILED';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const hex64=/^[a-f0-9]{64}$/;
 const JOB_TIMEOUT=480000,RESULT_TTL=600000;
