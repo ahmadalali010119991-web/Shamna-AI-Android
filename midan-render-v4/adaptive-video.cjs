@@ -6,9 +6,9 @@ const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {createHash}=require('node:crypto');
 const TARGET_BYTES=19000000;
-const run=(bin,args,timeout=240000)=>execFileSync(bin,args,{timeout,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});
+const run=(bin,args,timeout=240000,phase='PROCESS')=>{try{return execFileSync(bin,args,{timeout,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});}catch(e){const kind=e?.code==='ETIMEDOUT'?'TIMEOUT':e?.signal?'SIGNAL':'FAILED';throw Error('TRANSCODE_'+phase+'_'+kind);}};
 function probe(file){
- const m=JSON.parse(run('ffprobe',['-v','error','-show_format','-show_streams','-of','json',file],15000));
+ const m=JSON.parse(run('ffprobe',['-v','error','-show_format','-show_streams','-of','json',file],15000,'PROBE'));
  const v=m.streams.find(s=>s.codec_type==='video'&&!s.disposition?.attached_pic),audio=m.streams.filter(s=>s.codec_type==='audio');
  const duration=Number(m.format?.duration),bytes=fs.statSync(file).size;
  if(!v||!Number.isFinite(duration)||duration<=0||!v.width||!v.height||bytes<64)throw Error('INVALID_VIDEO');
@@ -46,7 +46,7 @@ async function sha(file){const h=createHash('sha256');for await(const chunk of f
 function validate(original,out,file){
  if(!compatible(out)||!fastStart(file)||out.audio.length!==original.audio.length||out.subtitles.length!==original.subtitles.length||out.videoCount!==original.videoCount||Math.abs(out.duration-original.duration)>Math.max(0.35,2/(original.fps||25)))throw Error('OUTPUT_VALIDATION_FAILED');
  for(let i=0;i<out.audio.length;i++)if(out.audio[i].channels!==original.audio[i].channels)throw Error('AUDIO_CHANNELS_CHANGED');
- run('ffmpeg',['-v','error','-xerror','-nostdin','-threads','2','-i',file,'-map','0:'+out.video.index,'-map','0:a?','-f','null','-']);
+ run('ffmpeg',['-v','error','-xerror','-nostdin','-threads','2','-i',file,'-map','0:'+out.video.index,'-map','0:a?','-f','null','-'],120000,'VERIFY');
 }
 async function prepareAdaptiveVideo(input,{targetBytes=TARGET_BYTES}={}){
  const source=probe(input);const inputHash=await sha(input);const p=plan(source,targetBytes);
@@ -60,13 +60,16 @@ async function prepareAdaptiveVideo(input,{targetBytes=TARGET_BYTES}={}){
    dir=fs.mkdtempSync(path.join(os.tmpdir(),'midan-adaptive-'));output=path.join(dir,'video.mp4');
    const args=['-hide_banner','-loglevel','error','-nostdin','-n','-i',input,'-map','0:'+source.video.index,'-map','0:a?','-map','0:s?','-dn'];
    if(source.bytes<=targetBytes&&compatible(source)){
-    mode='remux';run('ffmpeg',[...args,'-c','copy','-movflags','+faststart',output]);
+    mode='remux';run('ffmpeg',[...args,'-c','copy','-movflags','+faststart',output],120000,'REMUX');
    }else{
-    mode='adaptive';const filter=['scale='+p.width+':'+p.height+':flags=lanczos','setsar=1'];if(source.fps>30.01)filter.push('fps=30');
-    const video=['-vf',filter.join(','),'-c:v','libx264','-preset','veryfast','-threads','2','-pix_fmt','yuv420p','-b:v',p.bitrate+'k','-passlogfile',path.join(dir,'pass')];
-    run('ffmpeg',[...args,...video,'-pass','1','-an','-sn','-f','null',os.devNull]);
+    mode='adaptive';const largeWork=source.duration>60||source.width*source.height*source.duration>40000000;
+    const filter=['scale='+p.width+':'+p.height+':flags=bilinear','setsar=1'];if(source.fps>30.01)filter.push('fps=30');
+    // Single-pass constrained rate avoids a second full decode/encode on small CPU instances.
+    const minK=p.cap>480?850:p.cap>360?450:300;
+    const rate=Math.max(minK,Math.floor(p.bitrate*0.94)),buffer=Math.max(150,Math.floor(rate/2));
+    const video=['-filter_threads','1','-vf',filter.join(','),'-c:v','libx264','-preset',largeWork?'ultrafast':'superfast','-threads','2','-pix_fmt','yuv420p','-b:v',rate+'k','-maxrate',rate+'k','-bufsize',buffer+'k'];
     const audio=['-c:a','aac',...p.audioRates.flatMap((k,i)=>['-b:a:'+i,k+'k'])];
-    run('ffmpeg',[...args,...video,'-pass','2',...audio,'-c:s','copy','-movflags','+faststart',output]);
+    run('ffmpeg',[...args,...video,...audio,'-c:s','copy','-movflags','+faststart',output],300000,'ENCODE');
    }
    const out=probe(output);validate(source,out,output);
    if(mode==='adaptive'&&compatible(source)&&fastStart(input)&&out.bytes>=source.bytes){dispose();output=input;mode='original';validate(source,source,input);}
