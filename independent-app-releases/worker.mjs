@@ -13,7 +13,7 @@ const catalog={
       "releaseTag": "midan-v1.3.10",
       "sha256": "cc1690c671fc9039bec5b8391c24540e70cbe02b03c43a218796003ff26c10f9",
       "provider": "github",
-      "verification": "existing-release-metadata"
+      "verification": "download-and-android-signature-verified"
     },
     "hasibat": {
       "name": "حاسبة الليرة",
@@ -42,6 +42,17 @@ const catalog={
   }
 };
 
+const verifiedRelease={
+  "versionCode": 14,
+  "versionName": "1.3.10",
+  "packageName": "com.midanalkhabar.app",
+  "apkUrl": "https://github.com/ahmadalali010119991-web/Shamna-AI-Android/releases/download/midan-v1.3.10/Midan-AlKhabar-v1.3.10.apk",
+  "sha256": "cc1690c671fc9039bec5b8391c24540e70cbe02b03c43a218796003ff26c10f9",
+  "certificateSha256": "079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c",
+  "bytes": 3133529,
+  "status": "verified_public_baseline",
+  "automaticIngestionVerified": false
+};
 const headers={'cache-control':'no-store','x-content-type-options':'nosniff','referrer-policy':'no-referrer'};
 function json(data,status=200){return Response.json(data,{status,headers});}
 export default {async fetch(request){
@@ -51,6 +62,13 @@ export default {async fetch(request){
  if(u.pathname==='/logo.webp'&&!u.search)return new Response(request.method==='HEAD'?null:Uint8Array.from(atob(logo),c=>c.charCodeAt(0)),{headers:{...headers,'content-type':'image/webp'}});
  if(u.pathname==='/health'&&!u.search)return json({ok:true,schemaVersion:1,applications:Object.keys(catalog.apps).length,automaticUpdateVerified:false});
  if(u.pathname==='/api/apps'&&!u.search)return json(catalog);
+ if(u.pathname==='/api/release'){
+  if(u.searchParams.size!==1||u.searchParams.getAll('app').length!==1)return json({error:'invalid_app'},400);
+  const app=u.searchParams.get('app');
+  if(app==='midan'||app==='midan-alkhabar')return json(verifiedRelease);
+  if(['hasibat','shamna','dallalna'].includes(app))return json({error:'no_verified_public_baseline'},503);
+  return json({error:'invalid_app'},400);
+ }
  const match=/^\/download\/(midan|hasibat|shamna|dallalna)$/.exec(u.pathname);
  const id=match&&!u.search?match[1]:u.pathname==='/api/download'&&u.searchParams.size===1?u.searchParams.get('app'):null;
  if(!id||!Object.hasOwn(catalog.apps,id))return json({error:'not_found'},404);
