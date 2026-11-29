@@ -14,7 +14,7 @@ function stageFailure(stage,e){
  if(e instanceof TypeError)return Error(stage+'_TYPE_ERROR');
  return Error(stage+'_FAILED');
 }
-async function stage(name,fn){try{return await fn()}catch(e){if(/^[A-Z_]{1,80}$/.test(e?.message||'')&&/^(?:INVALID_|UNAPPROVED_|NATIVE_|RESTRICTED_|PEER_|MEDIA_|MESSAGE_|DOCUMENT_|DOWNLOAD_|WRITE_|OUTPUT_|AUDIO_|UNSUPPORTED_|NON_SQUARE_|BOT_|READER_)/.test(e.message))throw e;throw stageFailure(name,e)}}
+async function stage(name,fn){try{return await fn()}catch(e){if(/^[A-Z_]{1,80}$/.test(e?.message||'')&&/^(?:INVALID_|UNAPPROVED_|NATIVE_|RESTRICTED_|PEER_|MEDIA_|MESSAGE_|DOCUMENT_|DOWNLOAD_|WRITE_|OUTPUT_|AUDIO_|UNSUPPORTED_|NON_SQUARE_|BOT_|READER_|TRANSCODE_)/.test(e.message))throw e;throw stageFailure(name,e)}}
 
 function validateRef(ref){
  if(!ref||typeof ref!=='object'||Array.isArray(ref))fail('INVALID_REF');
