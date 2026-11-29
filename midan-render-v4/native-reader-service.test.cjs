@@ -1,0 +1,11 @@
+'use strict';
+const assert=require('node:assert/strict'),crypto=require('node:crypto');
+const {createServer}=require('./native-reader-service.cjs');
+(async()=>{const key='a'.repeat(64),server=createServer({MIDAN_READER_HMAC:key});await new Promise(r=>server.listen(0,'127.0.0.1',r));const base='http://127.0.0.1:'+server.address().port;
+ try{let r=await fetch(base+'/health');assert.equal(r.status,200);assert.equal((await r.json()).ready,false);
+ r=await fetch(base+'/v1/prepare',{method:'POST',body:'{}'});assert.equal(r.status,401);
+ const body='{}',ts=String(Math.floor(Date.now()/1000)),nonce='b'.repeat(32),hash=crypto.createHash('sha256').update(body).digest('hex'),sig=crypto.createHmac('sha256',Buffer.from(key,'hex')).update(['POST','/v1/prepare',ts,nonce,hash].join('\n')).digest('hex');const headers={'content-type':'application/json','x-midan-timestamp':ts,'x-midan-nonce':nonce,'x-midan-signature':sig};
+ r=await fetch(base+'/v1/prepare',{method:'POST',headers,body});assert.equal(r.status,503);assert.equal((await r.json()).error,'reader_not_configured');
+ r=await fetch(base+'/v1/prepare',{method:'POST',headers,body});assert.equal(r.status,401);
+ r=await fetch(base+'/arbitrary-url');assert.equal(r.status,404);console.log(JSON.stringify({passed:5,liveTelegram:false}));
+ }finally{await new Promise(r=>server.close(r))}})().catch(e=>{console.error(e);process.exitCode=1;});
