@@ -1,0 +1,25 @@
+name: Independent release baseline audit
+on:
+  push:
+    branches: [independent-app-releases-v1-20261130]
+    paths: ['.github/workflows/independent-release-baseline-audit.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Audit existing files only
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME"
+          tools="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$tools/aapt"
+          test -x "$tools/apksigner"
+          python3 independent-app-releases/audit_baselines.py --aapt "$tools/aapt" --apksigner "$tools/apksigner"
