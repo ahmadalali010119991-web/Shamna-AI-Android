@@ -1,0 +1,41 @@
+{
+  "schemaVersion": 1,
+  "policy": "existing-approved-downloads-only",
+  "automaticUpdateVerified": false,
+  "apps": {
+    "midan": {
+      "name": "ميدان الخبر",
+      "apk": "Midan-AlKhabar-v1.3.10.apk",
+      "url": "https://github.com/ahmadalali010119991-web/Shamna-AI-Android/releases/download/midan-v1.3.10/Midan-AlKhabar-v1.3.10.apk",
+      "bytes": 3133529,
+      "releaseTag": "midan-v1.3.10",
+      "sha256": "cc1690c671fc9039bec5b8391c24540e70cbe02b03c43a218796003ff26c10f9",
+      "provider": "github",
+      "verification": "existing-release-metadata"
+    },
+    "hasibat": {
+      "name": "حاسبة الليرة",
+      "apk": "Hasibat-AlLira-v1.8.26.apk",
+      "url": "https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Hasibat-AlLira-v1.8.26.apk",
+      "bytes": 11980513,
+      "provider": "supabase",
+      "verification": "existing-storage-metadata"
+    },
+    "shamna": {
+      "name": "Shamna AI",
+      "apk": "Shamna-AI-v1.7-Hourly-79-Facts.apk",
+      "url": "https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Shamna-AI-v1.7-Hourly-79-Facts.apk",
+      "bytes": 378517,
+      "provider": "supabase",
+      "verification": "existing-storage-metadata"
+    },
+    "dallalna": {
+      "name": "دلّالنا",
+      "apk": "Dallalna-2.apk",
+      "url": "https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Dallalna-2.apk",
+      "bytes": 379419,
+      "provider": "supabase",
+      "verification": "existing-storage-metadata"
+    }
+  }
+}
