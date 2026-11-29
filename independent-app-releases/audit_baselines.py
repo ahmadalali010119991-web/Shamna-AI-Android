@@ -52,10 +52,12 @@ def route_check(app, row):
     except urllib.error.HTTPError as error:
         return error.code == 302 and error.headers.get("Location") == row["url"]
 
-def audit(aapt, apksigner):
+def audit(aapt, apksigner, selected=None):
     catalog=json.loads((ROOT/"baseline_catalog.json").read_text("utf-8"))
     results=[]
     for app,row in catalog["apps"].items():
+        if selected and app not in selected:
+            continue
         out={"app":app, "gatewayRedirectVerified":False, "baselineVerified":False}
         try:
             out["gatewayRedirectVerified"]=route_check(app,row)
@@ -95,7 +97,8 @@ def audit(aapt, apksigner):
 if __name__=="__main__":
     import argparse
     parser=argparse.ArgumentParser()
+    parser.add_argument("--app", action="append", choices=["midan","hasibat","shamna","dallalna"])
     parser.add_argument("--aapt",default="aapt")
     parser.add_argument("--apksigner",default="apksigner")
     args=parser.parse_args()
-    raise SystemExit(0 if audit(args.aapt,args.apksigner) else 1)
+    raise SystemExit(0 if audit(args.aapt,args.apksigner,args.app) else 1)
