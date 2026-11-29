@@ -37,7 +37,7 @@ async function render(item){
  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d",{alpha:false});
  g.fillStyle=C.navy;g.fillRect(0,0,W,H);g.fillStyle=C.blue;g.fillRect(0,105,W,1094);
  contain(g,brand,932,17,72,72);font(g,36,600);g.fillStyle=C.white;g.fillText("ميدان الخبر",909,65);
- font(g,27,600);g.fillStyle=C.gold;g.textAlign="left";g.fillText(item.total>1?"منشور من المصدر   •   1 / "+item.total:"منشور من المصدر",46,64);
+ font(g,27,600);g.fillStyle=C.gold;g.textAlign="left";g.fillText(omitNamedSource(item)?(item.total>1?"1 / "+item.total:""):(item.total>1?"منشور من المصدر   •   1 / "+item.total:"منشور من المصدر"),46,64);
  g.fillStyle=C.gold;g.fillRect(0,104,W,3);
  const photoY=107,photoH=summary?548:655;g.fillStyle="#0B2344";g.fillRect(0,photoY,W,photoH);contain(g,photo,0,photoY,W,photoH);
  const start=photoY+photoH;g.fillStyle=C.gold;g.fillRect(0,start,W,3);g.fillStyle=C.blue;g.fillRect(0,start+3,W,1196-start-3);
