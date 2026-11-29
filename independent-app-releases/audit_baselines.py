@@ -4,6 +4,7 @@ import json
 import pathlib
 import tempfile
 import urllib.parse
+import urllib.error
 import urllib.request
 from verify_release import inspect, PINS
 
@@ -14,7 +15,7 @@ HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubus
 def check_url(url):
     u = urllib.parse.urlsplit(url)
     if u.scheme != "https" or u.hostname not in HOSTS or u.username or u.password or u.port or u.fragment:
-        raise ValueError("unapproved download host")
+        raise ValueError("unapproved download host: " + str(u.hostname))
 class SafeRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         check_url(newurl)
@@ -40,7 +41,7 @@ def download(row, path):
                 raise ValueError("size exceeds baseline")
             file.write(chunk)
     if total != expected:
-        raise ValueError("size differs from baseline")
+        raise ValueError("size differs from baseline: received %d, expected %d" % (total,expected))
 
 def route_check(app, row):
     import urllib.error
@@ -81,6 +82,12 @@ def audit(aapt, apksigner):
         except Exception as e:
             out["status"]="audit_failed"
             out["errorType"]=type(e).__name__
+            if isinstance(e, urllib.error.HTTPError):
+                out["httpStatus"]=e.code
+            elif isinstance(e, ValueError):
+                out["detail"]=str(e)[:200]
+            elif hasattr(e,"returncode"):
+                out["toolExitCode"]=e.returncode
         results.append(out)
     print(json.dumps(results,indent=2,ensure_ascii=False))
     return all(r["gatewayRedirectVerified"] and r["baselineVerified"] for r in results)
