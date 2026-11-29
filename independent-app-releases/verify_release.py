@@ -30,9 +30,9 @@ def inspect(path, aapt="aapt", apksigner="apksigner"):
     if not 0 < code <= 2100000000 or not re.fullmatch(r"[A-Za-z0-9._+-]{1,64}", name):
         raise ValueError("Invalid version")
     sig = subprocess.check_output([apksigner, "verify", "--verbose", "--print-certs", str(path)], text=True, timeout=120, stderr=subprocess.STDOUT)
-    certs = re.findall(r"^Signer #[0-9]+ certificate SHA-256 digest:\s*([0-9a-fA-F]{64})\s*$", sig, re.M)
+    certs = re.findall(r"^[ \t]*Signer #[0-9]+ certificate SHA-256 digest:[ \t]*([0-9a-fA-F]{64})[ \t\r]*$", sig, re.M | re.I)
     if len(certs) != 1:
-        raise ValueError("Unexpected signing identities")
+        raise ValueError("Unexpected signing identities: " + str(len(certs)) + "; certificate field labels=" + repr([line.split(":",1)[0][:100] for line in sig.splitlines() if "certificate" in line.lower() and "digest" in line.lower()][:12]))
     digest = hashlib.sha256()
     with path.open("rb") as file:
         while chunk := file.read(1024 * 1024):
