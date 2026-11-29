@@ -23,3 +23,6 @@ jobs:
           test -x "$tools/aapt"
           test -x "$tools/apksigner"
           python3 independent-app-releases/audit_baselines.py --app midan --aapt "$tools/aapt" --apksigner "$tools/apksigner"
+
+      - name: Verify live legacy Midan bridge
+        run: python3 independent-app-releases/audit_legacy_bridge.py
