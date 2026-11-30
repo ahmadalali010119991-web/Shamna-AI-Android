@@ -308,7 +308,7 @@ public final class ShamnaUpdateManager {
     /** Read the independent manifest only for the owner-confirmed QA package, never the historical package. */
     private Release queryManagedRelease() throws Exception {
         if (!activity.getPackageName().equals("com.shamna.qa")) return null;
-        final String origin = "https://midan-app-releases.midan-khabar.workers.dev";
+        final String origin = "https://midan-al-khabar.vercel.app";
         HttpURLConnection c = (HttpURLConnection) new URL(origin + "/api/release?app=shamna").openConnection();
         c.setConnectTimeout(8000);
         c.setReadTimeout(8000);
