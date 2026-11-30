@@ -39,6 +39,8 @@ src=Path("android-updater/ShamnaUpdateManager.java").read_text("utf-8")
 src=src.replace('com.shamna.ai".equals(activity.getPackageName())',
                 'com.shamna.qa".equals(activity.getPackageName())')
 src=src.replace("main/shamna-update.json","main/shamna-qa-update.json")
+if "https://midan-al-khabar.vercel.app" not in src or "midan-app-releases.midan-khabar.workers.dev" in src:
+    raise SystemExit("Shamna update gateway must use the Vercel proxy; refusing Cloudflare dependency")
 anchor="        instance.start();"
 if src.count(anchor)!=1:raise SystemExit("Updater init changed")
 src=src.replace(anchor,anchor+"\n        ShamnaHeritageNotifications.start(activity);",1)
@@ -80,7 +82,7 @@ with ZipFile(base) as old,ZipFile(out) as fresh:
         raise SystemExit("Unexpected modifications of original app files: "+str(delta))
     dex=fresh.read("classes4.dex")
     for required in (b"ShamnaHeritageNotifications",b"ShamnaHeritageSelectedFacts",
-                     b"ShamnaApkVersionProbe",b"shamna-qa-update.json"):
+                     b"ShamnaApkVersionProbe",b"shamna-qa-update.json",b"midan-al-khabar.vercel.app"):
         if required not in dex:raise SystemExit("Missing expected retained behavior")
 run("zipalign","-f","-p","4",str(out),"Shamna-AI-v1.7-Hourly-Aligned-Unsigned.apk")
 badging=subprocess.check_output(["aapt","dump","badging",
