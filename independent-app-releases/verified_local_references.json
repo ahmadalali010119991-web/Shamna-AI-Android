@@ -73,6 +73,20 @@
         "v2"
       ],
       "disposition": "wrong_package_for_native_update"
+    },
+    "shamna-production-library-v1": {
+      "packageName": "com.shamna.ai",
+      "versionCode": 1,
+      "versionName": "1.0",
+      "sha256": "028f00fffb3c4a792f59431a9c77d8facba032880930ac6006d8ed7a81030cba",
+      "apkSize": 255985,
+      "certificateSha256": [
+        "16d9d351e4da9f6bfa175adbecd337a35ac6ff6b9b1bbec3291ec956fc431dcf"
+      ],
+      "schemes": [
+        "v2"
+      ],
+      "disposition": "historical_production_reference_only_not_current_installed_version"
     }
   }
 }
