@@ -1,0 +1,42 @@
+name: Independent release HTTP diagnostic
+on:
+  push:
+    branches: [independent-app-releases-v1-20261130]
+    paths: ['.github/workflows/independent-release-http-diagnostic.yml']
+permissions:
+  contents: read
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Compare public controls and anonymous access rejection
+        run: |
+          python3 - <<'PY'
+          import json, urllib.request, urllib.error
+          base="https://midan-app-releases.midan-khabar.workers.dev"
+          old="https://midan-archive.midan-khabar.workers.dev"
+          targets={"public_health":base+"/health","public_manifest":base+"/api/release?app=midan-alkhabar","legacy_manifest":old+"/api/release?app=midan-alkhabar","anonymous_probe":base+"/internal/ci-auth"}
+          rows={}
+          for name,url in targets.items():
+              try:
+                  req=urllib.request.Request(url,headers={"User-Agent":"Midan-Release-Audit/1","Cache-Control":"no-cache"})
+                  try:
+                      r=urllib.request.urlopen(req,timeout=15)
+                  except urllib.error.HTTPError as e:
+                      r=e
+                  with r:
+                      body=r.read(4096).decode("utf-8","replace")
+                      row={"status":r.code,"content_type":r.headers.get("Content-Type"),"server":r.headers.get("Server"),"cf_ray_present":bool(r.headers.get("CF-Ray")),"cf_mitigated":r.headers.get("CF-Mitigated")}
+                      row["body_class"]="plain_forbidden" if body.strip().lower()=="forbidden" else "cloudflare_access" if "cloudflare access" in body.lower() else "access_denied" if "access denied" in body.lower() else "json" if body.lstrip().startswith("{") else "other"
+                      if row["body_class"]=="json":
+                          try:
+                              data=json.loads(body)
+                              row["expected_json"]=data.get("ok") is True if name=="public_health" else data.get("packageName")=="com.midanalkhabar.app" if "manifest" in name else data.get("error")=="not_found"
+                          except ValueError:
+                              row["expected_json"]=False
+                      rows[name]=row
+              except Exception as e:
+                  rows[name]={"error_type":type(e).__name__}
+          print(json.dumps({"http_diagnostic":rows},sort_keys=True))
+          PY
