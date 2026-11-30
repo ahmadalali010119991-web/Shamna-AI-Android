@@ -16,12 +16,17 @@ export function claimsAllowed(c,now){
 let cached=null,expires=0;
 async function getKeys(fetcher,now){
  if(cached&&expires>now)return cached;
- const r=await fetcher(ISS+'/.well-known/jwks',{redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(6000)});
- if(!r.ok||!r.body)throw Error('jwks_unavailable');
- const rd=r.body.getReader(),dec=new TextDecoder();let n=0,s='';
- try{for(;;){const x=await rd.read();if(x.done)break;n+=x.value.length;if(n>65536){await rd.cancel();throw Error('jwks_size')}s+=dec.decode(x.value,{stream:true})}s+=dec.decode()}finally{rd.releaseLock()}
- const data=JSON.parse(s);if(!Array.isArray(data.keys)||data.keys.length>30)throw Error('jwks_invalid');
- cached=data.keys;expires=now+300;return cached;
+ const ctl=new AbortController(),timer=setTimeout(()=>ctl.abort(),8000);
+ try{
+  let r;
+  try{r=await fetcher(ISS+'/.well-known/jwks',{redirect:'manual',headers:{'accept':'application/json','user-agent':'Midan-Release-Identity/1.0'},signal:ctl.signal})}catch{throw Error('issuer_connection_failed')}
+  if(!r.ok||!r.body)throw Error('issuer_http_'+String(r.status));
+  const rd=r.body.getReader(),dec=new TextDecoder();let n=0,s='';
+  try{for(;;){const x=await rd.read();if(x.done)break;n+=x.value.length;if(n>65536){await rd.cancel();throw Error('issuer_payload_size')}s+=dec.decode(x.value,{stream:true})}s+=dec.decode()}finally{rd.releaseLock()}
+  let data;try{data=JSON.parse(s)}catch{throw Error('issuer_invalid_json')}
+  if(!Array.isArray(data.keys)||data.keys.length<1||data.keys.length>30)throw Error('issuer_invalid_keys');
+  cached=data.keys;expires=now+300;return cached;
+ }finally{clearTimeout(timer)}
 }
 export async function ciIdentityResult(request,fetcher=fetch,now=Math.floor(Date.now()/1000)){
  let phase='malformed';
@@ -37,7 +42,7 @@ export async function ciIdentityResult(request,fetcher=fetch,now=Math.floor(Date
   const k=matches[0],key=await crypto.subtle.importKey('jwk',{kty:'RSA',n:k.n,e:k.e,alg:'RS256',ext:true},{name:'RSASSA-PKCS1-v1_5',hash:'SHA-256'},false,['verify']);
   phase='signature_rejected';
   return await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,decode(p[2]),utf8.encode(p[0]+'.'+p[1]))?'verified':'signature_rejected';
- }catch{return phase}
+ }catch(e){const code=String(e?.message||'');return phase==='issuer_unavailable'&&/^issuer_(?:connection_failed|http_[1-5][0-9]{2}|payload_size|invalid_json|invalid_keys)$/.test(code)?code:phase}
 }
 export async function ciAuthorized(request,fetcher=fetch,now=Math.floor(Date.now()/1000)){
  return (await ciIdentityResult(request,fetcher,now))==='verified';
