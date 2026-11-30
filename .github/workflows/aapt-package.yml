@@ -1,0 +1,26 @@
+name: Obtain official AAPT package set for local verifier test
+on:
+  push:
+    branches: [railway-release-center-prep-v1]
+    paths:
+      - '.github/workflows/aapt-package.yml'
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download AAPT and its signed repository dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --download-only --no-install-recommends aapt
+          mkdir aapt-packages
+          cp /var/cache/apt/archives/*.deb aapt-packages/
+          sha256sum aapt-packages/*.deb | tee aapt-packages/SHA256SUMS
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: official-aapt-packages
+          path: aapt-packages/
+          retention-days: 1
