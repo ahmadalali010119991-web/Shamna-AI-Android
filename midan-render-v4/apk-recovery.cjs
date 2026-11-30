@@ -4,6 +4,7 @@ const fs=require('node:fs/promises'),{createReadStream}=require('node:fs');
 const os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),{fork}=require('node:child_process');
 const {pipeline}=require('node:stream/promises');
 const {connectBot}=require('./native-reader.cjs');
+const {inspect,validIdentity}=require('./apk-inspect.cjs');
 const PEER='4321446340',CHANNEL='maydan_alkhabar',MAX=20*1024*1024,HEX=/^[a-f0-9]{64}$/;
 const fail=code=>{throw Error(code)};
 const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -46,10 +47,31 @@ async function readApk(client,raw,file){
  if(r.expectedSha256!==null&&r.expectedSha256!==sha256)fail('APK_HASH_MISMATCH');
  return {peerId:PEER,messageId:r.messageId,documentId:first.documentId,editedAt:first.editedAt,name:first.name,bytes:count,sha256,verification:'bytes-only'};
 }
-const known=/^(?:INVALID_APK_REF|INVALID_APK_REVISION|INVALID_APK_HASH|APK_MESSAGE_MISMATCH|APK_DOCUMENT_MISMATCH|APK_PEER_MISMATCH|APK_SIZE_MISMATCH|APK_WRITE_FAILED|APK_INCOMPLETE_OR_INVALID|APK_CHANGED|APK_HASH_MISMATCH)$/;
+const BASELINES=Object.freeze({
+ hasibat:{url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Hasibat-AlLira-v1.8.26.apk',bytes:11980513,pkg:'com.syrianlira.calculator'},
+ shamna:{url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Shamna-AI-v1.7-Hourly-79-Facts.apk',bytes:378517,pkg:'com.shamna.ai'},
+ dallalna:{url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Dallalna-2.apk',bytes:379419,pkg:'com.dallalna.android'}
+});
+function validateJobRef(r){
+ if(r?.kind==='baseline'){
+  const b=BASELINES[r.app];if(!Object.hasOwn(BASELINES,r.app)||!b)fail('INVALID_APK_REF');
+  return {kind:'baseline',app:r.app,expectedBytes:b.bytes};
+ }
+ return validateApkRef(r);
+}
+async function readBaseline(ref,file){
+ const b=BASELINES[ref.app],r=await fetch(b.url,{redirect:'error',headers:{accept:'application/octet-stream'},signal:AbortSignal.timeout(45000)});
+ if(r.status!==200||!r.body||(r.headers.get('content-length')&&Number(r.headers.get('content-length'))!==b.bytes)){await r.body?.cancel();fail('APK_BASELINE_UNAVAILABLE');}
+ const fd=await fs.open(file,'wx',0o600),digest=crypto.createHash('sha256');let n=0;
+ try{for await(const chunk of r.body){if(n+chunk.length>b.bytes)fail('APK_SIZE_MISMATCH');let off=0;while(off<chunk.length){const w=await fd.write(chunk,off,chunk.length-off);if(!w.bytesWritten)fail('APK_WRITE_FAILED');off+=w.bytesWritten;}n+=chunk.length;digest.update(chunk);}}finally{await fd.close();}
+ if(n!==b.bytes)fail('APK_INCOMPLETE_OR_INVALID');
+ return {app:ref.app,source:'approved-existing-catalog',bytes:n,sha256:digest.digest('hex'),verification:'bytes-only'};
+}
+const known=/^(?:INVALID_APK_REF|INVALID_APK_REVISION|INVALID_APK_HASH|APK_MESSAGE_MISMATCH|APK_DOCUMENT_MISMATCH|APK_PEER_MISMATCH|APK_SIZE_MISMATCH|APK_WRITE_FAILED|APK_INCOMPLETE_OR_INVALID|APK_CHANGED|APK_HASH_MISMATCH|APK_BASELINE_UNAVAILABLE|APK_METADATA_INVALID|APK_SIGNATURE_INVALID|APK_VERIFIER_FAILED)$/;
 function safeError(e){return known.test(e?.message||'')?e.message:'APK_READER_UNAVAILABLE';}
 async function child(){process.once('message',async ref=>{let client;try{
- client=await connectBot();const result=await readApk(client,ref,process.env.MIDAN_APK_OUTPUT);await client.disconnect();client=null;
+ let result;if(ref.kind==='baseline'){result=await readBaseline(ref,process.env.MIDAN_APK_OUTPUT);}else{client=await connectBot();result=await readApk(client,ref,process.env.MIDAN_APK_OUTPUT);await client.disconnect();client=null;}
+ result.apkIdentity=await inspect(process.env.MIDAN_APK_OUTPUT);if(ref.kind==='baseline'&&result.apkIdentity.packageName!==BASELINES[ref.app].pkg)fail('APK_METADATA_INVALID');
  process.send({ok:true,result},()=>process.disconnect());
  }catch(e){if(client)await client.disconnect().catch(()=>{});process.send({ok:false,error:safeError(e)},()=>process.disconnect());}});}
 function createApkRoutes(env,{authenticate,configured,readBody,reply}){
@@ -72,11 +94,11 @@ function createApkRoutes(env,{authenticate,configured,readBody,reply}){
    c.once('close',async code=>{clearTimeout(j.timer);j.proc=null;try{
     if(timedOut)fail('APK_JOB_TIMEOUT');if(code!==0||result?.ok!==true)fail(result?.error||'APK_READER_UNAVAILABLE');
     const r=result.result,st=await fs.stat(j.file);
-    if(!r||r.peerId!==PEER||r.messageId!==ref.messageId||r.bytes!==ref.expectedBytes||!st.isFile()||st.size!==r.bytes||
+    if(!r||(ref.kind==='baseline'?(r.app!==ref.app||r.source!=='approved-existing-catalog'||r.apkIdentity?.packageName!==BASELINES[ref.app].pkg):(r.peerId!==PEER||r.messageId!==ref.messageId))||!validIdentity(r.apkIdentity)||r.bytes!==ref.expectedBytes||!st.isFile()||st.size!==r.bytes||
      !HEX.test(r.sha256||'')||r.verification!=='bytes-only'||(ref.expectedSha256&&r.sha256!==ref.expectedSha256))fail('APK_RESULT_MISMATCH');
     j.result=r;j.state='ready';
    }catch(e){j.state='failed';j.error=['APK_JOB_TIMEOUT','APK_RESULT_MISMATCH'].includes(e?.message)?e.message:safeError(e);await fs.rm(j.dir,{recursive:true,force:true}).catch(()=>{});}
-   console.info(JSON.stringify({event:'midan-apk-recovery',mid:ref.messageId,state:j.state,error:j.error||null}));expire(j);});
+   console.info(JSON.stringify({event:'midan-apk-recovery',mid:ref.messageId??null,app:ref.app??null,state:j.state,error:j.error||null}));expire(j);});
    c.send(ref);return j;
   }catch(e){kill(j);if(j.dir)await fs.rm(j.dir,{recursive:true,force:true}).catch(()=>{});active=null;throw e;}
  }
@@ -89,7 +111,7 @@ function createApkRoutes(env,{authenticate,configured,readBody,reply}){
   if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
   if(prepare){
    if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return reply(res,415,{error:'json_required'});
-   let ref;try{ref=validateApkRef(JSON.parse(body.toString('utf8')))}catch(e){return reply(res,400,{error:safeError(e)});}
+   let ref;try{ref=validateJobRef(JSON.parse(body.toString('utf8')))}catch(e){return reply(res,400,{error:safeError(e)});}
    const key=hash(JSON.stringify(ref));
    if(active){if(active.key===key)return reply(res,active.state==='running'?202:200,view(active));return reply(res,429,{error:'apk_reader_busy'},{'retry-after':'30'});}
    return reply(res,202,view(await start(ref,key)));
@@ -103,4 +125,4 @@ function createApkRoutes(env,{authenticate,configured,readBody,reply}){
  return {handle,shutdown:async()=>{closing=true;if(active?.state==='running')kill(active);else if(active)await clear(active);}};
 }
 if(require.main===module&&process.argv.includes('--job'))void child();
-module.exports={validateApkRef,apkIdentity,readApk,createApkRoutes};
+module.exports={validateApkRef,validateJobRef,apkIdentity,readApk,createApkRoutes};
