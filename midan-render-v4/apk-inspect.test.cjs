@@ -1,0 +1,14 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {parseBadging,parseSigner,validIdentity}=require('./apk-inspect.cjs');
+const good="package: name='com.midanalkhabar.app' versionCode='16' versionName='1.3.12'";
+const cert='a'.repeat(64),sig='Verifies\nNumber of signers: 1\nSigner #1 certificate SHA-256 digest: '+cert+'\n';
+assert.deepEqual(parseBadging(good),{packageName:'com.midanalkhabar.app',versionCode:16,versionName:'1.3.12'});
+assert.equal(parseSigner(sig),cert);
+assert.equal(validIdentity({...parseBadging(good),certificateSha256:parseSigner(sig),signatureVerified:true}),true);
+assert.throws(()=>parseBadging(good.replace('com.midanalkhabar.app','com.other.app')));
+assert.throws(()=>parseBadging(good.replace("'16'","'0'")));
+assert.throws(()=>parseSigner(sig.replace('Number of signers: 1','Number of signers: 2')));
+assert.throws(()=>parseSigner(sig+'Signer #2 certificate SHA-256 digest: '+cert));
+assert.throws(()=>parseSigner(sig.replace('Verifies','DOES NOT VERIFY')));
+console.log('Android APK inspection parser: 8 checks passed');
