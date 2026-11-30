@@ -11,67 +11,57 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check short-lived identity and anonymous denial
+      - name: Check identity and authorized release candidate bridge
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, os, urllib.request, urllib.parse, urllib.error
-          target = "https://midan-app-releases.midan-khabar.workers.dev/internal/ci-auth"
-          def check(token=None):
+          base="https://midan-app-releases.midan-khabar.workers.dev"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          def check(token=None,path="/internal/ci-auth"):
               headers={"User-Agent":"Midan-Release-Audit/1","Cache-Control":"no-cache","Accept":"application/json"}
               if token: headers["Authorization"]="Bearer "+token
-              req=urllib.request.Request(target, headers=headers)
+              req=urllib.request.Request(base+path,headers=headers)
               try:
-                  with urllib.request.urlopen(req,timeout=20) as r:
-                      return r.status,json.loads(r.read(4096))
+                  r=opener.open(req,timeout=25)
               except urllib.error.HTTPError as e:
-                  phase=e.headers.get("X-Midan-CI-Diagnostic")
-                  return e.code,{"diagnostic":phase}
+                  r=e
+              with r:
+                  raw=r.read(16385)
+                  try: data=json.loads(raw) if len(raw)<=16384 else {}
+                  except ValueError: data={}
+                  return r.code,data
           def issue(audience):
               uri=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
               uri+=("&" if "?" in uri else "?")+urllib.parse.urlencode({"audience":audience})
               req=urllib.request.Request(uri,headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
-              with urllib.request.urlopen(req,timeout=20) as r:
+              with opener.open(req,timeout=20) as r:
                   return json.loads(r.read(32768))["value"]
-          good=issue("https://midan-app-releases.midan-khabar.workers.dev/ci-release-v1")
-          # Diagnose claim and issuer metadata only; never log the token or signature.
-          import base64,time
-          def decode_part(value):
-              return json.loads(base64.urlsafe_b64decode(value+"="*((4-len(value)%4)%4)))
-          h,c,_=good.split(".")
-          h,c=decode_part(h),decode_part(c)
-          now=int(time.time())
-          repo="ahmadalali010119991-web/Shamna-AI-Android"
-          ref="refs/heads/independent-app-releases-v1-20261130"
-          claim_checks={
-              "issuer":c.get("iss")=="https://token.actions.githubusercontent.com",
-              "audience":c.get("aud")=="https://midan-app-releases.midan-khabar.workers.dev/ci-release-v1",
-              "repo":c.get("repository")==repo,
-              "repository_id":str(c.get("repository_id"))=="1407097751",
-              "repository_owner_id":str(c.get("repository_owner_id"))=="338544445",
-              "ref":c.get("ref")==ref,
-              "workflow_ref":c.get("workflow_ref")==repo+"/.github/workflows/independent-release-ci-auth.yml@"+ref,
-              "event":c.get("event_name")=="push",
-              "runner":c.get("runner_environment")=="github-hosted",
-              "time_window":all(isinstance(c.get(k),int) for k in ("iat","nbf","exp")) and c["iat"]<=now+30 and c["nbf"]<=now+30 and c["exp"]>now and 0<c["exp"]-c["iat"]<=600 and c["iat"]>=now-600,
-              "header":h.get("alg")=="RS256" and isinstance(h.get("kid"),str) and "crit" not in h
-          }
-          try:
-              with urllib.request.urlopen(urllib.request.Request("https://token.actions.githubusercontent.com/.well-known/jwks",headers={"User-Agent":"Midan-Release-Audit/1","Accept":"application/json"}),timeout=10) as r:
-                  keys=json.loads(r.read(65536)).get("keys",[])
-              matching=[k for k in keys if k.get("kid")==h.get("kid") and k.get("kty")=="RSA"]
-              key_check={"reachable":True,"key_count":len(keys),"matching_keys":len(matching),"modulus_lengths":[len(k.get("n","")) for k in matching]}
-          except Exception as e:
-              key_check={"reachable":False,"error_type":type(e).__name__,"http_status":getattr(e,"code",None)}
-          print(json.dumps({"claim_checks":claim_checks,"issuer_key_check":key_check}))
+          good=issue(base+"/ci-release-v1")
           wrong=issue("midan-wrong-audience")
-          status,payload=check(good)
           a,b,c=good.split(".")
           altered=a+"."+b+"."+("A" if c[0]!="A" else "B")+c[1:]
-          statuses={"valid":status,"anonymous":check()[0],"wrongAudience":check(wrong)[0],"tampered":check(altered)[0]}
-          print(json.dumps({"httpStatuses":statuses,"valid_phase":payload.get("diagnostic")}))
-          checks={"authorized_workflow":status==200 and payload.get("scope")=="release-audit-only","anonymous_denied":statuses["anonymous"]==404,"wrong_audience_denied":statuses["wrongAudience"]==404,"tampered_signature_denied":statuses["tampered"]==404}
-          print(json.dumps(checks))
+          s,j=check(good)
+          p="/internal/ci/candidates"
+          ls,data=check(good,p)
+          candidates=data.get("candidates")
+          missing="/internal/ci/candidate/99999999"
+          ms,md=check(good,missing)
+          checks={
+              "authorized_workflow":s==200 and j.get("scope")=="release-audit-only",
+              "anonymous_denied":check()[0]==404,
+              "wrong_audience_denied":check(wrong)[0]==404,
+              "tampered_signature_denied":check(altered)[0]==404,
+              "authorized_database_listing":ls==200 and isinstance(candidates,list) and len(candidates)<=10 and all(set(x)=={"mid","bytes"} and isinstance(x["mid"],int) and isinstance(x["bytes"],int) for x in candidates),
+              "listing_anonymous_denied":check(None,p)[0]==404,
+              "listing_wrong_audience_denied":check(wrong,p)[0]==404,
+              "listing_tampered_denied":check(altered,p)[0]==404,
+              "missing_candidate_authenticated":ms==404 and md.get("error")=="candidate_not_found",
+              "candidate_anonymous_denied":check(None,missing)==(404,{"error":"not_found"})
+          }
+          print(json.dumps({"checks":checks,"listingStatus":ls,"missingStatus":ms,"pendingCount":len(candidates) if isinstance(candidates,list) else None}))
           if not all(checks.values()): raise SystemExit(1)
           PY
