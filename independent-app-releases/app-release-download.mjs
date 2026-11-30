@@ -35,3 +35,15 @@ export async function readPendingRelease(request,env,mid){
   return new Response(file.bytes,{headers:{...noStore,'content-type':'application/octet-stream','content-length':String(file.bytes.byteLength),'x-release-sha256':file.sha256,'x-release-verification':'bytes-only'}});
  }catch{return denied(503)}finally{await sql.end({timeout:1}).catch(()=>{})}
 }
+
+
+export async function listPendingReleases(request,env){
+ const u=new URL(request.url);
+ if(u.hostname!=='publisher.internal'||request.method!=='GET'||u.search||!env.SENDER_DB)return denied();
+ const sql=postgres(env.SENDER_DB.connectionString,{max:1,fetch_types:false,prepare:false,connect_timeout:5,idle_timeout:5});
+ try{
+  const [r]=await sql`select midan_dispatch.list_ci_pending_releases_v1() as rows`;
+  if(!Array.isArray(r?.rows)||r.rows.length>10||r.rows.some(x=>!Number.isSafeInteger(x?.mid)||x.mid<1||x.mid>99999999||!Number.isSafeInteger(x?.bytes)||x.bytes<1024||x.bytes>LIMIT))return denied(503);
+  return Response.json({candidates:r.rows.map(x=>({mid:x.mid,bytes:x.bytes}))},{headers:noStore});
+ }catch{return denied(503)}finally{await sql.end({timeout:1}).catch(()=>{})}
+}
