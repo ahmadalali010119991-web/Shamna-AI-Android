@@ -4,6 +4,7 @@ const os=require('node:os'),path=require('node:path'),crypto=require('node:crypt
 const {pipeline}=require('node:stream/promises');
 const {readAndPrepare,validateRef,connectBot,MAX_BYTES}=require('./native-reader.cjs');
 const {createApkRoutes}=require('./apk-recovery.cjs');
+const {createUploadVerifier}=require('./apk-upload-verifier.cjs');
 const codes=new Set(['INVALID_REF','UNAPPROVED_REF','INVALID_SIZE','INVALID_DOCUMENT_ID','INVALID_REVISION','MESSAGE_IDENTITY_MISMATCH','NATIVE_VIDEO_REQUIRED','MEDIA_IDENTITY_MISMATCH','RESTRICTED_MEDIA','PEER_IDENTITY_MISMATCH','DOWNLOAD_SIZE_MISMATCH','WRITE_FAILED','DOWNLOAD_INCOMPLETE','DOCUMENT_REPLACED','OUTPUT_PROOF_INVALID','READER_NOT_CONFIGURED','BOT_IDENTITY_MISMATCH','INVALID_VIDEO','OUTPUT_VALIDATION_FAILED','AUDIO_CHANNELS_CHANGED','UNSUPPORTED_EXTRA_MEDIA_TRACKS','NON_SQUARE_PIXELS_REQUIRE_REVIEW']);
 const errorCode=e=>codes.has(e?.message)||/^(?:MT_AUTH|MT_IDENTITY|MT_RESOLVE|MT_READ|MT_DOWNLOAD|TRANSCODE)_[A-Z_]{1,60}$/.test(e?.message||'')?e.message:'READER_PROCESS_FAILED';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -30,6 +31,7 @@ async function worker(){process.once('message',async ref=>{let client;try{
 function createServer(env=process.env){
  const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false;
  const apkRoutes=createApkRoutes(env,{authenticate,configured,readBody,reply});
+ const verifyUpload=createUploadVerifier({authenticate,configured,reply},env);
  const safeJob=j=>({jobId:j.id,state:j.state,...(j.error?{error:j.error}:{}),...(j.result?{result:j.result}:{})});
  async function clear(j){if(active!==j||j.streams>0)return false;clearTimeout(j.timer);active=null;await fs.rm(j.dir,{recursive:true,force:true});return true;}
  function stop(j){if(j.proc?.pid){try{process.kill(-j.proc.pid,'SIGKILL')}catch{try{j.proc.kill('SIGKILL')}catch{}}}}
@@ -53,6 +55,7 @@ function createServer(env=process.env){
  }
  const server=http.createServer(async(req,res)=>{try{
   const pathname=req.url||'';
+  if(pathname==='/v1/apk/inspect-upload')return await verifyUpload(req,res);
   if(pathname.startsWith('/v1/apk/'))return await apkRoutes.handle(req,res,pathname);
   if(req.method==='GET'&&pathname==='/health')return reply(res,200,{ok:true,ready:configured(env),mode:'read-only-adaptive',busy:active?.state==='running'});
   const m=pathname.match(/^\/v1\/jobs\/([a-f0-9]{32})(?:\/(video|ack))?$/);
