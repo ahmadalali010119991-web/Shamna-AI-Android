@@ -15,9 +15,10 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y --download-only --no-install-recommends aapt\n          (cd aapt-packages && apt-get download 7zip)
+          sudo apt-get install -y --download-only --no-install-recommends aapt
           mkdir aapt-packages
           cp /var/cache/apt/archives/*.deb aapt-packages/
+          (cd aapt-packages && apt-get download 7zip)
           sha256sum aapt-packages/*.deb | tee aapt-packages/SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
