@@ -1,7 +1,7 @@
 const APPS={
  midan:{name:'ميدان الخبر',pkg:'com.midanalkhabar.app',pin:'079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c',floor:16,bytes:3182918,sha:'73cd5eaf7e7c570ac7430e07d8f67e7f6f9850cb5a8ecde9bdd9f101fa58be74',key:'apk/midan/16/73cd5eaf7e7c570ac7430e07d8f67e7f6f9850cb5a8ecde9bdd9f101fa58be74'},
- hasibat:{name:'حاسبة الليرة',pkg:'com.syrianlira.calculator',pin:'ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5',floor:39,bytes:11980513,url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Hasibat-AlLira-v1.8.26.apk'},
- shamna:{name:'Shamna AI',pkg:'com.shamna.ai',pin:'16d9d351e4da9f6bfa175adbecd337a35ac6ff6b9b1bbec3291ec956fc431dcf',floor:0,bytes:378517,url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Shamna-AI-v1.7-Hourly-79-Facts.apk'},
+ hasibat:{name:'حاسبة الليرة',pkg:'com.syrianlira.calculator',pin:'ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5',floor:39,bytes:11980513,sha:'c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44',referenceKey:'apk/hasibat/39/c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44',url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Hasibat-AlLira-v1.8.26.apk'},
+ shamna:{name:'Shamna AI',pkg:'com.shamna.ai',pin:'16d9d351e4da9f6bfa175adbecd337a35ac6ff6b9b1bbec3291ec956fc431dcf',floor:0,referenceUnresolved:true,bytes:378517,url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Shamna-AI-v1.7-Hourly-79-Facts.apk'},
  dallalna:{name:'منصة دلّالنا',pkg:'com.dallalna.android',pin:null,floor:0,bytes:379419,url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Dallalna-2.apk'}
 };
 const HOST='https://midan-release-admin.midan-khabar.workers.dev',PUBLIC='https://midan-app-releases.midan-khabar.workers.dev',MAX=20*1024*1024,HEX=/^[a-f0-9]{64}$/,enc=new TextEncoder();
@@ -68,15 +68,18 @@ export class ReleaseCoordinator{
  async baseline(app){
   const old=await this.s.get('current/'+app);if(old)return old;
   const a=APPS[app];let b;
-  if(a.key){const x=await this.env.RELEASE_FILES.get(a.key,'arrayBuffer');if(!x||x.byteLength!==a.bytes)throw Error('baseline_unavailable');b=new Uint8Array(x);}
-  else{const r=await fetch(a.url,{redirect:'error',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('baseline_unavailable');b=await exactBody(r,MAX,a.bytes);}
+  if(!a.pin||a.referenceUnresolved)throw Error('baseline_unavailable');
+  const referenceKey=a.key||a.referenceKey;
+  const x=referenceKey?await this.env.RELEASE_FILES.get(referenceKey,'arrayBuffer'):null;
+  if(x){if(x.byteLength!==a.bytes)throw Error('baseline_unavailable');b=new Uint8Array(x);}
+  else if(a.url){const r=await fetch(a.url,{redirect:'error',signal:AbortSignal.timeout(45000)});if(!r.ok)throw Error('baseline_unavailable');b=await exactBody(r,MAX,a.bytes);}
+  else throw Error('baseline_unavailable');
   if(a.sha&&await sha(b)!==a.sha)throw Error('baseline_unavailable');
   const info=await inspect(this.env,b);
-  if(info.packageName!==a.pkg||(a.pin&&info.certificateSha256!==a.pin))throw Error('baseline_unavailable');
-  // Dallalna has no independently established certificate pin. Do not trust an unpinned download as a signing root.
-  if(!a.pin)throw Error('baseline_unavailable');
-  const v=await this.save(app,b,info,'verified_existing_catalog',false);
-  await this.s.put('bootstrap/'+app,{state:'verified',at:new Date().toISOString()});
+  if(info.packageName!==a.pkg||info.certificateSha256!==a.pin||info.versionCode<a.floor)throw Error('baseline_unavailable');
+  // A local trust reference is not a public release. Never promote it as a side effect of verification.
+  const v={versionCode:info.versionCode,versionName:info.versionName,packageName:info.packageName,certificateSha256:info.certificateSha256,sha256:info.sha256,bytes:info.bytes,status:'verified_reference_only'};
+  await this.s.put('bootstrap/'+app,{state:'verified_reference_only',reference:v,at:new Date().toISOString()});
   return v;
  }
  async upload(req,app){
@@ -90,7 +93,7 @@ export class ReleaseCoordinator{
    if(a.pin&&info.certificateSha256!==a.pin)return error('signer_mismatch',422);
    const old=await this.baseline(app);
    if(info.certificateSha256!==old.certificateSha256)return error('signer_mismatch',422);
-   if(info.sha256===old.sha256)return json({ok:true,release:old,duplicate:true});
+   if(info.sha256===old.sha256){if(old.status==='verified_reference_only')return error('not_newer',409);return json({ok:true,release:old,duplicate:true});}
    if(info.versionCode<=Math.max(old.versionCode,a.floor))return error('not_newer',409);
    const v=await this.save(app,b,info,'owner_upload',true);return json({ok:true,release:v});
   }catch(e){const code=/^(?:invalid_size|invalid_apk|verifier_unavailable|baseline_unavailable|storage_unavailable)$/.test(e?.message||'')?e.message:'storage_unavailable';return error(code,code==='invalid_size'?413:code==='invalid_apk'?422:503);}
