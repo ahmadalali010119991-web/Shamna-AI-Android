@@ -1,0 +1,43 @@
+name: Hasibat archived source inventory (read only)
+on:
+  push:
+    branches: [independent-app-releases-v1-20261130]
+    paths:
+      - '.github/workflows/hasibat-source-reference-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 57acbfd256fd6be183cc593fe4d5c1ca6d018693
+          persist-credentials: false
+      - name: Inspect archive metadata only; do not extract or execute
+        run: |
+          python - <<'PY'
+          import hashlib, json, pathlib, re, tarfile
+          p=pathlib.Path("source.tar.xz")
+          b=p.read_bytes()
+          print("archive_sha256", hashlib.sha256(b).hexdigest())
+          assert len(b)==15284
+          with tarfile.open(p,"r:xz") as t:
+              entries=t.getmembers()
+              assert len(entries)<=5000
+              files=[x for x in entries if x.isfile()]
+              print("regular_files",len(files))
+              for m in files:
+                  n=m.name
+                  if re.search(r'(?i)\.(?:java|kt|gradle|kts)$|(?:AndroidManifest\.xml|gradle\.properties)$',n):
+                      print("source_entry",json.dumps(n),m.size)
+                  if n.endswith(("build.gradle","build.gradle.kts","AndroidManifest.xml")) and m.size<=100000:
+                      raw=t.extractfile(m).read().decode("utf-8","replace")
+                      for pat in [r'versionCode\s*=?\s*["\']?(\d+)',r'versionName\s*=?\s*["\']([0-9.]+)["\']',r'applicationId\s*=?\s*["\']([a-zA-Z0-9_.]+)["\']']:
+                          for v in re.findall(pat,raw):
+                              print("metadata",pat.split("\\s")[0],v)
+              print("has_android_manifest",any(m.name.endswith("AndroidManifest.xml") for m in files))
+              print("has_java_or_kotlin",any(m.name.endswith((".java",".kt")) for m in files))
+              print("has_gradle_build",any(m.name.endswith(("build.gradle","build.gradle.kts")) for m in files))
+          PY
