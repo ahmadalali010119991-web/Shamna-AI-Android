@@ -3,6 +3,7 @@ const http=require('node:http'),fs=require('node:fs/promises'),{createReadStream
 const os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),{fork}=require('node:child_process');
 const {pipeline}=require('node:stream/promises');
 const {readAndPrepare,validateRef,connectBot,MAX_BYTES}=require('./native-reader.cjs');
+const {createApkRoutes}=require('./apk-recovery.cjs');
 const codes=new Set(['INVALID_REF','UNAPPROVED_REF','INVALID_SIZE','INVALID_DOCUMENT_ID','INVALID_REVISION','MESSAGE_IDENTITY_MISMATCH','NATIVE_VIDEO_REQUIRED','MEDIA_IDENTITY_MISMATCH','RESTRICTED_MEDIA','PEER_IDENTITY_MISMATCH','DOWNLOAD_SIZE_MISMATCH','WRITE_FAILED','DOWNLOAD_INCOMPLETE','DOCUMENT_REPLACED','OUTPUT_PROOF_INVALID','READER_NOT_CONFIGURED','BOT_IDENTITY_MISMATCH','INVALID_VIDEO','OUTPUT_VALIDATION_FAILED','AUDIO_CHANNELS_CHANGED','UNSUPPORTED_EXTRA_MEDIA_TRACKS','NON_SQUARE_PIXELS_REQUIRE_REVIEW']);
 const errorCode=e=>codes.has(e?.message)||/^(?:MT_AUTH|MT_IDENTITY|MT_RESOLVE|MT_READ|MT_DOWNLOAD|TRANSCODE)_[A-Z_]{1,60}$/.test(e?.message||'')?e.message:'READER_PROCESS_FAILED';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -28,6 +29,7 @@ async function worker(){process.once('message',async ref=>{let client;try{
  }catch(e){if(client)await client.disconnect().catch(()=>{});process.send({ok:false,error:errorCode(e)},()=>process.disconnect());}});}
 function createServer(env=process.env){
  const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false;
+ const apkRoutes=createApkRoutes(env,{authenticate,configured,readBody,reply});
  const safeJob=j=>({jobId:j.id,state:j.state,...(j.error?{error:j.error}:{}),...(j.result?{result:j.result}:{})});
  async function clear(j){if(active!==j||j.streams>0)return false;clearTimeout(j.timer);active=null;await fs.rm(j.dir,{recursive:true,force:true});return true;}
  function stop(j){if(j.proc?.pid){try{process.kill(-j.proc.pid,'SIGKILL')}catch{try{j.proc.kill('SIGKILL')}catch{}}}}
@@ -51,6 +53,7 @@ function createServer(env=process.env){
  }
  const server=http.createServer(async(req,res)=>{try{
   const pathname=req.url||'';
+  if(pathname.startsWith('/v1/apk/'))return await apkRoutes.handle(req,res,pathname);
   if(req.method==='GET'&&pathname==='/health')return reply(res,200,{ok:true,ready:configured(env),mode:'read-only-adaptive',busy:active?.state==='running'});
   const m=pathname.match(/^\/v1\/jobs\/([a-f0-9]{32})(?:\/(video|ack))?$/);
   if(!(req.method==='POST'&&pathname==='/v1/prepare')&&!(m&&(req.method==='GET'&&m[2]!=='ack'||req.method==='POST'&&m[2]==='ack')))return reply(res,404,{error:'not_found'});
@@ -69,7 +72,7 @@ function createServer(env=process.env){
   j.streams++;try{res.writeHead(200,{'content-type':'video/mp4','content-length':String(j.result.bytes),'cache-control':'no-store','x-content-type-options':'nosniff','x-midan-sha256':j.result.sha256});await pipeline(createReadStream(j.file),res);}catch{res.destroy();}finally{j.streams--;}
  }catch(e){if(!res.headersSent)reply(res,e?.message==='BODY_LIMIT'?413:503,{error:e?.message==='BODY_LIMIT'?'body_limit':'reader_unavailable'});else res.destroy();}});
  server.requestTimeout=15000;server.headersTimeout=10000;
- server.shutdown=async()=>{closing=true;if(active?.state==='running'){stop(active);return;}if(active)await clear(active);};
+ server.shutdown=async()=>{closing=true;await apkRoutes.shutdown();if(active?.state==='running'){stop(active);return;}if(active)await clear(active);};
  return server;
 }
 if(require.main===module){if(process.argv.includes('--job'))void worker();else{const server=createServer();server.listen(Number(process.env.PORT||8080),'0.0.0.0');for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{void server.shutdown();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),10000).unref();});}}
