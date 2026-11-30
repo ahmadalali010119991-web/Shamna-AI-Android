@@ -1,0 +1,60 @@
+name: Offline Android SDK verification smoke test
+on:
+  push:
+    branches: [local-release-center-recovery-v8]
+    paths:
+      - '.github/workflows/local-release-sdk-smoke.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Generate and verify disposable synthetic APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          sdk="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -d "$sdk/build-tools"
+          bt="$(find "$sdk/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          platform="$(find "$sdk/platforms" -name android.jar | sort -V | tail -1)"
+          test -x "$bt/apksigner"
+          test -x "$bt/aapt2"
+          test -f "$platform"
+          "$bt/apksigner" version
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          cd "$tmp"
+          cat > AndroidManifest.xml <<'XML'
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+              package="org.example.offlinefixture" android:versionCode="1" android:versionName="1.0">
+            <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="35"/>
+            <application android:hasCode="false" android:label="Offline fixture"/>
+          </manifest>
+          XML
+          "$bt/aapt2" link -I "$platform" --manifest AndroidManifest.xml -o unsigned.apk
+          keytool -genkeypair -keystore ephemeral.jks -storetype PKCS12 -storepass fixture-only-123 -keypass fixture-only-123 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Disposable offline test fixture" >/dev/null 2>&1
+          "$bt/apksigner" sign --ks ephemeral.jks --ks-pass pass:fixture-only-123 --key-pass pass:fixture-only-123 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out synthetic.apk unsigned.apk
+          LC_ALL=C "$bt/apksigner" verify --verbose --print-certs -Werr synthetic.apk > sdk-output.txt
+          python - <<'PY'
+          import pathlib,re
+          s=pathlib.Path("sdk-output.txt").read_text()
+          cert=re.findall(r'^Signer #(\d+) certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$',s,re.M)
+          assert len(cert)==1 and cert[0][0]=='1', 'Unexpected official SDK signer output'
+          assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in s
+          assert 'Verified using v3 scheme (APK Signature Scheme v3): true' in s
+          print("PASS: real apksigner verifies v2 and v3; certificate output matches local adapter parser")
+          p=bytearray(pathlib.Path("synthetic.apk").read_bytes())
+          p[100]^=1
+          pathlib.Path("tampered.apk").write_bytes(p)
+          PY
+          if LC_ALL=C "$bt/apksigner" verify --verbose --print-certs -Werr tampered.apk >/dev/null 2>&1; then
+            echo "FAIL: tampered fixture accepted"; exit 1
+          fi
+          echo "PASS: real apksigner rejects tampered fixture"
+          if LC_ALL=C "$bt/apksigner" verify --verbose --print-certs -Werr unsigned.apk >/dev/null 2>&1; then
+            echo "FAIL: unsigned fixture accepted"; exit 1
+          fi
+          echo "PASS: real apksigner rejects unsigned fixture"
+          echo "No owner APK, credential, upload, distribution or deployment used."
