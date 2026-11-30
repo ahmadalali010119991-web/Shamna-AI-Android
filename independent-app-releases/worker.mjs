@@ -35,7 +35,9 @@ const catalog={
     },
     "dallalna": {
       "name": "دلّالنا",
-      "apk": "Dallalna-2.apk",
+      "apk": "Dallalna-3.apk",
+      "updatesEnabled": false,
+      "sha256": "3210b204e529984aa3c58d89006b3434f8baf254b68b812b76b3e5fede0a1115",
       "url": "https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Dallalna-2.apk",
       "bytes": 379419,
       "provider": "supabase",
@@ -92,6 +94,7 @@ export default {async fetch(request,env){
   const apps=Object.fromEntries(await Promise.all(Object.entries(catalog.apps).map(async ([id,legacy])=>{
    const current=await managedManifest(env,id);
    if(!current)return [id,legacy];
+   if(id==='dallalna')return [id,{name:legacy.name,apk:current.fileName,url:current.apkUrl,bytes:current.bytes,sha256:current.sha256,provider:'managed',verification:'verified-fixed-release',updatesEnabled:false,versionCode:current.versionCode,versionName:current.versionName,packageName:current.packageName}];
    return [id,{name:legacy.name,apk:id+'-'+current.versionName+'.apk',url:current.apkUrl,bytes:current.bytes,sha256:current.sha256,provider:'managed',verification:'download-and-android-signature-verified',versionCode:current.versionCode,versionName:current.versionName,packageName:current.packageName,certificateSha256:current.certificateSha256}];
   })));
   return json({...catalog,apps});
@@ -99,6 +102,7 @@ export default {async fetch(request,env){
  if(u.pathname==='/api/release'){
   if(u.searchParams.size!==1||u.searchParams.getAll('app').length!==1)return json({error:'invalid_app'},400);
   const app=u.searchParams.get('app');
+  if(app==='dallalna')return json({error:'updates_disabled',updatesEnabled:false},410);
   const current=await managedManifest(env,app==='midan-alkhabar'?'midan':app);if(current)return json(current);
   if(app==='midan'||app==='midan-alkhabar')return json(verifiedRelease);
   if(['hasibat','shamna','dallalna'].includes(app))return json({error:'no_verified_public_baseline'},503);
