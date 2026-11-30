@@ -5,6 +5,9 @@ on:
     paths:
       - 'independent-app-releases/owner-admin-worker.mjs'
       - 'independent-app-releases/owner-admin-worker.test.mjs'
+      - 'independent-app-releases/managed-public.mjs'
+      - 'independent-app-releases/managed-public.test.mjs'
+      - 'independent-app-releases/worker.mjs'
       - '.github/workflows/owner-release-admin-tests.yml'
 permissions:
   contents: read
@@ -17,4 +20,5 @@ jobs:
         with:
           persist-credentials: false
       - run: node --version && node --check independent-app-releases/owner-admin-worker.mjs
-      - run: node --test independent-app-releases/owner-admin-worker.test.mjs
+      - run: node --check independent-app-releases/managed-public.mjs && node --check independent-app-releases/worker.mjs
+      - run: node --test independent-app-releases/owner-admin-worker.test.mjs independent-app-releases/managed-public.test.mjs
