@@ -9,7 +9,7 @@ permissions:
 jobs:
   identity:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 8
     steps:
       - name: Check identity and authorized release candidate bridge
         shell: bash
@@ -65,3 +65,16 @@ jobs:
           print(json.dumps({"checks":checks,"listingStatus":ls,"missingStatus":ms,"pendingCount":len(candidates) if isinstance(candidates,list) else None}))
           if not all(checks.values()): raise SystemExit(1)
           PY
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Test release integrity and version policy
+        run: python3 independent-app-releases/test_audit_candidates.py
+      - name: Verify pending candidates without publication
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          test -x "$tools/aapt"
+          test -x "$tools/apksigner"
+          python3 independent-app-releases/audit_candidates.py --aapt "$tools/aapt" --apksigner "$tools/apksigner"
