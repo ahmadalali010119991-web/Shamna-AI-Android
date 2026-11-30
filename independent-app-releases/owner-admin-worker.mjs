@@ -18,9 +18,9 @@ function html(content,js=''){
 }
 const loginPage=()=>html('<section class="login"><h1>مركز إدارة الإصدارات</h1><p>لوحة خاصة بإدارة التطبيقات الرسمية.</p><form method="post" action="/login"><label for="pw">كلمة المرور</label><input id="pw" name="password" type="password" autocomplete="current-password" maxlength="128" required><button>دخول آمن</button></form></section>');
 function dashboard(){
- const cards=Object.entries(APPS).map(([a,v])=>'<article data-app="'+a+'"><h2>'+esc(v.name)+'</h2><div class="meta">جارٍ جلب الإصدار المعتمد…</div><form class="release"><label>ملف APK الجديد</label><input type="file" accept=".apk,application/vnd.android.package-archive" required><button class="upload">فحص واعتماد ونشر</button></form><div class="status" role="status"></div><button class="secondary retry" hidden>إعادة إرسال تيليجرام</button></article>').join('');
- const js="const messages={publication_not_ready:'لم يكتمل ربط بوابة التحديثات؛ لم يتم اعتماد الملف أو إرساله.',baseline_unavailable:'تعذر التحقق من الإصدار المرجعي؛ لم يتم اعتماد أي ملف.',invalid_apk:'الملف ليس APK صالحاً.',verifier_unavailable:'خادم الفحص غير متاح مؤقتاً؛ أعد المحاولة.',signer_mismatch:'التوقيع لا يطابق التطبيق الرسمي.',package_mismatch:'هذا الملف يخص تطبيقاً آخر.',not_newer:'رقم البناء ليس أحدث من الإصدار المعتمد.',storage_unavailable:'تعذر التحقق من التخزين.',busy:'هناك عملية إصدار أخرى؛ أعد المحاولة.',invalid_size:'الحد الحالي 20 ميبيبايت.',unauthorized:'انتهت الجلسة؛ أعد تسجيل الدخول.'};async function update(){try{const r=await fetch('/api/status',{cache:'no-store'});if(r.status===401){location.reload();return}const data=await r.json();for(const el of document.querySelectorAll('[data-app]')){const a=el.dataset.app,v=data.apps[a];if(!v)continue;el.querySelector('.meta').textContent=v.current?'الإصدار المعتمد: '+v.current.versionName+' | البناء: '+v.current.versionCode:'لم يكتمل فحص الإصدار المرجعي';const retry=el.querySelector('.retry');retry.hidden=!(v.telegram&&v.telegram.state==='rejected');if(!el.dataset.working){const t=v.telegram;el.querySelector('.status').textContent=t?'تيليجرام: '+({pending:'بانتظار الإرسال',sending:'جارٍ الإرسال',published:'تم النشر — المنشور '+t.messageId,rejected:'رفض تيليجرام الطلب',uncertain:'النتيجة غير مؤكدة؛ راجع القناة قبل أي إعادة إرسال',retry:'إعادة محاولة آمنة مجدولة'}[t.state]||t.state):'';}}}catch{}}for(const el of document.querySelectorAll('[data-app]')){const form=el.querySelector('form.release'),btn=form.querySelector('button'),status=el.querySelector('.status');form.addEventListener('submit',async e=>{e.preventDefault();const f=form.querySelector('input').files[0];if(!f)return;if(f.size>20*1024*1024){status.textContent=messages.invalid_size;return}if(!confirm('اعتماد هذا الإصدار وإرساله إلى قناة تيليجرام؟'))return;btn.disabled=true;el.dataset.working='1';status.textContent='جارٍ رفع الملف والتحقق من توقيعه…';try{const r=await fetch('/api/upload/'+el.dataset.app,{method:'POST',headers:{'content-type':'application/octet-stream'},body:f});const v=await r.json();if(!r.ok)throw Error(messages[v.error]||v.error||'تعذر اعتماد الإصدار');status.textContent='تم اعتماد الإصدار '+v.release.versionName+'؛ جارٍ إرسال إعلان تيليجرام.';form.reset();}catch(e){status.textContent=e.message;}finally{btn.disabled=false;delete el.dataset.working;setTimeout(update,8000);}});el.querySelector('.retry').addEventListener('click',async()=>{if(!confirm('إعادة محاولة الإرسال بعد رفض صريح من تيليجرام؟'))return;await fetch('/api/retry/'+el.dataset.app,{method:'POST'});await update();});}update();setInterval(()=>{if(!document.hidden)update();},15000);";
- return html('<header><h1>مركز إدارة الإصدارات</h1><form action="/logout" method="post"><button class="secondary">تسجيل الخروج</button></form></header><p>ارفع ملف APK واحداً لكل تطبيق. يتم فحص الحزمة والتوقيع ورقم البناء قبل اعتماد الإصدار، ثم يُرسل إلى قناة ميدان الخبر.</p><section class="alert small">الحد الحالي للملف 20 MiB. لا يتم اعتماد أي توقيع غير موثوق. إشعارات الدفع FCM تحتاج ربطاً منفصلاً؛ واجهة التحقق من الإصدار متاحة للتطبيقات التي تدعمها.</section><div class="grid">'+cards+'</div>',js);
+ const cards=Object.entries(APPS).map(([a,v])=>'<article data-app="'+a+'"><h2>'+esc(v.name)+'</h2><div class="meta">جارٍ جلب الإصدار المعتمد…</div><form class="release"><label>ملف APK الجديد</label><input type="file" accept=".apk,application/vnd.android.package-archive" required><button class="upload" data-action="upload">فحص واعتماد ونشر</button><button class="secondary upload" data-action="reference" hidden>تسجيل الملف الحالي كمرجع فقط</button></form><div class="status" role="status"></div><button class="secondary retry" hidden>إعادة إرسال تيليجرام</button></article>').join('');
+ const js="const messages={trusted_signer_required:'يجب توثيق توقيع التطبيق الرسمي أولاً.',reference_already_initialized:'يوجد إصدار معتمد بالفعل.',reference_conflict:'يوجد ملف مختلف يحمل رقم البناء نفسه.',publication_not_ready:'لم يكتمل ربط بوابة التحديثات؛ لم يتم اعتماد الملف أو إرساله.',baseline_unavailable:'تعذر التحقق من الإصدار المرجعي؛ لم يتم اعتماد أي ملف.',invalid_apk:'الملف ليس APK صالحاً.',verifier_unavailable:'خادم الفحص غير متاح مؤقتاً؛ أعد المحاولة.',signer_mismatch:'التوقيع لا يطابق التطبيق الرسمي.',package_mismatch:'هذا الملف يخص تطبيقاً آخر.',not_newer:'رقم البناء ليس أحدث من الإصدار المعتمد.',storage_unavailable:'تعذر التحقق من التخزين.',busy:'هناك عملية إصدار أخرى؛ أعد المحاولة.',invalid_size:'الحد الحالي 20 ميبيبايت.',unauthorized:'انتهت الجلسة؛ أعد تسجيل الدخول.'};async function update(){try{const r=await fetch('/api/status',{cache:'no-store'});if(r.status===401){location.reload();return}const data=await r.json();document.querySelector('[data-ready]').textContent=data.publicationReady?'بوابة النشر جاهزة':'النشر غير مفعّل؛ يمكن تسجيل الملفات المرجعية دون نشرها.';for(const el of document.querySelectorAll('[data-app]')){const a=el.dataset.app,v=data.apps[a];if(!v)continue;el.querySelector('.meta').textContent=v.current?'الإصدار المعتمد: '+v.current.versionName+' | البناء: '+v.current.versionCode:v.bootstrap?.reference?'المرجع: '+v.bootstrap.reference.versionName+' | البناء: '+v.bootstrap.reference.versionCode:'لم يكتمل فحص الإصدار المرجعي';el.querySelector('[data-action=reference]').hidden=!!v.current||!!v.bootstrap?.reference;const retry=el.querySelector('.retry');retry.hidden=!(v.telegram&&v.telegram.state==='rejected');if(!el.dataset.working){const t=v.telegram;el.querySelector('.status').textContent=t?'تيليجرام: '+({pending:'بانتظار الإرسال',sending:'جارٍ الإرسال',published:'تم النشر — المنشور '+t.messageId,rejected:'رفض تيليجرام الطلب',uncertain:'النتيجة غير مؤكدة؛ راجع القناة قبل أي إعادة إرسال',retry:'إعادة محاولة آمنة مجدولة'}[t.state]||t.state):'';}}}catch{}}for(const el of document.querySelectorAll('[data-app]')){const form=el.querySelector('form.release'),btn=form.querySelector('button'),status=el.querySelector('.status');form.addEventListener('submit',async e=>{e.preventDefault();const f=form.querySelector('input').files[0];if(!f)return;if(f.size>20*1024*1024){status.textContent=messages.invalid_size;return}const action=e.submitter?.dataset.action==='reference'?'reference':'upload';if(!confirm(action==='reference'?'هل هذا الملف هو الإصدار الحالي الرسمي؟ لن يُنشر.':'اعتماد هذا الإصدار وإرساله إلى قناة تيليجرام؟'))return;for(const b of form.querySelectorAll('button'))b.disabled=true;el.dataset.working='1';status.textContent='جارٍ رفع الملف والتحقق من توقيعه…';try{const r=await fetch('/api/'+action+'/'+el.dataset.app,{method:'POST',headers:{'content-type':'application/octet-stream'},body:f});const v=await r.json();if(!r.ok)throw Error(messages[v.error]||v.error||'تعذر اعتماد الإصدار');status.textContent=action==='reference'?'تم تسجيل المرجع دون نشر: '+v.reference.versionName:'تم اعتماد الإصدار '+v.release.versionName+'؛ جارٍ إرسال إعلان تيليجرام.';form.reset();}catch(e){status.textContent=e.message;}finally{for(const b of form.querySelectorAll('button'))b.disabled=false;delete el.dataset.working;setTimeout(update,8000);}});el.querySelector('.retry').addEventListener('click',async()=>{if(!confirm('إعادة محاولة الإرسال بعد رفض صريح من تيليجرام؟'))return;await fetch('/api/retry/'+el.dataset.app,{method:'POST'});await update();});}update();setInterval(()=>{if(!document.hidden)update();},15000);";
+ return html('<header><h1>مركز إدارة الإصدارات</h1><form action="/logout" method="post"><button class="secondary">تسجيل الخروج</button></form></header><p>ارفع ملف APK واحداً لكل تطبيق. يتم فحص الحزمة والتوقيع ورقم البناء قبل اعتماد الإصدار، ثم يُرسل إلى قناة ميدان الخبر.</p><section class="alert small" data-ready>جارٍ فحص جاهزية النشر…</section><section class="alert small">الحد الحالي للملف 20 MiB. لا يتم اعتماد أي توقيع غير موثوق. إشعارات الدفع FCM تحتاج ربطاً منفصلاً؛ واجهة التحقق من الإصدار متاحة للتطبيقات التي تدعمها.</section><div class="grid">'+cards+'</div>',js);
 }
 async function exactBody(request,limit=MAX,expected=null){
  if(!request.body)throw Error('invalid_size');
@@ -68,6 +68,8 @@ export class ReleaseCoordinator{
  async baseline(app){
   const old=await this.s.get('current/'+app);if(old)return old;
   const a=APPS[app];let b;
+  const saved=await this.s.get('owner-reference/'+app);
+  if(saved&&saved.status==='verified_reference_only'&&saved.packageName===a.pkg&&a.pin&&saved.certificateSha256===a.pin&&Number.isSafeInteger(saved.versionCode)&&saved.versionCode>=a.floor&&HEX.test(saved.sha256||''))return saved;
   if(!a.pin||a.referenceUnresolved)throw Error('baseline_unavailable');
   const referenceKey=a.key||a.referenceKey;
   const x=referenceKey?await this.env.RELEASE_FILES.get(referenceKey,'arrayBuffer'):null;
@@ -81,6 +83,25 @@ export class ReleaseCoordinator{
   const v={versionCode:info.versionCode,versionName:info.versionName,packageName:info.packageName,certificateSha256:info.certificateSha256,sha256:info.sha256,bytes:info.bytes,status:'verified_reference_only'};
   await this.s.put('bootstrap/'+app,{state:'verified_reference_only',reference:v,at:new Date().toISOString()});
   return v;
+ }
+ async registerReference(req,app){
+  if(this.busy)return error('busy',409);this.busy=true;
+  try{
+   if(req.headers.get('content-type')!=='application/octet-stream')return error('invalid_type',415);
+   const a=APPS[app];
+   if(!a.pin)return error('trusted_signer_required',409);
+   if(await this.s.get('current/'+app))return error('reference_already_initialized',409);
+   const b=await exactBody(req),info=await inspect(this.env,b);
+   if(info.packageName!==a.pkg)return error('package_mismatch',422);
+   if(info.certificateSha256!==a.pin)return error('signer_mismatch',422);
+   const prev=await this.s.get('owner-reference/'+app);
+   if(info.versionCode<a.floor||prev&&info.versionCode<prev.versionCode)return error('not_newer',409);
+   if(prev&&info.versionCode===prev.versionCode&&info.sha256!==prev.sha256)return error('reference_conflict',409);
+   const v={versionCode:info.versionCode,versionName:info.versionName,packageName:info.packageName,certificateSha256:info.certificateSha256,sha256:info.sha256,bytes:info.bytes,status:'verified_reference_only'};
+   await this.s.put({['owner-reference/'+app]:v,['bootstrap/'+app]:{state:'verified_reference_only',reference:v,at:new Date().toISOString()}});
+   return json({ok:true,reference:v,published:false});
+  }catch(e){const code=/^(?:invalid_size|invalid_apk|verifier_unavailable)$/.test(e?.message||'')?e.message:'storage_unavailable';return error(code,code==='invalid_size'?413:code==='invalid_apk'?422:503);}
+  finally{this.busy=false;}
  }
  async upload(req,app){
   if(this.busy)return error('busy',409);this.busy=true;
@@ -99,7 +120,7 @@ export class ReleaseCoordinator{
   }catch(e){const code=/^(?:invalid_size|invalid_apk|verifier_unavailable|baseline_unavailable|storage_unavailable)$/.test(e?.message||'')?e.message:'storage_unavailable';return error(code,code==='invalid_size'?413:code==='invalid_apk'?422:503);}
   finally{this.busy=false;}
  }
- async status(){const apps={};for(const app of Object.keys(APPS)){const current=await this.s.get('current/'+app);apps[app]={current:current||null,telegram:current?await this.s.get('telegram/'+app+'/'+current.sha256)||null:null,bootstrap:await this.s.get('bootstrap/'+app)||null};}return json({apps});}
+ async status(){const apps={};for(const app of Object.keys(APPS)){const current=await this.s.get('current/'+app);apps[app]={current:current||null,telegram:current?await this.s.get('telegram/'+app+'/'+current.sha256)||null:null,bootstrap:await this.s.get('bootstrap/'+app)||null};}return json({apps,publicationReady:this.env.PUBLIC_RELEASES_READY==='true'});}
  async alarm(){
   const entries=await this.s.list({prefix:'telegram/'});let next=null;
   for(const [key,j] of entries){
@@ -141,9 +162,10 @@ export class ReleaseCoordinator{
   if(req.method==='POST'&&req.headers.get('origin')!==HOST)return error('forbidden',403);
   if(p==='/logout'&&req.method==='POST'){await this.s.delete(session);return redir(cookie('',0));}
   if(p==='/api/status'&&req.method==='GET')return this.status();
-  const m=/^\/api\/(upload|retry)\/(midan|hasibat|shamna|dallalna)$/.exec(p);
+  const m=/^\/api\/(upload|reference|retry)\/(midan|hasibat|shamna|dallalna)$/.exec(p);
   if(m&&req.method==='POST'){
    if(m[1]==='upload')return this.upload(req,m[2]);
+   if(m[1]==='reference')return this.registerReference(req,m[2]);
    const v=await this.s.get('current/'+m[2]);if(!v)return error('not_found',404);
    const key='telegram/'+m[2]+'/'+v.sha256,j=await this.s.get(key);if(j?.state!=='rejected')return error('not_retryable',409);
    await this.s.put(key,{...j,state:'pending',attempts:0,due:Date.now()});await this.s.setAlarm(Date.now()+1000);return json({ok:true});
