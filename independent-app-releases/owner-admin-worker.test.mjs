@@ -14,7 +14,7 @@ class Storage{
 }
 function fake(){
  const s=new Storage(),kv=new Map();let sends=0,mode='ok';
- const env={RELEASE_FILES:{async put(k,v){kv.set(k,v instanceof Uint8Array?v.slice().buffer:v);},async get(k){return kv.get(k);}},
+ const env={PUBLIC_RELEASES_READY:'true',RELEASE_FILES:{async put(k,v){kv.set(k,v instanceof Uint8Array?v.slice().buffer:v);},async get(k){return kv.get(k);}},
  PUBLISHER:{async fetch(req){
  const u=new URL(req.url);
  if(u.pathname.endsWith('/telegram')){sends++;return Response.json({state:'published',messageId:9999});}
@@ -38,3 +38,7 @@ test('session login and CSRF rejection',async()=>{const f=fake(),c=await login(f
 test('wrong package, signer and older version cannot promote',async()=>{const f=fake(),c=await login(f);await seed(f);for(const [mode,code,status] of [['wrong','package_mismatch',422],['badpin','signer_mismatch',422],['old','not_newer',409]]){f.setMode(mode);const r=await upload(f,c);assert.equal(r.status,status);assert.equal((await r.json()).error,code);assert.equal((await f.s.get('current/midan')).versionCode,16);}assert.equal(f.sends,0);assert.equal(f.s.alarm,null);});
 test('verified upload is promoted, repeated upload idempotent and Telegram alarm sends once',async()=>{const f=fake(),c=await login(f);await seed(f);const r=await upload(f,c);assert.equal(r.status,200);const v=(await r.json()).release;assert.equal(v.versionCode,17);assert.equal(v.sha256,await hash(apk));assert.ok(f.s.alarm);assert.equal(f.sends,0);const repeat=await upload(f,c);assert.equal((await repeat.json()).duplicate,true);await f.coordinator.alarm();await f.coordinator.alarm();assert.equal(f.sends,1);const j=await f.s.get('telegram/midan/'+v.sha256);assert.equal(j.state,'published');});
 test('wrong password and repeated attempts rejected',async()=>{const f=fake();await login(f);for(let n=0;n<6;n++){const r=await f.coordinator.fetch(new Request(HOST+'/login',{method:'POST',headers:{origin:HOST,'content-type':'application/x-www-form-urlencoded','cf-connecting-ip':'192.0.2.1'},body:new URLSearchParams({password:'wrong'})}));assert.equal(r.status,n<5?401:429);}});
+
+test('unverified public delivery prevents upload, approval and Telegram',async()=>{const f=fake(),c=await login(f);await seed(f);delete f.env.PUBLIC_RELEASES_READY;const r=await upload(f,c);assert.equal(r.status,503);assert.equal((await r.json()).error,'publication_not_ready');assert.equal((await f.s.get('current/midan')).versionCode,16);assert.equal(f.sends,0);assert.equal(f.s.alarm,null);});
+test('unset password fails closed and cannot issue a session',async()=>{const f=fake();const r=await f.coordinator.fetch(new Request(HOST+'/login',{method:'POST',headers:{origin:HOST,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({password:'test-only-password'})}));assert.equal(r.status,401);assert.equal(r.headers.get('set-cookie'),null);});
+test('expired session cannot view or publish',async()=>{const f=fake(),c=await login(f);for(const k of f.s.m.keys())if(k.startsWith('session/'))await f.s.put(k,Date.now()-1);assert.equal((await f.coordinator.fetch(new Request(HOST+'/api/status',{headers:{cookie:c}}))).status,401);assert.equal((await upload(f,c)).status,401);});
