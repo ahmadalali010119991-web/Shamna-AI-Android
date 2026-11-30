@@ -123,7 +123,10 @@ export class ReleaseCoordinator{
  async status(){const apps={};for(const app of Object.keys(APPS)){const current=await this.s.get('current/'+app);apps[app]={current:current||null,telegram:current?await this.s.get('telegram/'+app+'/'+current.sha256)||null:null,bootstrap:await this.s.get('bootstrap/'+app)||null};}return json({apps,publicationReady:this.env.PUBLIC_RELEASES_READY==='true'});}
  async alarm(){
   // Pausing publication must stop scheduled delivery as well as fresh approvals.
-  if(this.env.PUBLIC_RELEASES_READY!=='true')return;
+  if(this.env.PUBLIC_RELEASES_READY!=='true'){
+   // Retain a low-frequency wakeup while paused, without reading jobs or contacting the publisher.
+   await this.s.setAlarm(Date.now()+15*60*1000);return;
+  }
   const entries=await this.s.list({prefix:'telegram/'});let next=null;
   for(const [key,j] of entries){
    if(j.state==='sending'){await this.s.put(key,{...j,state:'uncertain'});continue;}
