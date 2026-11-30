@@ -47,9 +47,9 @@ export class ReleaseCoordinator{
   const ok=await this.s.transaction(async t=>{const key='rate/'+id,global='global-rate';const a=await t.get(key)||{},g=await t.get(global)||{};const count=a.window===window?a.count:0,total=g.window===window?g.count:0;if(count>=5||total>=30)return false;await t.put({[key]:{window,count:count+1},[global]:{window,count:total+1}});return true;});
   if(!ok)return new Response('محاولات كثيرة. أعد المحاولة بعد 15 دقيقة.',{status:429,headers});
   if(!/^application\/x-www-form-urlencoded(?:;|$)/i.test(req.headers.get('content-type')||''))return error('invalid_request');
-  const raw=await req.text();if(raw.length>1024)return error('invalid_request');const password=new URLSearchParams(raw).get('password')||'';
+  const length=Number(req.headers.get('content-length'));if(Number.isFinite(length)&&length>1024)return error('invalid_request',413);let raw='';const decoder=new TextDecoder(),reader=req.body?.getReader();if(!reader)return error('invalid_request');let size=0;try{for(;;){const x=await reader.read();if(x.done)break;size+=x.value.length;if(size>1024){await reader.cancel();return error('invalid_request',413);}raw+=decoder.decode(x.value,{stream:true});}raw+=decoder.decode();}finally{reader.releaseLock();}const password=new URLSearchParams(raw).get('password')||'';
   if(password.length>128||!this.env.PASSWORD_RECORD)return error('invalid_credentials',401);
-  let p;try{p=JSON.parse(this.env.PASSWORD_RECORD)}catch{return error('unavailable',503)}
+  let p;try{p=JSON.parse(this.env.PASSWORD_RECORD);if(!HEX.test(p?.salt||'')||!HEX.test(p?.hash||''))throw Error('invalid_record');}catch{return error('unavailable',503)}
   const salt=Uint8Array.from(p.salt.match(/../g),v=>parseInt(v,16)),k=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
   const digest=hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:100000},k,256));
   let diff=0;for(let i=0;i<64;i++)diff|=digest.charCodeAt(i)^p.hash.charCodeAt(i);
@@ -73,6 +73,8 @@ export class ReleaseCoordinator{
   if(a.sha&&await sha(b)!==a.sha)throw Error('baseline_unavailable');
   const info=await inspect(this.env,b);
   if(info.packageName!==a.pkg||(a.pin&&info.certificateSha256!==a.pin))throw Error('baseline_unavailable');
+  // Dallalna has no independently established certificate pin. Do not trust an unpinned download as a signing root.
+  if(!a.pin)throw Error('baseline_unavailable');
   const v=await this.save(app,b,info,'verified_existing_catalog',false);
   await this.s.put('bootstrap/'+app,{state:'verified',at:new Date().toISOString()});
   return v;
@@ -100,7 +102,7 @@ export class ReleaseCoordinator{
    if(!['pending','retry'].includes(j.state))continue;
    if(j.due>Date.now()){next=next===null?j.due:Math.min(next,j.due);continue;}
    const release=await this.s.get('approved/'+j.app+'/'+j.sha);let b=release&&await this.env.RELEASE_FILES.get(fileKey(j.app,j.sha),'arrayBuffer');
-   if(!release||!b||b.byteLength!==release.bytes||await sha(b)!==j.sha){const n={...j,state:'retry',due:Date.now()+60000};await this.s.put(key,n);next=next===null?n.due:Math.min(next,n.due);continue;}
+   if(!release||!b||b.byteLength!==release.bytes||await sha(b)!==j.sha){const attempts=(j.storageAttempts||0)+1;const n=attempts>=5?{...j,state:'rejected',error:'storage_unavailable',storageAttempts:attempts}:{...j,state:'retry',due:Date.now()+60000,storageAttempts:attempts};await this.s.put(key,n);if(n.state==='retry')next=next===null?n.due:Math.min(next,n.due);continue;}
    const sending={...j,state:'sending',attempts:j.attempts+1};await this.s.put(key,sending);let x;
    try{const r=await this.env.PUBLISHER.fetch(new Request('https://publisher.internal/internal/owner-release/telegram',{method:'POST',headers:{'content-type':'application/octet-stream','x-release-size':String(release.bytes),'x-release-sha256':j.sha,'x-release-app':j.app,'x-release-version':release.versionName},body:b}));x=await r.json()}catch{x={state:'uncertain'};}
    let n={...sending,state:'uncertain'};
