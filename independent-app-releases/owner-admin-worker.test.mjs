@@ -8,9 +8,10 @@ class Storage{
  async get(k){return this.m.get(k);}
  async put(k,v){if(typeof k==='string')this.m.set(k,v);else for(const [a,b] of Object.entries(k))this.m.set(a,b);}
  async delete(k){return this.m.delete(k);}
- async transaction(fn){return fn(this);}
+ async transaction(fn){const snapshot=new Map(this.m),alarm=this.alarm;try{return await fn(this);}catch(e){this.m=snapshot;this.alarm=alarm;throw e;}}
  async list({prefix}){return new Map([...this.m].filter(([k])=>k.startsWith(prefix)));}
- async setAlarm(t){this.alarm=t;}
+ async getAlarm(){return this.alarm;}
+ async setAlarm(t){if(this.failAlarm)throw Error('test_alarm_failure');this.alarm=t;}
 }
 function fake(){
  const s=new Storage(),kv=new Map();let sends=0,mode='ok';
@@ -56,3 +57,6 @@ test('registered reference version cannot be downgraded or republished as a new 
 test('publication pause prevents scheduled and manual Telegram sends',async()=>{const f=fake(),c=await login(f);await seed(f);const release=(await (await upload(f,c)).json()).release;const key='telegram/midan/'+release.sha256;delete f.env.PUBLIC_RELEASES_READY;await f.coordinator.alarm();assert.equal(f.sends,0);assert.equal((await f.s.get(key)).state,'pending');await f.s.put(key,{...(await f.s.get(key)),state:'rejected'});const r=await f.coordinator.fetch(new Request(HOST+'/api/retry/midan',{method:'POST',headers:{origin:HOST,cookie:c}}));assert.equal(r.status,503);assert.equal((await f.s.get(key)).state,'rejected');assert.equal(f.sends,0);});
 
 test('paused jobs retain a wakeup, resume without duplicate sends and idle jobs do not poll',async()=>{const f=fake();delete f.env.PUBLIC_RELEASES_READY;await f.coordinator.alarm();assert.equal(f.s.alarm,null);const c=await login(f);await seed(f);f.env.PUBLIC_RELEASES_READY='true';const release=(await (await upload(f,c)).json()).release;const key='telegram/midan/'+release.sha256;delete f.env.PUBLIC_RELEASES_READY;const before=Date.now();await f.coordinator.alarm();assert.ok(f.s.alarm>=before+900000);assert.equal(f.sends,0);assert.equal((await f.s.get(key)).state,'pending');f.env.PUBLIC_RELEASES_READY='true';await f.coordinator.alarm();await f.coordinator.alarm();assert.equal(f.sends,1);assert.equal((await f.s.get(key)).state,'published');delete f.env.PUBLIC_RELEASES_READY;f.s.alarm=null;await f.coordinator.alarm();assert.equal(f.s.alarm,null);});
+
+test('failed alarm registration rolls back release state and allows safe retry',async()=>{const f=fake(),c=await login(f);await seed(f);f.s.failAlarm=true;assert.equal((await upload(f,c)).status,503);assert.equal((await f.s.get('current/midan')).versionCode,16);assert.equal((await f.s.list({prefix:'telegram/'})).size,0);f.s.failAlarm=false;const r=await upload(f,c);assert.equal(r.status,200);assert.equal((await f.s.get('current/midan')).versionCode,17);assert.ok(f.s.alarm);});
+test('scheduling preserves the earliest deadline and duplicate upload repairs a missing alarm',async()=>{const f=fake(),c=await login(f);await seed(f);const early=Date.now()-1;await f.s.setAlarm(early);assert.equal((await upload(f,c)).status,200);assert.equal(f.s.alarm,early);f.s.alarm=null;assert.equal((await (await upload(f,c)).json()).duplicate,true);assert.ok(f.s.alarm);assert.equal(f.sends,0);});
