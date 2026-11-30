@@ -26,7 +26,8 @@ jobs:
                   with urllib.request.urlopen(req,timeout=20) as r:
                       return r.status,json.loads(r.read(4096))
               except urllib.error.HTTPError as e:
-                  return e.code,{}
+                  phase=e.headers.get("X-Midan-CI-Diagnostic")
+                  return e.code,{"diagnostic":phase}
           def issue(audience):
               uri=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
               uri+=("&" if "?" in uri else "?")+urllib.parse.urlencode({"audience":audience})
@@ -69,7 +70,7 @@ jobs:
           a,b,c=good.split(".")
           altered=a+"."+b+"."+("A" if c[0]!="A" else "B")+c[1:]
           statuses={"valid":status,"anonymous":check()[0],"wrongAudience":check(wrong)[0],"tampered":check(altered)[0]}
-          print(json.dumps({"httpStatuses":statuses}))
+          print(json.dumps({"httpStatuses":statuses,"valid_phase":payload.get("diagnostic")}))
           checks={"authorized_workflow":status==200 and payload.get("scope")=="release-audit-only","anonymous_denied":statuses["anonymous"]==404,"wrong_audience_denied":statuses["wrongAudience"]==404,"tampered_signature_denied":statuses["tampered"]==404}
           print(json.dumps(checks))
           if not all(checks.values()): raise SystemExit(1)
