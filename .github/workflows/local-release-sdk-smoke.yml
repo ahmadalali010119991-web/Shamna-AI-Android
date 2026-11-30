@@ -37,6 +37,7 @@ jobs:
           keytool -genkeypair -keystore ephemeral.jks -storetype PKCS12 -storepass fixture-only-123 -keypass fixture-only-123 -alias fixture -keyalg RSA -keysize 2048 -validity 30 -dname "CN=Disposable offline test fixture" >/dev/null 2>&1
           "$bt/apksigner" sign --ks ephemeral.jks --ks-pass pass:fixture-only-123 --key-pass pass:fixture-only-123 --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out synthetic.apk unsigned.apk
           LC_ALL=C "$bt/apksigner" verify --verbose --print-certs -Werr synthetic.apk > sdk-output.txt
+          cat sdk-output.txt
           python - <<'PY'
           import pathlib,re
           s=pathlib.Path("sdk-output.txt").read_text()
