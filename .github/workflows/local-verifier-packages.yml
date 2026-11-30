@@ -1,0 +1,28 @@
+name: Obtain public Android verifier packages for offline audit
+on:
+  push:
+    branches: [local-release-center-recovery-v8]
+    paths:
+      - '.github/workflows/local-verifier-packages.yml'
+permissions:
+  contents: read
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Fetch public distribution packages from signed apt metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir verifier-packages
+          cd verifier-packages
+          apt-get download apksigner libapksig-java
+          sha256sum ./*.deb | tee SHA256SUMS
+          for p in ./*.deb; do dpkg-deb -f "$p" Package Version; done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-apksig-distribution-packages
+          path: verifier-packages/
+          if-no-files-found: error
+          retention-days: 1
