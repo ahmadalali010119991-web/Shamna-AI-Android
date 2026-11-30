@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import worker,{ReleaseCoordinator} from './owner-admin-worker.mjs';
+const HOST='https://midan-release-admin.midan-khabar.workers.dev', PIN='079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c';
+const enc=new TextEncoder(),hex=b=>Buffer.from(b).toString('hex'),hash=async b=>hex(await crypto.subtle.digest('SHA-256',b));
+class Storage{
+ constructor(){this.m=new Map();this.alarm=null;}
+ async get(k){return this.m.get(k);}
+ async put(k,v){if(typeof k==='string')this.m.set(k,v);else for(const [a,b] of Object.entries(k))this.m.set(a,b);}
+ async delete(k){return this.m.delete(k);}
+ async transaction(fn){return fn(this);}
+ async list({prefix}){return new Map([...this.m].filter(([k])=>k.startsWith(prefix)));}
+ async setAlarm(t){this.alarm=t;}
+}
+function fake(){
+ const s=new Storage(),kv=new Map();let sends=0,mode='ok';
+ const env={RELEASE_FILES:{async put(k,v){kv.set(k,v instanceof Uint8Array?v.slice().buffer:v);},async get(k){return kv.get(k);}},
+ PUBLISHER:{async fetch(req){
+ const u=new URL(req.url);
+ if(u.pathname.endsWith('/telegram')){sends++;return Response.json({state:'published',messageId:9999});}
+ const b=await req.arrayBuffer();
+ return Response.json({signatureVerified:true,sha256:await hash(b),bytes:b.byteLength,certificateSha256:mode==='badpin'?'f'.repeat(64):PIN,versionCode:mode==='old'?15:17,versionName:'1.3.13',packageName:mode==='wrong'?'com.shamna.ai':'com.midanalkhabar.app'});
+ }}};
+ const coordinator=new ReleaseCoordinator({storage:s},env);
+ return {coordinator,s,env,get sends(){return sends;},setMode(x){mode=x;}};
+}
+const apk=new Uint8Array(1024);apk.set([80,75,3,4]);
+async function login(f){
+ const password='test-only-password',salt=crypto.getRandomValues(new Uint8Array(32)),key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+ f.env.PASSWORD_RECORD=JSON.stringify({salt:hex(salt),hash:hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:100000},key,256))});
+ const r=await f.coordinator.fetch(new Request(HOST+'/login',{method:'POST',headers:{origin:HOST,'content-type':'application/x-www-form-urlencoded'},body:new URLSearchParams({password})}));
+ assert.equal(r.status,303);const c=r.headers.get('set-cookie');assert.match(c,/Secure; HttpOnly; SameSite=Strict/);return c.split(';')[0];
+}
+function upload(f,cookie,origin=HOST,app='midan'){return f.coordinator.fetch(new Request(HOST+'/api/upload/'+app,{method:'POST',headers:{origin,cookie,'content-type':'application/octet-stream'},body:apk}));}
+async function seed(f){await f.s.put('current/midan',{versionCode:16,versionName:'1.3.12',sha256:'b'.repeat(64),certificateSha256:PIN,packageName:'com.midanalkhabar.app'});}
+test('anonymous cannot access dashboard, upload or internal route',async()=>{const f=fake();const root=await f.coordinator.fetch(new Request(HOST));assert.doesNotMatch(await root.text(),/data-app=/);assert.equal((await f.coordinator.fetch(new Request(HOST+'/api/status'))).status,401);assert.equal((await upload(f,'' )).status,401);assert.equal((await worker.fetch(new Request(HOST+'/internal/current/midan'),{})).status,404);});
+test('session login and CSRF rejection',async()=>{const f=fake(),c=await login(f);assert.equal((await f.coordinator.fetch(new Request(HOST+'/api/status',{headers:{cookie:c}}))).status,200);assert.equal((await upload(f,c,'https://evil.invalid')).status,403);const out=await f.coordinator.fetch(new Request(HOST+'/logout',{method:'POST',headers:{origin:HOST,cookie:c}}));assert.equal(out.status,303);assert.equal((await upload(f,c)).status,401);});
+test('wrong package, signer and older version cannot promote',async()=>{const f=fake(),c=await login(f);await seed(f);for(const [mode,code,status] of [['wrong','package_mismatch',422],['badpin','signer_mismatch',422],['old','not_newer',409]]){f.setMode(mode);const r=await upload(f,c);assert.equal(r.status,status);assert.equal((await r.json()).error,code);assert.equal((await f.s.get('current/midan')).versionCode,16);}assert.equal(f.sends,0);assert.equal(f.s.alarm,null);});
+test('verified upload is promoted, repeated upload idempotent and Telegram alarm sends once',async()=>{const f=fake(),c=await login(f);await seed(f);const r=await upload(f,c);assert.equal(r.status,200);const v=(await r.json()).release;assert.equal(v.versionCode,17);assert.equal(v.sha256,await hash(apk));assert.ok(f.s.alarm);assert.equal(f.sends,0);const repeat=await upload(f,c);assert.equal((await repeat.json()).duplicate,true);await f.coordinator.alarm();await f.coordinator.alarm();assert.equal(f.sends,1);const j=await f.s.get('telegram/midan/'+v.sha256);assert.equal(j.state,'published');});
+test('wrong password and repeated attempts rejected',async()=>{const f=fake();await login(f);for(let n=0;n<6;n++){const r=await f.coordinator.fetch(new Request(HOST+'/login',{method:'POST',headers:{origin:HOST,'content-type':'application/x-www-form-urlencoded','cf-connecting-ip':'192.0.2.1'},body:new URLSearchParams({password:'wrong'})}));assert.equal(r.status,n<5?401:429);}});
