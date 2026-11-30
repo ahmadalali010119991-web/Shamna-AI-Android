@@ -1,0 +1,20 @@
+name: Private release dashboard unit tests
+on:
+  push:
+    branches: [independent-app-releases-v1-20261130]
+    paths:
+      - 'independent-app-releases/owner-admin-worker.mjs'
+      - 'independent-app-releases/owner-admin-worker.test.mjs'
+      - '.github/workflows/owner-release-admin-tests.yml'
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - run: node --version && node --check independent-app-releases/owner-admin-worker.mjs
+      - run: node --test independent-app-releases/owner-admin-worker.test.mjs
