@@ -157,8 +157,13 @@ public final class ShamnaUpdateManager {
                 // Fast path: read the Dallalna public published APK entry directly.
                 // GitHub remains the verified metadata fallback; its scheduled
                 // tasks can be delayed by GitHub and must not block discovery.
+                // The independent gateway serves only approved official releases.
+                // Keep QA and existing download sources intact when no newer managed release exists.
                 Release release = null;
-                try { release = queryPublishedRelease(); } catch (Exception ignored) {}
+                try { release = queryManagedRelease(); } catch (Exception ignored) {}
+                if (release == null) {
+                    try { release = queryPublishedRelease(); } catch (Exception ignored) {}
+                }
                 if (release == null) {
                 HttpURLConnection c = (HttpURLConnection) new URL(MANIFEST_URL).openConnection();
                 c.setConnectTimeout(12000);
@@ -297,6 +302,52 @@ public final class ShamnaUpdateManager {
         r.message = "تحديث شامنا AI " + publishedName + " متوفر على دلّالنا. اضغط لتنزيله وتثبيته فوق نسختك الحالية.";
         r.sha256 = ""; // The Android package and original signer are verified before installation.
         r.size = 0;
+        return r;
+    }
+
+    /** Read the independent manifest only for the official package, never for QA. */
+    private Release queryManagedRelease() throws Exception {
+        if (!activity.getPackageName().equals("com.shamna.ai")) return null;
+        final String origin = "https://midan-app-releases.midan-khabar.workers.dev";
+        HttpURLConnection c = (HttpURLConnection) new URL(origin + "/api/release?app=shamna").openConnection();
+        c.setConnectTimeout(8000);
+        c.setReadTimeout(8000);
+        c.setInstanceFollowRedirects(false);
+        c.setUseCaches(false);
+        c.setRequestProperty("Accept", "application/json");
+        c.setRequestProperty("Cache-Control", "no-cache");
+        JSONObject data;
+        try {
+            if (c.getResponseCode() != 200) return null;
+            try (InputStream input = c.getInputStream()) {
+                data = new JSONObject(new String(readLimited(input, 16000), "UTF-8"));
+            }
+        } finally { c.disconnect(); }
+        if (!"verified_owner_release".equals(data.optString("status"))
+            || !activity.getPackageName().equals(data.optString("packageName"))) return null;
+        Release r = new Release();
+        r.code = data.optLong("versionCode", 0);
+        r.version = data.optString("versionName", "");
+        r.sha256 = data.optString("sha256", "");
+        r.size = data.optLong("bytes", 0);
+        r.apkUrl = data.optString("apkUrl", "");
+        if (r.code <= installedCode() || r.code > 2_100_000_000L
+            || !r.version.matches("[0-9A-Za-z._+-]{1,64}")
+            || !r.sha256.matches("[a-f0-9]{64}")
+            || r.size < 10000 || r.size > 20L * 1024 * 1024
+            || !r.apkUrl.equals(origin + "/files/managed/shamna/" + r.sha256 + ".apk")) return null;
+        String cert = data.optString("certificateSha256", "");
+        if (!cert.matches("[a-f0-9]{64}")) return null;
+        PackageManager pm = activity.getPackageManager();
+        int flags = Build.VERSION.SDK_INT >= 28 ? PackageManager.GET_SIGNING_CERTIFICATES : PackageManager.GET_SIGNATURES;
+        PackageInfo installed = pm.getPackageInfo(activity.getPackageName(), flags);
+        Signature[] signers = Build.VERSION.SDK_INT >= 28
+            ? installed.signingInfo.getApkContentsSigners() : installed.signatures;
+        if (signers == null || signers.length != 1
+            || !cert.equals(toHex(MessageDigest.getInstance("SHA-256").digest(signers[0].toByteArray())))) return null;
+        r.message = "يتوفر إصدار رسمي أحدث من شامنا AI. يمكنك تنزيله وتثبيته فوق نسختك الحالية.";
+        // The existing download path checks the SHA-256, exact version, package
+        // and installed signer before offering Android's installation confirmation.
         return r;
     }
 
