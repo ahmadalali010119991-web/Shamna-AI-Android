@@ -34,6 +34,36 @@ jobs:
               with urllib.request.urlopen(req,timeout=20) as r:
                   return json.loads(r.read(32768))["value"]
           good=issue("https://midan-app-releases.midan-khabar.workers.dev/ci-release-v1")
+          # Diagnose claim and issuer metadata only; never log the token or signature.
+          import base64,time
+          def decode_part(value):
+              return json.loads(base64.urlsafe_b64decode(value+"="*((4-len(value)%4)%4)))
+          h,c,_=good.split(".")
+          h,c=decode_part(h),decode_part(c)
+          now=int(time.time())
+          repo="ahmadalali010119991-web/Shamna-AI-Android"
+          ref="refs/heads/independent-app-releases-v1-20261130"
+          claim_checks={
+              "issuer":c.get("iss")=="https://token.actions.githubusercontent.com",
+              "audience":c.get("aud")=="https://midan-app-releases.midan-khabar.workers.dev/ci-release-v1",
+              "repo":c.get("repository")==repo,
+              "repository_id":str(c.get("repository_id"))=="1407097751",
+              "repository_owner_id":str(c.get("repository_owner_id"))=="338544445",
+              "ref":c.get("ref")==ref,
+              "workflow_ref":c.get("workflow_ref")==repo+"/.github/workflows/independent-release-ci-auth.yml@"+ref,
+              "event":c.get("event_name")=="push",
+              "runner":c.get("runner_environment")=="github-hosted",
+              "time_window":all(isinstance(c.get(k),int) for k in ("iat","nbf","exp")) and c["iat"]<=now+30 and c["nbf"]<=now+30 and c["exp"]>now and 0<c["exp"]-c["iat"]<=600 and c["iat"]>=now-600,
+              "header":h.get("alg")=="RS256" and isinstance(h.get("kid"),str) and "crit" not in h
+          }
+          try:
+              with urllib.request.urlopen(urllib.request.Request("https://token.actions.githubusercontent.com/.well-known/jwks",headers={"User-Agent":"Midan-Release-Audit/1","Accept":"application/json"}),timeout=10) as r:
+                  keys=json.loads(r.read(65536)).get("keys",[])
+              matching=[k for k in keys if k.get("kid")==h.get("kid") and k.get("kty")=="RSA"]
+              key_check={"reachable":True,"key_count":len(keys),"matching_keys":len(matching),"modulus_lengths":[len(k.get("n","")) for k in matching]}
+          except Exception as e:
+              key_check={"reachable":False,"error_type":type(e).__name__,"http_status":getattr(e,"code",None)}
+          print(json.dumps({"claim_checks":claim_checks,"issuer_key_check":key_check}))
           wrong=issue("midan-wrong-audience")
           status,payload=check(good)
           a,b,c=good.split(".")
