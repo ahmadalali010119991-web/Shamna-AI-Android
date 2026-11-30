@@ -124,8 +124,10 @@ export class ReleaseCoordinator{
  async alarm(){
   // Pausing publication must stop scheduled delivery as well as fresh approvals.
   if(this.env.PUBLIC_RELEASES_READY!=='true'){
-   // Retain a low-frequency wakeup while paused, without reading jobs or contacting the publisher.
-   await this.s.setAlarm(Date.now()+15*60*1000);return;
+   // Retain a low-frequency wakeup only while there is unfinished work. Never contact the publisher while paused.
+   const pending=await this.s.list({prefix:'telegram/'});
+   if([...pending.values()].some(j=>['pending','retry','sending'].includes(j.state)))await this.s.setAlarm(Date.now()+15*60*1000);
+   return;
   }
   const entries=await this.s.list({prefix:'telegram/'});let next=null;
   for(const [key,j] of entries){
