@@ -1,0 +1,22 @@
+name: Shamna QA Railway gateway source guard
+on:
+  push:
+    branches: [railway-release-center-prep-v1]
+    paths:
+      - 'android-updater/ShamnaUpdateManager.java'
+      - 'android-heritage/build_shamna_hourly_17.py'
+      - 'scripts/verify_shamna_railway_gateway.py'
+      - '.github/workflows/shamna-railway-guard.yml'
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify the QA updater cannot regress to Cloudflare
+        run: |
+          python3 scripts/verify_shamna_railway_gateway.py
+          python3 -m py_compile android-heritage/build_shamna_hourly_17.py
