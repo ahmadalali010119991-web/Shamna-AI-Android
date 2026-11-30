@@ -17,7 +17,7 @@ function parseSigner(text){
 function validIdentity(r){return r?.signatureVerified===true&&PACKAGES.has(r.packageName)&&Number.isSafeInteger(r.versionCode)&&r.versionCode>0&&r.versionCode<=2100000000&&typeof r.versionName==='string'&&/^[A-Za-z0-9._+-]{1,64}$/.test(r.versionName)&&/^[a-f0-9]{64}$/.test(r.certificateSha256||'');}
 async function inspect(file){
  try{
- const opts={timeout:45000,maxBuffer:512*1024,env:{...process.env,JAVA_TOOL_OPTIONS:'-Xmx128m'}};
+ const opts={timeout:45000,maxBuffer:512*1024,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,JAVA_TOOL_OPTIONS:'-Xmx128m'}};
  const a=await exec('aapt',['dump','badging',file],opts);
  const s=await exec('apksigner',['verify','--verbose','--print-certs',file],opts);
  const result={...parseBadging(a.stdout),certificateSha256:parseSigner(s.stdout),signatureVerified:true};
