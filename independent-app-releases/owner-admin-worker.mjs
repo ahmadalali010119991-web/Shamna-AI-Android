@@ -1,6 +1,6 @@
 const APPS={
  midan:{name:'ميدان الخبر',pkg:'com.midanalkhabar.app',pin:'079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c',floor:16,bytes:3182918,sha:'73cd5eaf7e7c570ac7430e07d8f67e7f6f9850cb5a8ecde9bdd9f101fa58be74',key:'apk/midan/16/73cd5eaf7e7c570ac7430e07d8f67e7f6f9850cb5a8ecde9bdd9f101fa58be74'},
- hasibat:{name:'حاسبة الليرة',pkg:'com.syrianlira.calculator',pin:'ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5',floor:39,bytes:11980513,sha:'c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44',referenceKey:'apk/hasibat/39/c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44',url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Hasibat-AlLira-v1.8.26.apk'},
+ hasibat:{name:'حاسبة الليرة',pkg:'com.syrianlira.calculator',pin:'ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5',floor:39,bytes:11980513,sha:'c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44',versionName:'1.8.26',ownerVerifiedReference:true,referenceKey:'apk/hasibat/39/c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44',url:'https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Hasibat-AlLira-v1.8.26.apk'},
  shamna:{name:'Shamna AI',pkg:'com.shamna.qa',pin:'65f1224f1c8539870478c1ffccfb82e02adf803686eab1a17385e547239f863e',floor:8,bytes:378517,sha:'bc13911d83e2939c40cdebe45210c80cd4a5a33cfa966e38397c81ff15b11dd9',versionName:'1.7',ownerVerifiedReference:true},
  dallalna:{name:'منصة دلّالنا',pkg:'org.chromium.webapk.af096dfb94eddea96_v2',fixed:true,floor:1,bytes:379419,sha:'3210b204e529984aa3c58d89006b3434f8baf254b68b812b76b3e5fede0a1115',versionName:'1',fileName:'Dallalna-3.apk'}
 };
@@ -74,9 +74,10 @@ export class ReleaseCoordinator{
   return v;
  }
  async baseline(app){
-  const old=await this.s.get('current/'+app);if(old)return old;
   const a=APPS[app];let b;
   if(a.fixed)throw Error('updates_disabled');
+  const old=await this.s.get('current/'+app);
+  if(old){if(old.packageName!==a.pkg||old.certificateSha256!==a.pin||!Number.isSafeInteger(old.versionCode)||old.versionCode<a.floor||!HEX.test(old.sha256||''))throw Error('baseline_unavailable');return old;}
   const saved=await this.s.get('owner-reference/'+app);
   if(saved&&saved.status==='verified_reference_only'&&saved.packageName===a.pkg&&a.pin&&saved.certificateSha256===a.pin&&Number.isSafeInteger(saved.versionCode)&&saved.versionCode>=a.floor&&HEX.test(saved.sha256||''))return saved;
   if(a.ownerVerifiedReference){
