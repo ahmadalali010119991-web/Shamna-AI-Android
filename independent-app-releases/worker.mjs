@@ -86,7 +86,16 @@ export default {async fetch(request,env){
  }
  const managed=await managedDownload(request,env);if(managed)return managed;
  if(u.pathname==='/health'&&!u.search)return json({ok:true,schemaVersion:1,applications:Object.keys(catalog.apps).length,automaticUpdateVerified:false});
- if(u.pathname==='/api/apps'&&!u.search)return json(catalog);
+ if(u.pathname==='/api/apps'&&!u.search){
+  // Keep the existing catalog schema and legacy fallback, but never advertise stale
+  // URLs or stale file metadata when a newer verified owner release is available.
+  const apps=Object.fromEntries(await Promise.all(Object.entries(catalog.apps).map(async ([id,legacy])=>{
+   const current=await managedManifest(env,id);
+   if(!current)return [id,legacy];
+   return [id,{name:legacy.name,apk:id+'-'+current.versionName+'.apk',url:current.apkUrl,bytes:current.bytes,sha256:current.sha256,provider:'managed',verification:'download-and-android-signature-verified',versionCode:current.versionCode,versionName:current.versionName,packageName:current.packageName,certificateSha256:current.certificateSha256}];
+  })));
+  return json({...catalog,apps});
+ }
  if(u.pathname==='/api/release'){
   if(u.searchParams.size!==1||u.searchParams.getAll('app').length!==1)return json({error:'invalid_app'},400);
   const app=u.searchParams.get('app');
