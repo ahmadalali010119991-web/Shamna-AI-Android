@@ -11,6 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
       - name: Generate and verify disposable synthetic APK
         shell: bash
         run: |
@@ -25,6 +28,9 @@ jobs:
           "$bt/apksigner" version
           tmp="$(mktemp -d)"
           trap 'rm -rf "$tmp"' EXIT
+          parser="$GITHUB_WORKSPACE/local-release-center-recovery/sdk_output.py"
+          echo "c3014d02ea333353373f6e05f99de65fc67c2c7daa091bc2316b1ae0bee1005f  $parser" | sha256sum -c -
+          cp "$parser" "$tmp/sdk_output.py"
           cd "$tmp"
           cat > AndroidManifest.xml <<'XML'
           <manifest xmlns:android="http://schemas.android.com/apk/res/android"
@@ -39,10 +45,11 @@ jobs:
           LC_ALL=C "$bt/apksigner" verify --verbose --print-certs -Werr synthetic.apk > sdk-output.txt
           cat sdk-output.txt
           python - <<'PY'
-          import pathlib,re
+          import pathlib
+          from sdk_output import parse_certificates
           s=pathlib.Path("sdk-output.txt").read_text()
-          cert=re.findall(r'^Signer #(\d+) certificate SHA-256 digest: ([0-9a-fA-F]{64})\s*$',s,re.M)
-          assert len(cert)==1 and cert[0][0]=='1', 'Unexpected official SDK signer output'
+          cert=parse_certificates(s)
+          assert cert is not None and len(cert)==1, 'Unexpected official SDK signer output'
           assert 'Verified using v2 scheme (APK Signature Scheme v2): true' in s
           assert 'Verified using v3 scheme (APK Signature Scheme v3): true' in s
           print("PASS: real apksigner verifies v2 and v3; certificate output matches local adapter parser")
