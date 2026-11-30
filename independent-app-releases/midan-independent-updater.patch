@@ -1,0 +1,102 @@
+--- a/app/src/main/java/com/midanalkhabar/app/UpdateManager.java
++++ b/app/src/main/java/com/midanalkhabar/app/UpdateManager.java
+@@ -24,39 +24,54 @@
+ import java.security.SignatureException;
+ import java.util.Arrays;
+ 
+-/** Release checks from one HTTPS manifest; never announce current/older builds. */
++/** Independent release checks with legacy fallback; never announce current/older builds. */
+ final class UpdateManager {
+   private final Activity activity;
++  private static final String INDEPENDENT_ENDPOINT="https://midan-app-releases.midan-khabar.workers.dev/api/release?app=midan-alkhabar";
+   private final String endpoint;
+   private final Handler main=new Handler(Looper.getMainLooper());
+   private volatile boolean checking=false;
+   UpdateManager(Activity a,String endpoint){this.activity=a;this.endpoint=endpoint;}
++  private JSONObject readRelease(String address)throws Exception{
++    URL target=new URL(address);
++    if(!"https".equalsIgnoreCase(target.getProtocol())||target.getUserInfo()!=null||target.getRef()!=null||target.getHost().isEmpty()||(target.getPort()!=-1&&target.getPort()!=443))throw new Exception("Invalid endpoint");
++    HttpURLConnection c=(HttpURLConnection)target.openConnection();
++    try{
++      c.setInstanceFollowRedirects(false);c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setUseCaches(false);
++      c.setRequestProperty("Cache-Control","no-cache");
++      if(c.getResponseCode()!=200)throw new Exception("Server status");
++      JSONObject release;
++      try(InputStream is=c.getInputStream()){
++        java.io.ByteArrayOutputStream sink=new java.io.ByteArrayOutputStream();
++        byte[] part=new byte[2048];int n,total=0;
++        while((n=is.read(part))!=-1){total+=n;if(total>16000)throw new Exception("Release manifest too large");sink.write(part,0,n);}
++        release=new JSONObject(new String(sink.toByteArray(),StandardCharsets.UTF_8));
++      }
++      if(!BuildConfig.APPLICATION_ID.equals(release.optString("packageName")))throw new Exception("Invalid package");
++      candidate(release);
++      URL apk=new URL(release.optString("apkUrl",""));
++      if(!"https".equalsIgnoreCase(apk.getProtocol())||apk.getHost().isEmpty()||apk.getUserInfo()!=null||apk.getRef()!=null||(apk.getPort()!=-1&&apk.getPort()!=443))throw new Exception("Invalid APK URL");
++      return release;
++    }finally{c.disconnect();}
++  }
++  private ReleasePolicy.Candidate candidate(JSONObject release){
++    return release==null?null:new ReleasePolicy.Candidate(release.optInt("versionCode",0),release.optString("sha256",""));
++  }
++  private JSONObject tryRelease(String address){try{return readRelease(address);}catch(Exception ignored){return null;}}
+   void check(boolean manual){
+     if(checking)return;checking=true;
+     new Thread(()->{
+-      JSONObject release=null;
+       try{
+-        HttpURLConnection c=(HttpURLConnection)new URL(endpoint).openConnection();
+-        c.setConnectTimeout(8000);c.setReadTimeout(8000);c.setUseCaches(false);
+-        c.setRequestProperty("Cache-Control","no-cache");
+-        if(c.getResponseCode()!=200)throw new Exception("Server status");
+-        try(InputStream is=c.getInputStream()){
+-          java.io.ByteArrayOutputStream sink=new java.io.ByteArrayOutputStream();
+-          byte[] part=new byte[2048];int n,total=0;
+-          while((n=is.read(part))!=-1){total+=n;if(total>16000)throw new Exception("Release manifest too large");sink.write(part,0,n);}
+-          byte[] bytes=sink.toByteArray();
+-          release=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
+-        }finally{c.disconnect();}
+-        if(!BuildConfig.APPLICATION_ID.equals(release.optString("packageName")))throw new Exception("Invalid package");
+-        int latest=release.optInt("versionCode",0);
+-        String apk=release.optString("apkUrl","");
+-        String checksum=release.optString("sha256","");
+-        if(latest<=BuildConfig.VERSION_CODE||apk.isEmpty()){
+-          if(manual)main.post(()->message("أنت تستخدم أحدث إصدار متاح."));
++        JSONObject independent=tryRelease(INDEPENDENT_ENDPOINT);
++        JSONObject legacy=INDEPENDENT_ENDPOINT.equals(endpoint)?independent:tryRelease(endpoint);
++        if(independent==null&&legacy==null)throw new Exception("No valid manifest");
++        int choice=ReleasePolicy.choose(BuildConfig.VERSION_CODE,candidate(independent),candidate(legacy));
++        if(choice<0)throw new Exception("Conflicting release identity");
++        if(choice==0){
++          if(manual)main.post(()->message("لا يتوفر تحديث أحدث متحقق منه حاليًا."));
+           return;
+         }
+-        if(!apk.startsWith("https://")||!checksum.matches("(?i)[a-f0-9]{64}"))throw new Exception("Incomplete release");
+-        final JSONObject accepted=release;
++        final JSONObject accepted=choice==1?independent:legacy;
+         main.post(()->offer(accepted));
+       }catch(Exception e){if(manual)main.post(()->message("تعذر التحقق من تحديثات التطبيق؛ حاول مجددًا عند توفر الاتصال."));}
+       finally{checking=false;}
+--- /dev/null
++++ b/app/src/main/java/com/midanalkhabar/app/ReleasePolicy.java
+@@ -0,0 +1,21 @@
++package com.midanalkhabar.app;
++
++/** Pure release selection policy; actual APK verification remains in UpdateManager. */
++final class ReleasePolicy {
++  static final class Candidate {
++    final int version;
++    final String hash;
++    Candidate(int version,String hash){
++      if(version<=0 || version>2100000000 || hash==null || !hash.matches("(?i)[a-f0-9]{64}"))
++        throw new IllegalArgumentException("Invalid release identity");
++      this.version=version;this.hash=hash;
++    }
++  }
++  // 0=none, 1=independent, 2=legacy, -1=conflicting same-version identities.
++  static int choose(int installed,Candidate primary,Candidate legacy){
++    if(primary!=null && legacy!=null && primary.version==legacy.version && !primary.hash.equalsIgnoreCase(legacy.hash))return -1;
++    if(primary!=null && primary.version>installed && (legacy==null || primary.version>=legacy.version))return 1;
++    if(legacy!=null && legacy.version>installed)return 2;
++    return 0;
++  }
++}
