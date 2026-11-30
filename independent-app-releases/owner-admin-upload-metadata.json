@@ -1,0 +1,35 @@
+{
+  "main_module": "owner-admin-worker.mjs",
+  "compatibility_date": "2026-11-29",
+  "bindings": [
+    {
+      "name": "COORDINATOR",
+      "type": "durable_object_namespace",
+      "class_name": "ReleaseCoordinator"
+    },
+    {
+      "name": "RELEASE_FILES",
+      "type": "kv_namespace",
+      "namespace_id": "3f424bf83fde4fc39957a7bd64e10a27"
+    },
+    {
+      "name": "PUBLISHER",
+      "type": "service",
+      "service": "midan-publisher"
+    },
+    {
+      "name": "PUBLIC_RELEASES_READY",
+      "type": "plain_text",
+      "text": "false"
+    }
+  ],
+  "migrations": {
+    "new_tag": "owner-admin-v1",
+    "new_sqlite_classes": [
+      "ReleaseCoordinator"
+    ]
+  },
+  "observability": {
+    "enabled": false
+  }
+}
