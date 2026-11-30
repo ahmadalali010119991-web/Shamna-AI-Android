@@ -35,9 +35,9 @@ const catalog={
     },
     "dallalna": {
       "name": "دلّالنا",
-      "apk": "Dallalna-3.apk",
+      "apk": "Dallalna-2.apk",
+      "expectedFinalFile": "Dallalna-3.apk",
       "updatesEnabled": false,
-      "sha256": "3210b204e529984aa3c58d89006b3434f8baf254b68b812b76b3e5fede0a1115",
       "url": "https://pjmjhlwwjmtcrtlabpoz.supabase.co/storage/v1/object/public/midan-app-releases/Dallalna-2.apk",
       "bytes": 379419,
       "provider": "supabase",
