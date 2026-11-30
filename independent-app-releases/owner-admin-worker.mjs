@@ -56,13 +56,21 @@ export class ReleaseCoordinator{
   if(diff)return new Response('كلمة المرور غير صحيحة. عد إلى الصفحة وحاول مجدداً.',{status:401,headers});
   const token=hex(crypto.getRandomValues(new Uint8Array(32)));await this.s.put('session/'+await sha(enc.encode(token)),now+28800000);await this.s.delete('rate/'+id);return redir(cookie(token,28800));
  }
+ async commitScheduled(records,when){
+  // Commit release/job state and the earliest alarm together; never postpone an existing alarm.
+  await this.s.transaction(async t=>{
+   if(records)await t.put(records);
+   const alarm=await t.getAlarm();
+   if(alarm===null||alarm>when)await t.setAlarm(when);
+  });
+ }
  async save(app,b,info,source,announce){
   const v=meta(app,info,source),k=fileKey(app,info.sha256);await this.env.RELEASE_FILES.put(k,b);
   const back=await this.env.RELEASE_FILES.get(k,'arrayBuffer');if(!back||back.byteLength!==info.bytes||await sha(back)!==info.sha256)throw Error('storage_unavailable');
   const map={['approved/'+app+'/'+v.sha256]:v,['current/'+app]:v};
   if(announce)map['telegram/'+app+'/'+v.sha256]={app,sha:v.sha256,state:'pending',attempts:0,due:Date.now()};
-  await this.s.put(map);
-  if(announce)await this.s.setAlarm(Date.now()+1000);
+  if(announce)await this.commitScheduled(map,Date.now()+1000);
+  else await this.s.put(map);
   return v;
  }
  async baseline(app){
@@ -114,7 +122,12 @@ export class ReleaseCoordinator{
    if(a.pin&&info.certificateSha256!==a.pin)return error('signer_mismatch',422);
    const old=await this.baseline(app);
    if(info.certificateSha256!==old.certificateSha256)return error('signer_mismatch',422);
-   if(info.sha256===old.sha256){if(old.status==='verified_reference_only')return error('not_newer',409);return json({ok:true,release:old,duplicate:true});}
+   if(info.sha256===old.sha256){
+    if(old.status==='verified_reference_only')return error('not_newer',409);
+    const job=await this.s.get('telegram/'+app+'/'+old.sha256);
+    if(job&&['pending','retry','sending'].includes(job.state))await this.commitScheduled(null,Math.max(Date.now(),job.due||0));
+    return json({ok:true,release:old,duplicate:true});
+   }
    if(info.versionCode<=Math.max(old.versionCode,a.floor))return error('not_newer',409);
    const v=await this.save(app,b,info,'owner_upload',true);return json({ok:true,release:v});
   }catch(e){const code=/^(?:invalid_size|invalid_apk|verifier_unavailable|baseline_unavailable|storage_unavailable)$/.test(e?.message||'')?e.message:'storage_unavailable';return error(code,code==='invalid_size'?413:code==='invalid_apk'?422:503);}
@@ -126,7 +139,7 @@ export class ReleaseCoordinator{
   if(this.env.PUBLIC_RELEASES_READY!=='true'){
    // Retain a low-frequency wakeup only while there is unfinished work. Never contact the publisher while paused.
    const pending=await this.s.list({prefix:'telegram/'});
-   if([...pending.values()].some(j=>['pending','retry','sending'].includes(j.state)))await this.s.setAlarm(Date.now()+15*60*1000);
+   if([...pending.values()].some(j=>['pending','retry','sending'].includes(j.state)))await this.commitScheduled(null,Date.now()+15*60*1000);
    return;
   }
   const entries=await this.s.list({prefix:'telegram/'});let next=null;
@@ -146,7 +159,7 @@ export class ReleaseCoordinator{
    // One release per alarm, so a failed provider does not hold all other releases.
    next=next===null?Date.now()+1000:Math.min(next,Date.now()+1000);break;
   }
-  if(next!==null)await this.s.setAlarm(next);
+  if(next!==null)await this.commitScheduled(null,next);
  }
  async fetch(req){
   const u=new URL(req.url),p=u.pathname;
@@ -176,7 +189,7 @@ export class ReleaseCoordinator{
    if(this.env.PUBLIC_RELEASES_READY!=='true')return error('publication_not_ready',503);
    const v=await this.s.get('current/'+m[2]);if(!v)return error('not_found',404);
    const key='telegram/'+m[2]+'/'+v.sha256,j=await this.s.get(key);if(j?.state!=='rejected')return error('not_retryable',409);
-   await this.s.put(key,{...j,state:'pending',attempts:0,due:Date.now()});await this.s.setAlarm(Date.now()+1000);return json({ok:true});
+   await this.commitScheduled({[key]:{...j,state:'pending',attempts:0,storageAttempts:0,due:Date.now()}},Date.now()+1000);return json({ok:true});
   }
   return error('not_found',404);
  }
