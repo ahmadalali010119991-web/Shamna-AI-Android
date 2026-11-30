@@ -1,0 +1,42 @@
+name: Independent release CI identity audit
+on:
+  push:
+    branches: [independent-app-releases-v1-20261130]
+    paths: ['.github/workflows/independent-release-ci-auth.yml']
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  identity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check short-lived identity and anonymous denial
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse, urllib.error
+          target = "https://midan-app-releases.midan-khabar.workers.dev/internal/ci-auth"
+          def check(token=None):
+              req=urllib.request.Request(target, headers={"Authorization":"Bearer "+token} if token else {})
+              try:
+                  with urllib.request.urlopen(req,timeout=20) as r:
+                      return r.status,json.loads(r.read(4096))
+              except urllib.error.HTTPError as e:
+                  return e.code,{}
+          def issue(audience):
+              uri=os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"]
+              uri+=("&" if "?" in uri else "?")+urllib.parse.urlencode({"audience":audience})
+              req=urllib.request.Request(uri,headers={"Authorization":"Bearer "+os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]})
+              with urllib.request.urlopen(req,timeout=20) as r:
+                  return json.loads(r.read(32768))["value"]
+          good=issue("https://midan-app-releases.midan-khabar.workers.dev/ci-release-v1")
+          wrong=issue("midan-wrong-audience")
+          status,payload=check(good)
+          a,b,c=good.split(".")
+          altered=a+"."+b+"."+("A" if c[0]!="A" else "B")+c[1:]
+          checks={"authorized_workflow":status==200 and payload.get("scope")=="release-audit-only","anonymous_denied":check()[0]==404,"wrong_audience_denied":check(wrong)[0]==404,"tampered_signature_denied":check(altered)[0]==404}
+          print(json.dumps(checks))
+          if not all(checks.values()): raise SystemExit(1)
+          PY
