@@ -15,8 +15,9 @@
 3. أنشئ Bucket خاصاً، ثم ضع بيانات S3 في متغيرات الخدمة.
 4. اضبط المتغيرات من `.env.example` في Secret Manager، ولا تضع أي قيمة سرية في GitHub أو المحادثة.
 5. شغّل `python3 create_admin_hash.py` محلياً لإنتاج `ADMIN_PASSWORD_HASH` و`SESSION_SECRET`، ثم أدخل القيمتين مباشرة في أسرار Railway.
-6. اضبط `APP_ORIGIN` و`PUBLIC_BASE_URL` على نطاق الخدمة `https://<service>.up.railway.app` بعد تخصيصه.
-7. أضف اعتماد Firebase كـJSON في `NEWS_FIREBASE_SERVICE_ACCOUNT`، وبقي topic ميدان المعروف `midan_updates_all`. لا تُضف topics لحاسبة الليرة أو شامنا قبل التأكد من أن نسخ Android تشترك فيها فعلاً.
+6. اضبط `APP_ORIGIN` على نطاق لوحة Railway المستقلة `https://<service>.up.railway.app`، واضبط `PUBLIC_BASE_URL` على نطاق بوابة العملاء الحالية `https://midan-al-khabar.vercel.app`.
+7. يلزم إعداد proxy في Vercel يمرر `/api/release` و`/api/download` و`/api/apps` و`/files/managed/*` إلى خدمة Railway. فحص المشروع أظهر أن نطاق `midan-al-khabar.vercel.app` موجود، لكن إعداد المسارات الحالي لا يحتوي proxy للإصدارات بعد؛ لا تضف المسارات قبل معرفة نطاق خدمة Railway الفعلي.
+8. أضف اعتماد Firebase كـJSON في `NEWS_FIREBASE_SERVICE_ACCOUNT`، والـtopic المعروف لميدان هو `midan_updates_all`. لا تُضف topics لحاسبة الليرة أو شامنا قبل التأكد من أن نسخ Android تشترك فيها فعلاً.
 8. أضف `TELEGRAM_BOT_TOKEN` في أسرار الخدمة واحتفظ بـ`TELEGRAM_CHAT_ID=@maydan_alkhabar`.
 9. افحص `/readyz`؛ يجب أن يعيد 200 قبل استخدام اللوحة. لا ترفع أي APK قبل ذلك.
 
@@ -25,12 +26,12 @@
 - بعد فترة الخمول تنام الخدمات ثم تستيقظ عند الطلب؛ ليست خدمة دائمة التشغيل.
 - حتى 0.5 GB Volume و10 GB-month Bucket، واستهلاك الموارد/التخزين يخصم من الرصيد. إذا نفد الرصيد تتوقف الخدمة أو يصبح الوصول إلى الـBucket معطلاً حتى تجدد الرصيد.
 - لا يوجد custom domain في الخطة المجانية؛ نطاق `up.railway.app` هو رابط اللوحة المستقل.
-- لا أنشأت مشروعاً أو خدمة أو Bucket، ولم أفعّل خطة مدفوعة. راجع: https://docs.railway.com/pricing/free-plan وhttps://docs.railway.com/storage-buckets/billing .
+- لم أنشئ مشروعاً أو خدمة أو Bucket، ولم أفعّل خطة مدفوعة. راجع: https://docs.railway.com/pricing/free-plan وhttps://docs.railway.com/storage-buckets/billing .
 
 ## عقود العملاء وحدود الربط
-- Midan الحالي يطلب `/api/release?app=midan-alkhabar` من `NEWS_WEB_URL` الخاص بموقع الأخبار؛ خدمة Railway وحدها لن تستقبل طلبه قبل إعداد proxy في موقع الأخبار أو تعديل إعداد Android وبناء APK جديد.
-- Shamna QA الحالي يستعلم من مضيف بوابة قديم ثابت في الشيفرة؛ الخدمة هنا تقدم نفس مسار `/api/release?app=shamna` ونمط `/files/managed/shamna/<sha>.apk`، لكن العميل الحالي لن يتصل بنطاق Railway من دون proxy متوافق أو إعادة بناء APK موقّع بمفتاح QA الأصلي.
-- لا يوجد في الملفات المتاحة مصدر Android كامل موثق لحاسبة الليرة؛ أضفنا حقول manifest احتياطية لكن لم يثبت بعد أن التطبيق الحالي يقرأ هذا المضيف.
+- Midan الحالي يطلب `/api/release?app=midan-alkhabar` من نطاق موقع الأخبار. واجهة الخدمة تعيد رابط تنزيل `/api/download?app=midan-alkhabar`؛ لا يعمل ذلك حتى تُضاف قواعد Vercel proxy.
+- Shamna QA source now points to `https://midan-al-khabar.vercel.app` instead of Cloudflare, and the builder has a fail-closed guard. لكن APK المثبت لم يُبنَ من هذه الشيفرة بعد؛ يلزم بناء وتوقيع بمفتاح QA الأصلي بعد تفعيل proxy.
+- Hasibat policy confirms the installed app trusts the Vercel path `/api/download?app=hasibat`; API returns `apkSha256`, `apkSize`, `required=false`, `requiresUninstall=false`, `url` and `message`. However, Hasibat currently discovers releases via Dallalna Supabase `app_downloads` and GitHub fallback, so proxy routing/manifest publication must be integrated and tested against its actual client.
 - دلّالنا لا يُحدّث إطلاقاً. لا يعاد بناؤه ولا توقيعه.
 
 ## حالة هذه الحزمة
