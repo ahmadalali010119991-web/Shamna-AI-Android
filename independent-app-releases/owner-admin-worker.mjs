@@ -135,6 +135,15 @@ export class ReleaseCoordinator{
  }
  async status(){const apps={};for(const app of Object.keys(APPS)){const current=await this.s.get('current/'+app);apps[app]={current:current||null,telegram:current?await this.s.get('telegram/'+app+'/'+current.sha256)||null:null,bootstrap:await this.s.get('bootstrap/'+app)||null};}return json({apps,publicationReady:this.env.PUBLIC_RELEASES_READY==='true'});}
  async alarm(){
+  // Provider outages must not exhaust the platform's finite automatic alarm retries.
+  try{await this.drainAnnouncements();}
+  catch{
+   // If durable storage itself is unavailable, propagate failure for platform retry.
+   // Jobs already marked sending are reconciled as uncertain, never blindly resent.
+   await this.commitScheduled(null,Date.now()+60*1000);
+  }
+ }
+ async drainAnnouncements(){
   // Pausing publication must stop scheduled delivery as well as fresh approvals.
   if(this.env.PUBLIC_RELEASES_READY!=='true'){
    // Retain a low-frequency wakeup only while there is unfinished work. Never contact the publisher while paused.
@@ -152,9 +161,9 @@ export class ReleaseCoordinator{
    const sending={...j,state:'sending',attempts:j.attempts+1};await this.s.put(key,sending);let x;
    try{const r=await this.env.PUBLISHER.fetch(new Request('https://publisher.internal/internal/owner-release/telegram',{method:'POST',headers:{'content-type':'application/octet-stream','x-release-size':String(release.bytes),'x-release-sha256':j.sha,'x-release-app':j.app,'x-release-version':release.versionName},body:b}));x=await r.json()}catch{x={state:'uncertain'};}
    let n={...sending,state:'uncertain'};
-   if(x.state==='published'&&Number.isSafeInteger(x.messageId))n={...sending,state:'published',messageId:x.messageId};
-   else if(x.state==='rejected')n={...sending,state:'rejected',error:x.error||'telegram_rejected'};
-   else if(x.state==='retry'){n=sending.attempts<5?{...sending,state:'retry',due:Date.now()+1000*Math.max(1,Math.min(3600,Number(x.retryAfter)||60))}:{...sending,state:'rejected',error:'telegram_retry_limit'};}
+   if(x?.state==='published'&&Number.isSafeInteger(x.messageId))n={...sending,state:'published',messageId:x.messageId};
+   else if(x?.state==='rejected')n={...sending,state:'rejected',error:x.error||'telegram_rejected'};
+   else if(x?.state==='retry'){n=sending.attempts<5?{...sending,state:'retry',due:Date.now()+1000*Math.max(1,Math.min(3600,Number(x.retryAfter)||60))}:{...sending,state:'rejected',error:'telegram_retry_limit'};}
    await this.s.put(key,n);if(n.state==='retry')next=next===null?n.due:Math.min(next,n.due);
    // One release per alarm, so a failed provider does not hold all other releases.
    next=next===null?Date.now()+1000:Math.min(next,Date.now()+1000);break;
