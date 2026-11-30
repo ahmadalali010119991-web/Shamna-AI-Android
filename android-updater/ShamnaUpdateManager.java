@@ -157,8 +157,8 @@ public final class ShamnaUpdateManager {
                 // Fast path: read the Dallalna public published APK entry directly.
                 // GitHub remains the verified metadata fallback; its scheduled
                 // tasks can be delayed by GitHub and must not block discovery.
-                // The independent gateway serves only approved official releases.
-                // Keep QA and existing download sources intact when no newer managed release exists.
+                // The independent gateway serves the owner-confirmed QA package only.
+                // Keep historical official and existing download sources intact when no newer managed release exists.
                 Release release = null;
                 try { release = queryManagedRelease(); } catch (Exception ignored) {}
                 if (release == null) {
@@ -305,9 +305,9 @@ public final class ShamnaUpdateManager {
         return r;
     }
 
-    /** Read the independent manifest only for the official package, never for QA. */
+    /** Read the independent manifest only for the owner-confirmed QA package, never the historical package. */
     private Release queryManagedRelease() throws Exception {
-        if (!activity.getPackageName().equals("com.shamna.ai")) return null;
+        if (!activity.getPackageName().equals("com.shamna.qa")) return null;
         final String origin = "https://midan-app-releases.midan-khabar.workers.dev";
         HttpURLConnection c = (HttpURLConnection) new URL(origin + "/api/release?app=shamna").openConnection();
         c.setConnectTimeout(8000);
