@@ -1,4 +1,5 @@
 FROM ubuntu:24.04
+LABEL org.opencontainers.image.source="https://github.com/ahmadalali010119991-web/Shamna-AI-Android"
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 RUN apt-get update && apt-get install -y --no-install-recommends python3 python3-pip python3-venv openjdk-21-jre-headless apksigner ca-certificates && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
