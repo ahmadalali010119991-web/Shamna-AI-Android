@@ -84,10 +84,10 @@ def delivery(release_id,kind):
  with connect() as c:
   row=c.execute('SELECT o.*,r.app,r.version,r.code,r.digest,r.file_path FROM operations o JOIN releases r ON r.id=o.release_id WHERE o.release_id=? AND o.kind=?',(release_id,kind)).fetchone()
   if not row:return
-  if row['state']=='sent':return
-  # A previous in-flight attempt is not automatically repeated; Telegram may have accepted it before a timeout.
-  if row['state']=='uncertain':return
-  c.execute("UPDATE operations SET state='sending',attempts=attempts+1,updated=? WHERE id=?",(int(time.time()),row['id']))
+  # Claim the operation atomically; concurrent clicks or workers cannot send it twice.
+  if row['state'] not in ('pending','failed'):return
+  claim=c.execute("UPDATE operations SET state='sending',attempts=attempts+1,updated=? WHERE id=? AND state=?",(int(time.time()),row['id'],row['state']))
+  if claim.rowcount!=1:return
  try:
   if kind=='telegram':
    token=os.environ.get('TELEGRAM_BOT_TOKEN','');chat=os.environ.get('TELEGRAM_CHANNEL','@maydan_alkhabar')
@@ -247,6 +247,8 @@ def upload(appid):
  if info['code']<=int(old['code']):flash('VersionCode قديم أو مكرر.');return redirect('/')
  digest=hashlib.sha256(data).hexdigest();target=STORE/appid/(digest+'.apk');target.parent.mkdir(mode=0o700,exist_ok=True)
  with connect() as c:
+  pending=c.execute("SELECT 1 FROM releases WHERE app=? AND state='verified_pending_delivery' LIMIT 1",(appid,)).fetchone()
+  if pending:flash('يوجد إصدار لهذا التطبيق بانتظار اكتمال التسليم؛ لم يبدأ نشر إصدار آخر.');return redirect('/')
   used=c.execute('SELECT COALESCE(SUM(size),0) AS bytes,COUNT(*) AS n FROM releases').fetchone()
   if used['bytes']+len(data)>ARCHIVE_QUOTA or used['n']>=64:flash('وصل الأرشيف إلى سعته الآمنة؛ لم يُحذف أي إصدار محفوظ.');return redirect('/')
  try:
