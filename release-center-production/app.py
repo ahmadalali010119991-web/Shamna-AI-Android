@@ -6,10 +6,10 @@ from verifier.apk_audit import inspect_apk, AuditError, MAX
 from verifier.sdk_verify import cross_check
 
 APPS={
- 'midan':{'name':'ميدان الخبر','icon':'📰','package':'com.midanalkhabar.app','version':'1.3.12','code':16,'signer':'079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c'},
- 'hasibat':{'name':'حاسبة الليرة','icon':'💱','package':'com.syrianlira.calculator','version':'1.8.26','code':39,'signer':'ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5'},
- 'shamna':{'name':'Shamna AI','icon':'✨','package':'com.shamna.qa','version':'1.7','code':8,'signer':'65f1224f1c8539870478c1ffccfb82e02adf803686eab1a17385e547239f863e'},
- 'dallalna':{'name':'دلّالنا','icon':'🏠','package':'org.chromium.webapk.af096dfb94eddea96_v2','version':'1','code':1,'fixed':True,'file':'Dallalna-3.apk'}
+ 'midan':{'name':'ميدان الخبر','icon':'📰','package':'com.midanalkhabar.app','version':'1.3.12','code':16,'signer':'079a8d353edd9aaff1f8731fe459d64152ca2164d66fe081c2fbc73d32ef5a3c','digest':'73cd5eaf7e7c570ac7430e07d8f67e7f6f9850cb5a8ecde9bdd9f101fa58be74','bytes':3182918},
+ 'hasibat':{'name':'حاسبة الليرة','icon':'💱','package':'com.syrianlira.calculator','version':'1.8.26','code':39,'signer':'ae4461cd1629197505fea7bc540c5c63bac447a40dd66fb57433962f1d8946b5','digest':'c5808ce7776f00ac83663ca923d374eed9594f39d4a63ba2bbc848f708182f44','bytes':11980513},
+ 'shamna':{'name':'Shamna AI','icon':'✨','package':'com.shamna.qa','version':'1.7','code':8,'signer':'65f1224f1c8539870478c1ffccfb82e02adf803686eab1a17385e547239f863e','digest':'bc13911d83e2939c40cdebe45210c80cd4a5a33cfa966e38397c81ff15b11dd9','bytes':378517},
+ 'dallalna':{'name':'دلّالنا','icon':'🏠','package':'org.chromium.webapk.af096dfb94eddea96_v2','version':'1','code':1,'fixed':True,'file':'Dallalna-3.apk','digest':'3210b204e529984aa3c58d89006b3434f8baf254b68b812b76b3e5fede0a1115','bytes':379419}
 }
 BASE=Path(os.environ.get('DATA_DIR','/data')).resolve(); STORE=BASE/'releases'; DB=BASE/'release-center.sqlite3'
 ARCHIVE_QUOTA=400*1024*1024
@@ -23,8 +23,12 @@ STYLE='''*{box-sizing:border-box}body{margin:0;background:#09172b;color:#f5f7fc;
 @contextmanager
 def connect():
  c=sqlite3.connect(DB,timeout=15);c.row_factory=sqlite3.Row;c.execute('PRAGMA journal_mode=WAL');c.execute('PRAGMA foreign_keys=ON')
- try: yield c
- finally: c.close()
+ try:
+  yield c
+  c.commit()
+ except Exception:
+  c.rollback();raise
+ finally:c.close()
 
 def init_db():
  with connect() as c:
@@ -120,15 +124,18 @@ def page_dashboard():
  cards=[]
  with connect() as c:ops=[dict(x) for x in c.execute('SELECT o.*,r.app,r.version,r.code FROM operations o JOIN releases r ON r.id=o.release_id ORDER BY o.updated DESC LIMIT 50')]
  for key,a in APPS.items():
-  rel=current(key);status={'published':'منشور','baseline_unavailable':'الإصدار المرجعي معروف؛ ملفه غير مرفوع إلى الأرشيف بعد','verified':'تم التحقق','queued':'قيد التسليم'} .get(rel['state'],rel['state']);link=f'<p><a href="/download/{key}">تحميل الإصدار الحالي</a></p>' if rel.get('digest') else ''
+  rel=current(key);status={'published':'منشور','reference':'مرجع محفوظ دون إعلان','baseline_unavailable':'الإصدار المرجعي معروف؛ ملفه غير مرفوع إلى الأرشيف بعد','verified':'تم التحقق','queued':'قيد التسليم'} .get(rel['state'],rel['state']);link=f'<p><a href="/download/{key}">تحميل الإصدار الحالي</a></p>' if rel.get('digest') else ''
   form='' if a.get('fixed') else f'<form method="post" action="/upload/{key}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{csrf()}"><label>رفع APK جديد — حتى 20 MiB</label><input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required><button>تحقق ثم نشر</button></form>'
+  seed_form=''
+  if not rel.get('digest'):
+   seed_form=f'<form method="post" action="/seed-reference/{key}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{csrf()}"><label>حفظ الملف المرجعي الحالي بعد مطابقة بصمته بدقة</label><input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required><button>حفظ كمرجع دون إعلان</button></form>'
   release_detail=''
   if rel.get('digest'):
    stamp=time.strftime('%Y-%m-%d %H:%M UTC',time.gmtime(rel['created']));release_detail=f'<p>الحجم: {rel["size"]:,} بايت • SHA-256: <span dir="ltr">{html.escape(rel["digest"][:20])}…</span></p><p>التوقيع: <span class="good">متحقق رسمياً</span> • آخر تحديث: {stamp}</p>'
    with connect() as c: states={r['kind']:r['state'] for r in c.execute('SELECT kind,state FROM operations WHERE release_id=?',(rel['id'],))}
   else:states={}
-  tg=states.get('telegram','غير متاح بعد');fb=states.get('firebase','غير متاح بعد')
-  cards.append(f'<article><div class="tag">{html.escape(a["icon"])}　{"نسخة نهائية ثابتة" if a.get("fixed") else "قابل للتحديث"}</div><h2>{html.escape(a["name"])}</h2><p dir="ltr">{html.escape(a["package"])}</p><p>الحالي: {html.escape(str(rel["version"]))} • VersionCode {html.escape(str(rel["code"]))}</p><p>الحالة: {html.escape(status)}</p>{release_detail}<p>Telegram: {html.escape(tg)} • Firebase: {html.escape(fb)}</p>{link}{form}</article>')
+  tg=states.get('telegram','غير مطلوب للنسخة المرجعية' if rel['state']=='reference' else 'غير متاح بعد');fb=states.get('firebase','غير مطلوب للنسخة المرجعية' if rel['state']=='reference' else 'غير متاح بعد')
+  cards.append(f'<article><div class="tag">{html.escape(a["icon"])}　{"نسخة نهائية ثابتة" if a.get("fixed") else "قابل للتحديث"}</div><h2>{html.escape(a["name"])}</h2><p dir="ltr">{html.escape(a["package"])}</p><p>الحالي: {html.escape(str(rel["version"]))} • VersionCode {html.escape(str(rel["code"]))}</p><p>الحالة: {html.escape(status)}</p>{release_detail}<p>Telegram: {html.escape(tg)} • Firebase: {html.escape(fb)}</p>{link}{seed_form}{form}</article>')
  rows=''.join(f'<tr><td>{html.escape(APPS[o["app"]]["name"])}</td><td>{html.escape(o["version"])} / {o["code"]}</td><td>{html.escape(o["kind"])}</td><td>{html.escape(o["state"])} — {html.escape(o["details"])}</td><td>{o["attempts"]}</td><td>{"<form method=post action=/retry/"+str(o["release_id"])+"/"+html.escape(o["kind"])+"><input type=hidden name=csrf value="+csrf()+"><button>إعادة المحاولة</button></form>" if o["state"] in ("failed","uncertain") else "—"}</td></tr>' for o in ops)
  content='<header><h1>مركز إدارة إصدارات التطبيقات</h1><form method="post" action="/logout"><input type="hidden" name="csrf" value="'+csrf()+'"><button>خروج</button></form></header><section class="notice">فحص شهادة Android الرسمي، تثبيت غير قابل للاستبدال، سجل تدقيق، ونشر منفصل لكل تطبيق. الإصدارات لا تُقبل إلا بعد اجتياز اسم الحزمة والشهادة ورقم البناء.</section><div class="grid">'+''.join(cards)+'</div><section class="notice"><h2>سجل العمليات</h2><div style="overflow-x:auto"><table><thead><tr><th>التطبيق</th><th>الإصدار/البناء</th><th>القناة</th><th>الحالة</th><th>محاولات</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
  return shell('مركز إدارة إصدارات التطبيقات',content),200
@@ -155,6 +162,69 @@ def login():
 def logout():
  if not authed():return redirect('/')
  check_csrf();session.clear();return redirect('/')
+
+@app.post('/seed-reference/<appid>')
+def seed_reference(appid):
+ if not authed():abort(401)
+ check_csrf()
+ if appid not in APPS:abort(404)
+ cfg=APPS[appid]
+ f=request.files.get('apk')
+ if not f or not f.filename.lower().endswith('.apk'):
+  flash('اختر ملف APK صالحاً.');return redirect('/')
+ data=f.stream.read(MAX+1)
+ if len(data)!=cfg.get('bytes') or hashlib.sha256(data).hexdigest()!=cfg.get('digest'):
+  flash('هذا الملف لا يطابق النسخة المرجعية المحفوظة؛ لم يُعتمد.');return redirect('/')
+ try:info=inspect_apk(data)
+ except AuditError:
+  flash('فشل فحص APK المرجعي أو توقيعه.');return redirect('/')
+ if (info['package']!=cfg['package'] or info['version']!=cfg['version'] or
+     info['code']!=cfg['code'] or info['sha256']!=cfg['digest'] or
+     info['bytes']!=cfg['bytes'] or not info.get('v2_verified')):
+  flash('بيانات الملف لا تطابق بيانات الإصدار المرجعي؛ لم يُعتمد.');return redirect('/')
+ if not cfg.get('fixed') and info['certificate_sha256']!=[cfg['signer']]:
+  flash('شهادة التوقيع لا تطابق المرجع؛ لم يُعتمد.');return redirect('/')
+ sdk=cross_check(data,os.environ.get('APKSIGNER'))
+ if sdk.get('sdk_result')!='sdk_and_v2_verified' or sdk.get('sdk_verified') is not True:
+  flash('لم يكتمل تحقق apksigner الرسمي؛ لم يُعتمد الملف.');return redirect('/')
+ signer=info['certificate_sha256'][0]
+ target=STORE/appid/(cfg['digest']+'.apk');target.parent.mkdir(mode=0o700,exist_ok=True)
+ with connect() as c:
+  active=c.execute('SELECT r.digest FROM active a JOIN releases r ON r.id=a.release_id WHERE a.app=?',(appid,)).fetchone()
+  if active:
+   if active['digest']==cfg['digest']:
+    flash('الإصدار المرجعي محفوظ بالفعل؛ لم يُرسل أي إعلان أو إشعار.')
+   else:
+    flash('يوجد إصدار حالي مختلف؛ لم يتم استبداله بالنسخة المرجعية.')
+   return redirect('/')
+  used=c.execute('SELECT COALESCE(SUM(size),0) AS bytes,COUNT(*) AS n FROM releases').fetchone()
+  if used['bytes']+len(data)>ARCHIVE_QUOTA or used['n']>=64:
+   flash('وصل الأرشيف إلى سعته الآمنة؛ لم يُحذف أي إصدار محفوظ.');return redirect('/')
+ try:
+  fd=os.open(target,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o400)
+  with os.fdopen(fd,'wb') as out:out.write(data);out.flush();os.fsync(out.fileno())
+  dirfd=os.open(target.parent,os.O_RDONLY|os.O_DIRECTORY)
+  try:os.fsync(dirfd)
+  finally:os.close(dirfd)
+ except FileExistsError:
+  flash('الملف المرجعي موجود في الأرشيف؛ لم يُرسل إعلان أو إشعار.');return redirect('/')
+ try:
+  with connect() as c:
+   c.execute('BEGIN IMMEDIATE')
+   # Recheck under the write lock so a concurrent reference import cannot replace an active release.
+   active=c.execute('SELECT r.digest FROM active a JOIN releases r ON r.id=a.release_id WHERE a.app=?',(appid,)).fetchone()
+   if active:
+    c.rollback();target.unlink(missing_ok=True)
+    flash('تغير الإصدار الحالي أثناء العملية؛ لم يتم استبداله.');return redirect('/')
+   c.execute("INSERT INTO releases(app,version,code,digest,size,signer,file_path,state,created) VALUES(?,?,?,?,?,?,?,?,?)",(appid,cfg['version'],cfg['code'],cfg['digest'],cfg['bytes'],signer,str(target),'reference',int(time.time())))
+   rid=c.execute('SELECT id FROM releases WHERE digest=?',(cfg['digest'],)).fetchone()['id']
+   c.execute('INSERT INTO active(app,release_id) VALUES(?,?)',(appid,rid));c.commit()
+ except sqlite3.IntegrityError:
+  target.unlink(missing_ok=True);flash('النسخة المرجعية مسجلة مسبقاً أو يوجد تعارض؛ لم يُرسل إعلان.');return redirect('/')
+ except Exception:
+  target.unlink(missing_ok=True);raise
+ flash('حُفظ الإصدار المرجعي بعد التحقق. لم يُرسل إعلان Telegram أو إشعار Firebase.')
+ return redirect('/')
 
 @app.post('/upload/<appid>')
 def upload(appid):
