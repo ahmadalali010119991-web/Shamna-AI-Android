@@ -12,8 +12,14 @@ class ProductionPanelTests(unittest.TestCase):
  def setUp(self):
   self.client=mod.app.test_client()
   with mod.connect() as c:
-   c.execute('DELETE FROM operations');c.execute('DELETE FROM active');c.execute('DELETE FROM releases')
+   c.execute('DELETE FROM operations');c.execute('DELETE FROM active');c.execute('DELETE FROM releases');c.execute('DELETE FROM login_rate')
   mod.PUBLIC_BASE='https://release-center.test'
+ def test_db_connection_commits_success_and_rolls_back_failure(self):
+  with mod.connect() as c:c.execute("INSERT INTO login_rate VALUES('commit-check',1)")
+  with mod.connect() as c:self.assertEqual(c.execute("SELECT count FROM login_rate WHERE bucket='commit-check'").fetchone()[0],1)
+  with self.assertRaises(RuntimeError):
+   with mod.connect() as c:c.execute("UPDATE login_rate SET count=2 WHERE bucket='commit-check'");raise RuntimeError('rollback-check')
+  with mod.connect() as c:self.assertEqual(c.execute("SELECT count FROM login_rate WHERE bucket='commit-check'").fetchone()[0],1)
  def csrf(self):
   r=self.client.get('/',base_url='https://release-center.test')
   self.assertEqual(r.status_code,200)
