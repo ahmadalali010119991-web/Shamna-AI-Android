@@ -1,4 +1,5 @@
-import os, re, sys, tempfile, unittest, importlib.util
+import hashlib, os, re, sys, tempfile, unittest, importlib.util
+from unittest.mock import patch
 sys.path.insert(0,os.path.dirname(__file__))
 ROOT=tempfile.TemporaryDirectory(prefix='release-center-tests-')
 os.environ['DATA_DIR']=ROOT.name
@@ -10,6 +11,9 @@ mod=importlib.util.module_from_spec(spec);spec.loader.exec_module(mod)
 class ProductionPanelTests(unittest.TestCase):
  def setUp(self):
   self.client=mod.app.test_client()
+  with mod.connect() as c:
+   c.execute('DELETE FROM operations');c.execute('DELETE FROM active');c.execute('DELETE FROM releases')
+  mod.PUBLIC_BASE='https://release-center.test'
  def csrf(self):
   r=self.client.get('/',base_url='https://release-center.test')
   self.assertEqual(r.status_code,200)
@@ -29,6 +33,30 @@ class ProductionPanelTests(unittest.TestCase):
  def test_upload_api_requires_login(self):
   r=self.client.post('/upload/midan',data={'csrf':'invalid'},base_url='https://release-center.test')
   self.assertEqual(r.status_code,401)
+ def test_reference_seed_requires_login(self):
+  r=self.client.post('/seed-reference/midan',data={'csrf':'invalid'},base_url='https://release-center.test')
+  self.assertEqual(r.status_code,401)
+ def test_reference_seed_rejects_nonmatching_file_without_creating_records(self):
+  self.login();token=re.search(rb'name="csrf" value="([^"]+)"',self.client.get('/',base_url='https://release-center.test').data).group(1).decode()
+  r=self.client.post('/seed-reference/midan',data={'csrf':token,'apk':( __import__('io').BytesIO(b'x'*2048),'wrong.apk')},content_type='multipart/form-data',base_url='https://release-center.test')
+  self.assertEqual(r.status_code,302)
+  with mod.connect() as c:
+   self.assertEqual(c.execute('SELECT COUNT(*) FROM releases').fetchone()[0],0)
+   self.assertEqual(c.execute('SELECT COUNT(*) FROM operations').fetchone()[0],0)
+ def test_reference_seed_is_archived_without_notifications_or_telegram_operations(self):
+  self.login();token=re.search(rb'name="csrf" value="([^"]+)"',self.client.get('/',base_url='https://release-center.test').data).group(1).decode()
+  cfg=mod.APPS['midan'];data=b'a'*cfg['bytes']
+  info={'package':cfg['package'],'version':cfg['version'],'code':cfg['code'],'sha256':cfg['digest'],'bytes':cfg['bytes'],'v2_verified':True,'certificate_sha256':[cfg['signer']]}
+  verified={'sdk_verified':True,'sdk_result':'sdk_and_v2_verified'}
+  with patch.object(mod.hashlib,'sha256',return_value=type('Hash',(),{'hexdigest':lambda self:cfg['digest']})()),patch.object(mod,'inspect_apk',return_value=info),patch.object(mod,'cross_check',return_value=verified):
+   r=self.client.post('/seed-reference/midan',data={'csrf':token,'apk':( __import__('io').BytesIO(data),'reference.apk')},content_type='multipart/form-data',base_url='https://release-center.test')
+  self.assertEqual(r.status_code,302)
+  rel=mod.current('midan')
+  self.assertEqual(rel['state'],'reference');self.assertEqual(rel['digest'],cfg['digest'])
+  self.assertEqual(self.client.get('/api/releases/midan').status_code,200)
+  with mod.connect() as c:
+   self.assertEqual(c.execute('SELECT COUNT(*) FROM operations').fetchone()[0],0)
+   self.assertEqual(c.execute('SELECT COUNT(*) FROM active').fetchone()[0],1)
  def test_bad_password_rejected(self):
   token=self.csrf();r=self.client.post('/login',data={'csrf':token,'password':'wrong'},base_url='https://release-center.test')
   self.assertEqual(r.status_code,401)
