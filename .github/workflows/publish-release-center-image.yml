@@ -1,0 +1,26 @@
+name: Build public Railway image for release center
+on:
+  push:
+    branches: [release-center-production-v1]
+    paths:
+      - 'release-center-production/**'
+      - '.github/workflows/publish-release-center-image.yml'
+permissions:
+  contents: read
+  packages: write
+concurrency:
+  group: release-center-image
+  cancel-in-progress: true
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build container
+        run: docker build --platform linux/amd64 -f release-center-production/Dockerfile -t ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/release-center:${GITHUB_SHA} release-center-production
+      - name: Authenticate to GHCR
+        run: echo "${GITHUB_TOKEN}" | docker login ghcr.io --username "${GITHUB_ACTOR}" --password-stdin
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish image
+        run: docker push ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/release-center:${GITHUB_SHA}
