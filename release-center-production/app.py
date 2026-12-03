@@ -1,7 +1,7 @@
 import base64, hashlib, hmac, html, json, os, re, secrets, sqlite3, time, urllib.error, urllib.parse, urllib.request
 from contextlib import contextmanager
 from pathlib import Path
-from flask import Flask, abort, flash, redirect, render_template_string, request, send_file, session, url_for
+from flask import Flask, abort, flash, get_flashed_messages, redirect, render_template_string, request, send_file, session, url_for
 from verifier.apk_audit import inspect_apk, AuditError, MAX
 from verifier.sdk_verify import cross_check
 
@@ -137,7 +137,8 @@ def page_dashboard():
   tg=states.get('telegram','غير مطلوب للنسخة المرجعية' if rel['state']=='reference' else 'غير متاح بعد');fb=states.get('firebase','غير مطلوب للنسخة المرجعية' if rel['state']=='reference' else 'غير متاح بعد')
   cards.append(f'<article><div class="tag">{html.escape(a["icon"])}　{"نسخة نهائية ثابتة" if a.get("fixed") else "قابل للتحديث"}</div><h2>{html.escape(a["name"])}</h2><p dir="ltr">{html.escape(a["package"])}</p><p>الحالي: {html.escape(str(rel["version"]))} • VersionCode {html.escape(str(rel["code"]))}</p><p>الحالة: {html.escape(status)}</p>{release_detail}<p>Telegram: {html.escape(tg)} • Firebase: {html.escape(fb)}</p>{link}{seed_form}{form}</article>')
  rows=''.join(f'<tr><td>{html.escape(APPS[o["app"]]["name"])}</td><td>{html.escape(o["version"])} / {o["code"]}</td><td>{html.escape(o["kind"])}</td><td>{html.escape(o["state"])} — {html.escape(o["details"])}</td><td>{o["attempts"]}</td><td>{"<form method=post action=/retry/"+str(o["release_id"])+"/"+html.escape(o["kind"])+"><input type=hidden name=csrf value="+csrf()+"><button>إعادة المحاولة</button></form>" if o["state"] in ("failed","uncertain") else "—"}</td></tr>' for o in ops)
- content='<header><h1>مركز إدارة إصدارات التطبيقات</h1><form method="post" action="/logout"><input type="hidden" name="csrf" value="'+csrf()+'"><button>خروج</button></form></header><section class="notice">فحص شهادة Android الرسمي، تثبيت غير قابل للاستبدال، سجل تدقيق، ونشر منفصل لكل تطبيق. الإصدارات لا تُقبل إلا بعد اجتياز اسم الحزمة والشهادة ورقم البناء.</section><div class="grid">'+''.join(cards)+'</div><section class="notice"><h2>سجل العمليات</h2><div style="overflow-x:auto"><table><thead><tr><th>التطبيق</th><th>الإصدار/البناء</th><th>القناة</th><th>الحالة</th><th>محاولات</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
+ notices=''.join(f'<p class="notice">{html.escape(message)}</p>' for message in get_flashed_messages())
+ content='<header><h1>مركز إدارة إصدارات التطبيقات</h1><form method="post" action="/logout"><input type="hidden" name="csrf" value="'+csrf()+'"><button>خروج</button></form></header>'+notices+'<section class="notice">فحص شهادة Android الرسمي، تثبيت غير قابل للاستبدال، سجل تدقيق، ونشر منفصل لكل تطبيق. الإصدارات لا تُقبل إلا بعد اجتياز اسم الحزمة والشهادة ورقم البناء.</section><div class="grid">'+''.join(cards)+'</div><section class="notice"><h2>سجل العمليات</h2><div style="overflow-x:auto"><table><thead><tr><th>التطبيق</th><th>الإصدار/البناء</th><th>القناة</th><th>الحالة</th><th>محاولات</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
  return shell('مركز إدارة إصدارات التطبيقات',content),200
 
 @app.get('/healthz')
