@@ -63,6 +63,14 @@ class ProductionPanelTests(unittest.TestCase):
   with mod.connect() as c:
    self.assertEqual(c.execute('SELECT COUNT(*) FROM operations').fetchone()[0],0)
    self.assertEqual(c.execute('SELECT COUNT(*) FROM active').fetchone()[0],1)
+ def test_second_release_is_blocked_while_first_is_pending(self):
+  self.login();token=re.search(rb'name="csrf" value="([^"]+)"',self.client.get('/',base_url='https://release-center.test').data).group(1).decode()
+  with mod.connect() as c:c.execute("INSERT INTO releases(app,version,code,digest,size,signer,file_path,state,created) VALUES('midan','1.3.13',17,?,1,?,'/unused','verified_pending_delivery',1)",('a'*64,mod.APPS['midan']['signer']))
+  cfg=mod.APPS['midan'];info={'package':cfg['package'],'version':'1.3.14','code':18,'certificate_sha256':[cfg['signer']]};verified={'sdk_verified':True,'sdk_result':'sdk_and_v2_verified'}
+  with patch.object(mod,'inspect_apk',return_value=info),patch.object(mod,'cross_check',return_value=verified):
+   r=self.client.post('/upload/midan',data={'csrf':token,'apk':(__import__('io').BytesIO(b'x'*2048),'candidate.apk')},content_type='multipart/form-data',base_url='https://release-center.test')
+  self.assertEqual(r.status_code,302)
+  with mod.connect() as c:self.assertEqual(c.execute('SELECT COUNT(*) FROM releases').fetchone()[0],1)
  def test_bad_password_rejected(self):
   token=self.csrf();r=self.client.post('/login',data={'csrf':token,'password':'wrong'},base_url='https://release-center.test')
   self.assertEqual(r.status_code,401)
