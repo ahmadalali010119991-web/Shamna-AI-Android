@@ -10,7 +10,7 @@ function normalize(s){
  .replace(/\s+/gu,' ').trim();
 }
 function clean(s){
- return normalize(String(s??'').split(/\r?\n/).filter(l=>! /^\s*(?:المصدر|مصدر الخبر|تابعونا على تيليجرام|اقرأ المصدر الأصلي)\s*[:：]?/u.test(l)).join('\n'))
+ return normalize(String(s??'').split(/\r?\n/).filter(l=>! /^(?:\s*(?:المصدر|مصدر الخبر)\s*[:：]|\s*(?:تابعونا على تيليجرام|اقرأ المصدر الأصلي)\s*$)/u.test(l)).join('\n'))
  .replace(/https?:\/\/\S+|(?:^|\s)@[a-z0-9_]+/giu,' ')
  .replace(/[^\p{L}\p{N}]+/gu,' ').replace(/\s+/gu,' ').trim();
 }
@@ -49,7 +49,7 @@ export function compareEvents(a,b){
  const extra=[...aa].filter(t=>!bb.has(t)), priorExtra=[...bb].filter(t=>!aa.has(t));
  if(aa.size>=7&&bb.size>=7&&o.shared>=7&&o.jaccard>=0.88&&o.maxCoverage>=0.93&&h.minCoverage>=0.8&&extra.length<=1&&priorExtra.length<=1)
   return {decision:'review',reason:'strong_lexical_similarity',...o,titleCoverage:h.minCoverage};
- if(aa.size>=5&&bb.size>=5&&canonical(body(a))===canonical(body(b)))return {decision:'duplicate',reason:'conservative_equivalent_body'};
+ if(aa.size>=5&&bb.size>=5&&canonical(body(a))===canonical(body(b)))return {decision:'review',reason:'conservative_equivalent_body'};
  if(o.shared>=5&&o.jaccard>=0.55&&h.minCoverage>=0.5)return {decision:'review',reason:'possible_same_event',...o,titleCoverage:h.minCoverage};
  return {decision:'distinct',reason:'different_content',...o};
 }
