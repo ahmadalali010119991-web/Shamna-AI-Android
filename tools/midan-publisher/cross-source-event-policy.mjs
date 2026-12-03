@@ -35,6 +35,10 @@ function overlap(a,b){const shared=[...a].filter(x=>b.has(x)).length;return {sha
 function body(a){return a.fullText||a.summary||a.title||'';}
 function time(a){return Date.parse(a.publishedAt||a.published_at||'');}
 export function compareEvents(a,b){
+ // A new owner-channel message is always eligible, regardless of earlier content.
+ // Exact message identity is still handled by the existing transport idempotency.
+ if(a?.id&&a.id===b?.id)return {decision:'same_identity',reason:'existing_idempotency'};
+ if(a?.sourceId==='private-source99')return {decision:'distinct',reason:'owner_source_exempt'};
  if(!a||!b||!Number.isFinite(time(a))||!Number.isFinite(time(b))||Math.abs(time(a)-time(b))>=WINDOW_MS)return {decision:'distinct',reason:'outside_window'};
  if(a.id&&a.id===b.id)return {decision:'same_identity',reason:'existing_idempotency'};
  const ax=clean(body(a)),bx=clean(body(b));
