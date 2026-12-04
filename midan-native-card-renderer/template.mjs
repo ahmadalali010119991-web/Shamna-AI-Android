@@ -1,5 +1,5 @@
-function omitNamedSource(item){
- try{const u=new URL(String(item?.sourceUrl||''));return u.protocol==='https:'&&u.hostname==='t.me'&&!u.username&&!u.password&&!u.port&&/^\/(?:s\/)?(?:alkhabour|suhebb0|sohebb1993|d24net|euphrats_post|nahermedia|alekhbariahsy)\/[1-9]\d*\/?$/i.test(u.pathname)}catch{return false}
+export function omitNamedSource(item){
+ try{const u=new URL(String(item?.sourceUrl||''));return u.protocol==='https:'&&u.hostname==='t.me'&&!u.username&&!u.password&&!u.port&&/^\/(?:s\/)?(?:Private_Source99|alkhabour|suhebb0|sohebb1993|d24net|euphrats_post|nahermedia|alekhbariahsy)\/[1-9]\d*\/?$/i.test(u.pathname)}catch{return false}
 }
 export function createTemplate(runtime){const document=runtime.document,FontFace=runtime.FontFace;return (()=>{"use strict";
 const W=1080,H=1350, F='"Midan Plex Arabic"', C={navy:"#06142B",blue:"#0A2D60",gold:"#F0BC55",white:"#F4F7FC",muted:"#C7D8EC"};
