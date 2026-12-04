@@ -5,7 +5,9 @@ const os=require('node:os');
 const path=require('node:path');
 const {execFileSync}=require('node:child_process');
 const {createHash}=require('node:crypto');
-const TARGET_BYTES=19000000;
+// Keep 1 MB of headroom under Telegram's 19 MB upload ceiling. The reader
+// may otherwise produce a valid adaptive file that the publisher cannot send.
+const TARGET_BYTES=18000000;
 const run=(bin,args,timeout=240000,phase='PROCESS')=>{try{return execFileSync(bin,args,{timeout,maxBuffer:2*1024*1024,stdio:['ignore','pipe','pipe']});}catch(e){const kind=e?.code==='ETIMEDOUT'?'TIMEOUT':e?.signal?'SIGNAL':'FAILED';throw Error('TRANSCODE_'+phase+'_'+kind);}};
 function probe(file){
  const m=JSON.parse(run('ffprobe',['-v','error','-show_format','-show_streams','-of','json',file],15000,'PROBE'));
