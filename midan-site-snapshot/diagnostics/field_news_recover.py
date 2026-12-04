@@ -3,6 +3,7 @@ Data are source-attributed reports, not independently verified statements.
 No tokens, authentication, or private Telegram APIs.
 """
 import datetime as dt, html, json, re, sys, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from bs4 import BeautifulSoup
 
@@ -16,9 +17,9 @@ SRC=[{"handle":"suhebb0","name":"صهيب اليعربي","outlet":"قناة ص�
 NEWS_RE=re.compile(r"(?:إصابة|اصابة|وفاة|توفّي|توفي|قتل|قتيل|مقتل|إطلاق نار|قصف|اشتباك|انفجار|حريق|اعتقال|اعتقلت|أوقفت|سجلت|أعلن|أعلنت|أفادت|أكدت|صدرت|وزارة|مشفى|مستشفى|مظاهرة|احتجاج|تصريح|إغلاق|افتتاح|زيارة|اجتماع|انتشار|عثر|تشكيل لجنة|تحقيق|بيان|حملة|الحكومة|اشتباكات|تعرض|انهيار|توقيف|تفجير|ضربة|عاجل|الأسعار|سوريا|خدمات|الجيش|المحافظة|مناشد|استهداف|عقوبات|نزوح)",re.I)
 OPINION_RE=re.compile(r"(?:^|\s)(?:برأيي|في رأيي|أعتقد|أظن|تصوري|وجهة نظري|نصيحتي|لا تنس|لا تنسوا|افعل|افعلوا|تأمل|تذكر|تذكّر|اللهم|صباح الخير|مساء الخير|جمعة مباركة|مساء النور|دعاء|مقتطف|هذا رأيي)(?:\s|$)|(?:لا تمش|لا تيأس|ما تراه صواب|كن قويا|كن قويًا)",re.I)
 HARM_RE=re.compile(r"(?:اشتر|خصم|عرض خاص|تابعونا الآن|إعلان تجاري|اشترك معنا)",re.I)
-def fetch(url):
+def fetch(url,timeout=25):
  req=urllib.request.Request(url,headers={"User-Agent":UA,"Accept":"text/html"})
- with urllib.request.urlopen(req,timeout=25) as f:return f.read().decode("utf-8","replace")
+ with urllib.request.urlopen(req,timeout=timeout) as f:return f.read().decode("utf-8","replace")
 def text_content(node):
  if not node:return ""
  node=BeautifulSoup(str(node),"html.parser")
@@ -38,24 +39,37 @@ def classify(t):
  if re.search(r"#[\u0600-\u06ff]+\s+\S+",t) and len(t)>105 and re.search(r"(?:حدث|وقع|يتحدث|توجه|خرج|وصل|بدأ|استمر)",t):return "news","event_report"
  return "exclude","insufficient_news_evidence"
 def media(card):
- video=card.select_one("video, .tgme_widget_message_video_player, .tgme_widget_message_roundvideo_player")
- videoUrl=None
- if video:
-  for node in [video]+list(video.select("video,source")):
-   for k in ("src","data-video","data-src","data-url"):
-    val=node.get(k,"")
-    if val.startswith("https://") and re.search(r"(?:\.mp4|\.webm|telesco\.pe)",val,re.I):videoUrl=val;break
-   if videoUrl:break
- picture=card.select_one(".tgme_widget_message_photo_wrap, .tgme_widget_message_video_thumb, .tgme_widget_message_video_player, .tgme_widget_message_photo")
- image=None
- if picture:
-  style=picture.get("style","")
-  m=re.search(r"background-image\s*:\s*url\(['\"]?(.+?)['\"]?\)",style,re.I)
-  if m:image=html.unescape(m.group(1))
-  if not image:
-   i=picture.select_one("img[src]") or card.select_one("img[src]")
-   if i:image=html.unescape(i.get("src",""))
- return bool(video),videoUrl,image
+ player=card.select_one("video, .tgme_widget_message_video_player, .tgme_widget_message_roundvideo_player")
+ video_url=None
+ for node in card.select("video, video source, .tgme_widget_message_video_player, .tgme_widget_message_roundvideo_player"):
+  for key in ("src","data-video","data-src"):
+   value=node.get(key,"")
+   if not value.startswith("https://"):continue
+   if node.name in ("video","source") or key=="data-video" or re.search(r"\.(mp4|webm)(?:[?#]|$)",value,re.I):
+    video_url=value
+    break
+  if video_url:break
+ picture=None
+ for node in card.select(".tgme_widget_message_photo_wrap, .tgme_widget_message_video_thumb, .tgme_widget_message_video_player, .tgme_widget_message_photo"):
+  match=re.search(r"background-image\s*:\s*url\(['\"]?(.+?)['\"]?\)",node.get("style",""),re.I)
+  img=node.select_one("img[src]")
+  picture=match.group(1) if match else (img.get("src") if img else None)
+  if picture:break
+ return player is not None,video_url,picture
+
+def recover_embed(item):
+ if not item["video"] or item["videoUrl"]:return
+ try:
+  soup=BeautifulSoup(fetch(item["url"]+"?embed=1",timeout=6),"html.parser")
+ except (OSError,TimeoutError):
+  return
+ post=item["url"].removeprefix("https://t.me/")
+ card=soup.find(class_="tgme_widget_message",attrs={"data-post":post})
+ if card:
+  _,url,picture=media(card)
+  item["videoUrl"]=url
+  if picture:item["imageUrl"]=picture
+
 def extract(source,page):
  soup=BeautifulSoup(page,"html.parser")
  out=[]
@@ -94,6 +108,8 @@ def run():
    nextBefore=min(ids)
    if not batch or (before is not None and nextBefore>=before):break
    before=nextBefore
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  list(pool.map(recover_embed,allitems.values()))
  # Preserve still-valid previously observed reports if Telegram paginated away.
  if OUT.exists():
   try:
