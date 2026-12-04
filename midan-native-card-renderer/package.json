@@ -8,7 +8,7 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check template.mjs && node --test template.test.mjs"
+    "check": "node --check server.mjs && node --check template.mjs && node --check asset-fetch.mjs && node --test template.test.mjs asset-fetch.test.mjs"
   },
   "dependencies": {
     "skia-canvas": "3.0.8",
