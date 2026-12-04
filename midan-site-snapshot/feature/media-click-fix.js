@@ -7,12 +7,12 @@ document.head.append(css);
 let modal,stage,caption,previous;
 function ensure(){if(modal)return;modal=document.createElement("div");modal.hidden=true;modal.className="midan-media-viewer";modal.innerHTML='<div class="midan-media-dialog" role="dialog" aria-modal="true" aria-label="عرض الوسائط"><div class="midan-media-head"><strong>عرض الوسائط داخل ميدان الخبر</strong><button type="button" aria-label="إغلاق" data-mid-close>×</button></div><div class="midan-media-stage"></div><div class="midan-media-caption"></div></div>';document.body.append(modal);stage=modal.querySelector(".midan-media-stage");caption=modal.querySelector(".midan-media-caption");modal.addEventListener("click",e=>{if(e.target===modal||e.target.closest("[data-mid-close]"))close()});document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!modal.hidden)close()})}
 function close(){if(!modal)return;stage.replaceChildren();modal.hidden=true;document.body.style.removeProperty("overflow");previous?.focus?.()}
-function safeLink(raw){try{const u=new URL(raw,location.href);return (u.protocol==="https:"||u.protocol==="blob:")?u.href:null}catch{return null}}
+function safeLink(raw){if(typeof raw!=="string"||!raw.trim())return null;try{const u=new URL(raw,location.href);return (u.protocol==="https:"||u.protocol==="blob:")?u.href:null}catch{return null}}
 function telegramEmbed(raw){try{const u=new URL(raw);if(!["t.me","www.t.me","telegram.me"].includes(u.hostname))return null;let parts=u.pathname.split("/").filter(Boolean);if(parts[0]==="s")parts.shift();if(!/^[a-zA-Z0-9_]{5,32}$/.test(parts[0]||"")||!/^\d+$/.test(parts[1]||""))return null;return "https://t.me/"+parts[0]+"/"+parts[1]+"?embed=1&mode=tme"}catch{return null}}
 function openMedia(entry){ensure();previous=document.activeElement;modal.hidden=false;document.body.style.overflow="hidden";stage.replaceChildren();caption.textContent=entry.caption||"الوسيط الأصلي للمنشور";let el;
  if(entry.kind==="video"){
   const embed=telegramEmbed(entry.postUrl),direct=safeLink(entry.direct);
-  if(direct){el=document.createElement("video");el.controls=true;el.playsInline=true;el.preload="metadata";el.src=direct;el.addEventListener("error",()=>{if(embed&&!modal.hidden){const f=document.createElement("iframe");f.src=embed;f.allowFullscreen=true;f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.sandbox="allow-scripts allow-same-origin allow-presentation";stage.replaceChildren(f)}else caption.textContent="تعذر تشغيل الفيديو من رابط المصدر."},{once:true})}
+  if(direct){el=document.createElement("video");el.controls=true;el.playsInline=true;el.preload="metadata";el.src=direct;el.addEventListener("error",()=>{if(el.parentNode!==stage||modal.hidden)return;if(embed){const f=document.createElement("iframe");f.src=embed;f.allowFullscreen=true;f.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";f.sandbox="allow-scripts allow-same-origin allow-presentation";stage.replaceChildren(f)}else caption.textContent="تعذر تشغيل الفيديو من رابط المصدر."},{once:true})}
   else if(embed||entry.embed){el=document.createElement("iframe");el.src=entry.embed||embed;el.allowFullscreen=true;el.allow="autoplay; encrypted-media; picture-in-picture; fullscreen";el.referrerPolicy="strict-origin-when-cross-origin";el.sandbox="allow-scripts allow-same-origin allow-presentation"}
   else{caption.textContent="لا يتوفر رابط تشغيل لهذا الفيديو بعد؛ الصورة المعروضة هي صورة معاينته.";entry.kind="image"}
  }
@@ -50,7 +50,8 @@ async function inspect(e){
    openMedia({kind:"video",direct:remoteVideo.kind==="mp4"?remoteVideo.url:null,embed:remoteVideo.kind==="embed"?remoteVideo.url:null,postUrl,caption:"فيديو الخبر الأصلي داخل ميدان الخبر"});
    return;
  }
- openMedia({kind:clip&& (video||embed)?"video":"image",direct:card?.dataset?.midanVideoUrl||video?.currentSrc||video?.src,image:img?.currentSrc||img?.src,postUrl:postUrl,caption:clip?"الفيديو الأصلي داخل ميدان الخبر":"صورة الخبر الأصلية"});
+ const direct=card?.dataset?.midanVideoUrl||video?.currentSrc||video?.src;
+ openMedia({kind:clip&&(direct||embed)?"video":"image",direct,image:img?.currentSrc||img?.src,postUrl:postUrl,caption:clip?"الفيديو الأصلي داخل ميدان الخبر":"صورة الخبر الأصلية"});
 }
 document.addEventListener("click",inspect,true);
 window.MidanMediaViewer={open:openMedia,close,telegramEmbed};
