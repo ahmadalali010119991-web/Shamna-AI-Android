@@ -6,6 +6,7 @@ import path from 'node:path';
 import {Canvas,FontLibrary,loadImage} from 'skia-canvas';
 import sharp from 'sharp';
 import {createTemplate} from './template.mjs';
+import {archiveAssetRequestOptions} from './asset-fetch.mjs';
 
 const ROOT='https://midan-archive.midan-khabar.workers.dev';
 const TOKEN=process.env.MIDAN_CARD_RENDER_TOKEN||'';
@@ -24,7 +25,7 @@ let init=null,busy=false,ready=false;
 const images=new Map();
 async function download(p){
  if(!Object.hasOwn(HASHES,p)&&!OPTIONAL.has(p))throw Error('asset_not_allowed');
- const r=await fetch(ROOT+p,{redirect:'error',signal:AbortSignal.timeout(10000)});
+ const r=await fetch(ROOT+p,archiveAssetRequestOptions());
  if(!r.ok||!r.body)throw Error('asset_http_'+r.status);
  const reader=r.body.getReader(),chunks=[];let n=0;try{for(;;){const {done,value}=await reader.read();if(done)break;n+=value.length;if(n>1500000){await reader.cancel();throw Error('asset_size')}chunks.push(value);}}finally{reader.releaseLock()}
  const b=Buffer.concat(chunks);if(Object.hasOwn(HASHES,p)&&sha(b)!==HASHES[p])throw Error('asset_integrity');
