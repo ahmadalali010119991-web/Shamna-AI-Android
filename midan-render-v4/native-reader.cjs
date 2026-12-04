@@ -35,7 +35,7 @@ function identity(message,ref){
  if(message.noforwards||message.media?.ttlSeconds)fail('RESTRICTED_MEDIA');
  return {documentId,size,editedAt};
 }
-async function readAndPrepare(client,raw,{prepare=prepareAdaptiveVideo,targetBytes=19000000}={}){
+async function readAndPrepare(client,raw,{prepare=prepareAdaptiveVideo,targetBytes=18000000}={}){
  const ref=validateRef(raw);
  const entity=await stage('MT_RESOLVE',()=>client.getEntity(ref.channel));
  if(String(entity?.id||'')!==ref.peerId||entity?.className!=='Channel'||entity?.noforwards)fail('PEER_IDENTITY_MISMATCH');
