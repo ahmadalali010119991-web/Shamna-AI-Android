@@ -109,10 +109,15 @@ jobs:
             adb install "$RUNNER_TEMP/studio-smoke.apk"
             adb shell am start -W -n com.midanalkhabar.studio/.MainActivity | tee output/launch.txt
             adb shell pidof com.midanalkhabar.studio
-            adb shell uiautomator dump /sdcard/studio-ui.xml
-            adb pull /sdcard/studio-ui.xml output/studio-ui.xml
+            ready=0
+            for attempt in 1 2 3 4 5 6 7 8 9 10; do
+              adb shell uiautomator dump /sdcard/studio-ui.xml >/dev/null 2>&1 || true
+              adb pull /sdcard/studio-ui.xml output/studio-ui.xml >/dev/null 2>&1 || true
+              if python -c "import xml.etree.ElementTree as ET; t=ET.parse('output/studio-ui.xml'); assert any('استوديو' in (n.attrib.get('text','')+n.attrib.get('content-desc','')) or 'ميدان الخبر' in (n.attrib.get('text','')+n.attrib.get('content-desc','')) for n in t.getroot().iter('node'))" 2>/dev/null; then ready=1; break; fi
+              sleep 2
+            done
             adb exec-out screencap -p > output/studio-emulator.png
-            python -c "import xml.etree.ElementTree as ET; t=ET.parse('output/studio-ui.xml'); nodes=t.getroot().iter('node'); assert any('استوديو' in (n.attrib.get('text','')+n.attrib.get('content-desc','')) or 'ميدان الخبر' in (n.attrib.get('text','')+n.attrib.get('content-desc','')) for n in nodes), 'Expected Arabic UI not visible'"
+            test "$ready" = 1
             adb logcat -d -s AndroidRuntime:E > output/android-runtime.txt
             if grep -F 'Process: com.midanalkhabar.studio' output/android-runtime.txt; then exit 1; fi
             adb uninstall com.midanalkhabar.studio
