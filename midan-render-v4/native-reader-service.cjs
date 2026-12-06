@@ -5,6 +5,7 @@ const {pipeline}=require('node:stream/promises');
 const {readAndPrepare,validateRef,connectBot,MAX_BYTES}=require('./native-reader.cjs');
 const {createApkRoutes}=require('./apk-recovery.cjs');
 const {createUploadVerifier}=require('./apk-upload-verifier.cjs');
+const {findVideoReceipt,validate:validateVideoReceipt}=require('./native-video-receipt.cjs');
 const codes=new Set(['INVALID_REF','UNAPPROVED_REF','INVALID_SIZE','INVALID_DOCUMENT_ID','INVALID_REVISION','MESSAGE_IDENTITY_MISMATCH','NATIVE_VIDEO_REQUIRED','MEDIA_IDENTITY_MISMATCH','RESTRICTED_MEDIA','PEER_IDENTITY_MISMATCH','DOWNLOAD_SIZE_MISMATCH','WRITE_FAILED','DOWNLOAD_INCOMPLETE','DOCUMENT_REPLACED','OUTPUT_PROOF_INVALID','READER_NOT_CONFIGURED','BOT_IDENTITY_MISMATCH','INVALID_VIDEO','OUTPUT_VALIDATION_FAILED','AUDIO_CHANNELS_CHANGED','UNSUPPORTED_EXTRA_MEDIA_TRACKS','NON_SQUARE_PIXELS_REQUIRE_REVIEW']);
 const errorCode=e=>codes.has(e?.message)||/^(?:MT_AUTH|MT_IDENTITY|MT_RESOLVE|MT_READ|MT_DOWNLOAD|TRANSCODE)_[A-Z_]{1,60}$/.test(e?.message||'')?e.message:'READER_PROCESS_FAILED';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
@@ -29,7 +30,7 @@ async function worker(){process.once('message',async ref=>{let client;try{
  process.send({ok:true,file:r.file,result:publicResult(r)},()=>process.disconnect());
  }catch(e){if(client)await client.disconnect().catch(()=>{});process.send({ok:false,error:errorCode(e)},()=>process.disconnect());}});}
 function createServer(env=process.env){
- const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false;
+ const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false,receiptBusy=false,lastReceiptRead=0;
  const apkRoutes=createApkRoutes(env,{authenticate,configured,readBody,reply});
  const verifyUpload=createUploadVerifier({authenticate,configured,reply},env);
  const safeJob=j=>({jobId:j.id,state:j.state,...(j.error?{error:j.error}:{}),...(j.result?{result:j.result}:{})});
@@ -58,6 +59,23 @@ function createServer(env=process.env){
   if(pathname==='/v1/apk/inspect-upload')return await verifyUpload(req,res);
   if(pathname.startsWith('/v1/apk/'))return await apkRoutes.handle(req,res,pathname);
   if(req.method==='GET'&&pathname==='/health')return reply(res,200,{ok:true,ready:configured(env),mode:'read-only-adaptive',busy:active?.state==='running'});
+  if(req.method==='POST'&&pathname==='/v1/video-receipt'){
+   const body=await readBody(req);if(!authenticate(req,pathname,body))return reply(res,401,{error:'unauthorized'});
+   if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
+   if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return reply(res,415,{error:'json_required'});
+   let query;try{query=validateVideoReceipt(JSON.parse(body.toString('utf8')));}catch{return reply(res,400,{error:'bad_receipt_ref'});}
+   if(receiptBusy||active?.state==='running'||Date.now()-lastReceiptRead<45000)return reply(res,429,{error:'receipt_reader_busy'},{'retry-after':'60'});
+   receiptBusy=true;lastReceiptRead=Date.now();let client,timer;
+   const job=(async()=>{
+    client=await connectBot(env);
+    try{return await findVideoReceipt(client,query);}
+    finally{await client.disconnect().catch(()=>{});}
+   })();
+   job.catch(()=>null).finally(()=>{receiptBusy=false;clearTimeout(timer);});
+   const cutoff=new Promise((_,reject)=>{timer=setTimeout(()=>{if(client)void client.disconnect().catch(()=>{});reject(Error('read_timeout'));},16000);});
+   try{return reply(res,200,await Promise.race([job,cutoff]));}
+   catch{return reply(res,503,{error:'receipt_reader_unavailable'});}
+  }
   const m=pathname.match(/^\/v1\/jobs\/([a-f0-9]{32})(?:\/(video|ack))?$/);
   if(!(req.method==='POST'&&pathname==='/v1/prepare')&&!(m&&(req.method==='GET'&&m[2]!=='ack'||req.method==='POST'&&m[2]==='ack')))return reply(res,404,{error:'not_found'});
   const body=await readBody(req);if(!authenticate(req,pathname,body))return reply(res,401,{error:'unauthorized'});
