@@ -1,0 +1,15 @@
+import json,pathlib,shutil
+from apply_editorial_review import apply_review
+root=pathlib.Path(__file__).resolve().parents[1]
+a=root/'app/src/main/assets';d=a/'portraits';d.mkdir(exist_ok=True)
+prev=root/'previous';r=json.loads((prev/'catalog-report.json').read_text())
+assert len(r['groups'])==148 and sum(len(e['variants']) for e in r['groups'])>=188
+r=apply_review(r);assert r['newPhotos']>=167 and r['editorialReview']['quarantined']==2
+for e in r['groups']:
+ for v in e['variants']+e['legacy']:
+  for suf in ('.jpg','-thumb.jpg'):
+   n=v['id']+suf;shutil.copyfile(prev/'portraits'/n,d/n)
+p=a/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
+assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(r['groups'],ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
+(root/'catalog-report.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
+print({k:r[k] for k in ('newPhotos','legacy','peopleWithNew','peopleWithFive','editorialReview')})
