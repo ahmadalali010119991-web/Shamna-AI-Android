@@ -44,12 +44,15 @@ jobs:
         run: |
           node catalog/test_geometry.cjs
           node catalog/test_special.cjs
+      - name: Browser render tests for both special templates
+        run: python3 catalog/test_special_browser.py
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
         run: |
           mkdir -p output
           cp catalog-report.json output/catalog-report.json
+          cp -r special-test-output output/
           B="$ANDROID_HOME/build-tools/35.0.0"
           "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.0-unsigned.apk
           "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.0-unsigned.apk

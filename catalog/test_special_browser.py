@@ -1,0 +1,50 @@
+import pathlib,subprocess,re,base64,json,shutil,tempfile,os,sys,threading,http.server
+root=pathlib.Path(__file__).resolve().parents[1]
+a=root/'app/src/main/assets'
+out=root/'special-test-output';out.mkdir(exist_ok=True)
+chrome=shutil.which('google-chrome') or shutil.which('chromium') or shutil.which('chromium-browser')
+if not chrome:raise RuntimeError('No browser on runner')
+source=(a/'index.html').read_text()
+script=r"""
+(async()=>{
+const results=[],check=(v,n)=>{if(!v)throw Error(n);results.push(n)};
+function fixture(c){const x=document.createElement('canvas');x.width=1920;x.height=1080;const b=x.getContext('2d');b.fillStyle=c;b.fillRect(0,0,x.width,x.height);b.fillStyle='#edc280';b.fillRect(700,110,520,860);return x;}
+function put(name){const x=document.createElement('pre');x.id=name;x.textContent=C.toDataURL('image/png').split(',')[1];document.body.append(x);}
+try{
+ check(templateMode==='news','default news');
+ photo=fixture('#26465f');firstName='صورة اختبار';$('news').value='هذا نص توضيحي لا يمثل تصريحاً حقيقياً.';
+ switchTemplate('quote');$('speakerName').value='اسم الشخصية';$('speakerRole').value='الصفة الرسمية';$('badgeType').value='تنويه';
+ check(render(),'quote renders');check(C.width===1200&&C.height===1500,'quote default 4:5');put('quotePNG');
+ for(const ratio of Object.keys(formats)){ $('ratio').value=ratio;check(render(),'quote '+ratio);check(C.width===formats[ratio][0]&&C.height===formats[ratio][1],'quote dimensions '+ratio); }
+ $('news').value='';check(!render()&&$('save').disabled,'empty quote blocks export');$('news').value='نص تجريبي للبيان؛ لا يمثل خبراً حقيقياً.';
+ switchTemplate('official');$('officialTitle').value='عنوان البيان التجريبي';$('officialOrg').value='الجهة الناشرة';secondPhoto=fixture('#566955');secondName='صورة ثانية';$('thumb').src=photo.toDataURL();$('thumb2').src=secondPhoto.toDataURL();
+ check(render(),'official with two pictures');put('officialPNG');const first=photo,second=secondPhoto;$('swapPhotos').click();check(photo===second&&secondPhoto===first,'swap preserves both images');
+ $('zoom2').value=60;check(render(),'second zoom 60 percent');check($('zoomValue2').textContent==='60%','second zoom label');
+ for(const ratio of Object.keys(formats)){ $('ratio').value=ratio;check(render(),'official '+ratio); }
+ $('specialFB').checked=false;check(render(),'facebook toggle');$('specialTG').checked=false;check(render(),'telegram toggle');
+ $('officialTitle').value='';check(!render(),'missing title blocks export');$('officialTitle').value='عنوان البيان التجريبي';$('news').value='طويل '.repeat(4500);check(!render(),'overflow blocks export');
+ $('news').value='خبر عادي تجريبي';switchTemplate('news');check(render(),'ordinary template still works');check(!document.getElementById('specialFields').getBoundingClientRect().height,'special fields hidden');
+ const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:true,results});document.body.append(el);
+}catch(e){const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:false,results,error:String(e.stack||e)});document.body.append(el);}
+})();
+"""
+test=a/'special-test.html';test.write_text(source.replace('</body>', '<script>'+script+'</script></body>'))
+class Quiet(http.server.SimpleHTTPRequestHandler):
+ def log_message(self,*a):pass
+server=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *args,**kw:Quiet(*args,directory=str(a),**kw))
+threading.Thread(target=server.serve_forever,daemon=True).start()
+try:
+ with tempfile.TemporaryDirectory() as profile:
+  proc=subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--virtual-time-budget=12000','--dump-dom','http://127.0.0.1:'+str(server.server_port)+'/special-test.html'],capture_output=True,text=True,timeout=60)
+  match=re.search(r'<pre id="testResults">(.*?)</pre>',proc.stdout,re.S)
+  if not match:raise RuntimeError('Browser result unavailable '+proc.stderr[-1500:])
+  import html
+  data=json.loads(html.unescape(match.group(1)))
+  (out/'results.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
+  for id,n in [('quotePNG','quote.png'),('officialPNG','official.png')]:
+   m=re.search(r'<pre id="'+id+r'">([A-Za-z0-9+/=]+)</pre>',proc.stdout)
+   if m:(out/n).write_bytes(base64.b64decode(m.group(1)))
+  print(data)
+  if not data['ok']:raise RuntimeError(data['error'])
+finally:
+ server.shutdown();test.unlink(missing_ok=True)
