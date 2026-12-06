@@ -15,7 +15,7 @@ script=r"""
   font(80,400);check(!g.font.startsWith('800 '),'regular remains available');
   $('fontChoice').value='Noto';$('fontChoice').dispatchEvent(new Event('change'));
   check(localStorage.getItem(preferredFontKey)==='Noto','explicit change persisted');
-  font(80,700);check(g.font.startsWith('700 '),'other families retain bold weight');
+  font(80,700);check(/^(bold|700) /.test(g.font),'other families retain bold weight');
   $('resetTypography').click();check($('fontChoice').value==='Cairo','reset restores Cairo');
   check(localStorage.getItem(preferredFontKey)==='Cairo','reset persisted');
   for(const mode of ['news','quote','official']){switchTemplate(mode);check($('fontChoice').value==='Cairo','Cairo retained in '+mode);}
