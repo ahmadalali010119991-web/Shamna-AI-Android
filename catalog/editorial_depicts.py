@@ -30,7 +30,7 @@ reviewed=apply_review(dict(groups=list(groups.values())))
 assert reviewed['editorialReview']['quarantined']==12
 print('Reviewed baseline',reviewed['newPhotos'],reviewed['editorialReview'],flush=True)
 # Persist only definitive content/quality failures. Transient errors are retryable.
-quality_failures={'resolution','tight framing','no reliable face framing','crowd','subject too distant','blur','soft face','post-resize resolution','near duplicate','same event','duplicate'}
+quality_failures={'resolution','tight framing','no reliable face framing','crowd','multiple people','subject too distant','blur','soft face','post-resize resolution','near duplicate','same event','duplicate'}
 prior_details=old.get('details',[])
 attempted={(d['id'],d['source']) for d in prior_details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
 attempted.update((d['id'],d['source']) for d in old.get('rejectionLedger',[]) if d.get('reason') in quality_failures and d.get('id') and d.get('source'))
@@ -90,6 +90,18 @@ def metadata(page):
  if min(i.get('width',0),i.get('height',0))<1080 or max(i.get('width',0),i.get('height',0))<1920:return None
  return dict(urls=urls,author=author,license=lic,licenseUrl=licurl,source=src,restrictions=restr,kind=classify(page.get('title','')),pageid=page.get('pageid'),date=val(m,'DateTimeOriginal') or val(m,'DateTime'),description=val(m,'ImageDescription')[:1000])
 face=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
+profile=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_profileface.xml')
+def distinct_profile(a,front):
+ # Profile checks can catch bystanders not detected by the frontal model.
+ h,w=a.shape
+ x,y,fw,fh=front
+ for flip in (False,True):
+  scan=cv2.flip(a,1) if flip else a
+  for px,py,pw,ph in profile.detectMultiScale(scan,scaleFactor=1.1,minNeighbors=5,minSize=(30,30)):
+   if flip:px=w-px-pw
+   ix=max(0,min(x+fw,px+pw)-max(x,px));iy=max(0,min(y+fh,py+ph)-max(y,py))
+   if ix*iy < .35*min(fw*fh,pw*ph):return True
+ return False
 def quality(im,kind='general'):
  w,h=im.size
  if min(w,h)<1080 or max(w,h)<1920:return 'resolution'
@@ -98,7 +110,8 @@ def quality(im,kind='general'):
  if cv2.Laplacian(a,cv2.CV_64F).var()<45:return 'blur'
  faces=face.detectMultiScale(a,scaleFactor=1.1,minNeighbors=5,minSize=(36,36))
  if len(faces)==0:return 'no reliable face framing'
- if len(faces)>3 or (len(faces)>1 and kind in ('formal','general')):return 'crowd'
+ if len(faces)!=1:return 'multiple people'
+ if distinct_profile(a,faces[0]):return 'multiple people'
  if max(f[3] for f in faces)<ah*.105:return 'subject too distant'
  for x,y,fw,fh in faces:
   if fh>ah*.34 or fw>aw*.40 or y<ah*.045 or x<aw*.025 or x+fw>aw*.975 or y+fh>ah*.72:return 'tight framing'
@@ -152,7 +165,7 @@ def add(e,m):
    ident=e['id']+'-v'+str(n)
    save(im,out/(ident+'.jpg'),3200,92);save(im,out/(ident+'-thumb.jpg'),320,88)
    with Image.open(out/(ident+'.jpg')) as p:width,height=p.size
-   v={k:v for k,v in m.items() if k not in ('urls','pageid')};v.update(id=ident,asset=True,width=width,height=height,quality='auto-screened',reviewRequired=True)
+   v={k:v for k,v in m.items() if k not in ('urls','pageid')};v.update(id=ident,asset=True,width=width,height=height,quality='auto-screened',reviewRequired=True,soloScreen='single-frontal-no-separate-profile',editorialSoloVerified=False)
    groups[e['id']]['variants'].append(v);stats['new']+=1;print('Accepted',ident,width,height,v['kind'],flush=True);return
   except Exception as ex:
    details.append({'id':e['id'],'source':m['source'],'reason':str(ex)[:160]})
@@ -376,6 +389,7 @@ for phase in range(5):
    details.append({'id':e['id'],'reason':str(ex)[:180]});print('Candidate lookup',e['id'],str(ex)[:140],flush=True)
  if stop():break
 catalog=list(groups.values())
+# An automated single-face screen is not proof that no other person is visible.
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
