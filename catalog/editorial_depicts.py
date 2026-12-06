@@ -24,7 +24,7 @@ for group in old['groups']:
     n=ident+suffix;shutil.copyfile(prev/'portraits'/n,out/n)
    groups[group['id']][k].append(v)
    stats['preserved '+k]+=1
-assert sum(len(g['variants']) for g in groups.values())>=141,'previous reviewed catalog missing'
+assert len(groups)==len(seed) and sum(len(g['variants'])+len(g['legacy']) for g in groups.values())>=141,'previous catalog missing'
 from apply_editorial_review import apply_review
 reviewed=apply_review(dict(groups=list(groups.values())))
 assert reviewed['editorialReview']['quarantined']==12
@@ -118,6 +118,11 @@ def quality(im,kind='general'):
   crop=a[y:y+fh,x:x+fw]
   if cv2.Laplacian(crop,cv2.CV_64F).var()<35:return 'soft face'
  return ''
+from solo_catalog import rescreen
+solo_baseline=rescreen(reviewed,out,quality)
+print('Strict solo baseline',solo_baseline['newPhotos'],solo_baseline['soloAudit']['reasons'],flush=True)
+# A changed acceptance rule invalidates the previously completed phase ledger.
+if old.get('soloPolicyVersion')!=1:search_ledger.clear()
 def save(im,path,size,q):
  im=im.copy();im.thumbnail((size,size),Image.Resampling.LANCZOS);im.save(path,'JPEG',quality=q,optimize=True)
 def event_key(source):
@@ -393,6 +398,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
