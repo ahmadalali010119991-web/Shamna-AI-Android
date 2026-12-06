@@ -89,11 +89,17 @@ const server=http.createServer(async(req,res)=>{
  const rate=/^\/v1\/hasibat\/(fx|gold|fuel)$/.exec(req.url||'');
  if(rate&&req.method==='GET'){
   if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
-  if(!ready||busy||busyRates)return reply(res,503,{error:'renderer_busy'});
+  const observe=(feed,stage,sourceTime)=>console.info(JSON.stringify({job:'hasibat-card',kind:rate[1],feed,stage,sourceTime}));
+  observe(rate[1],'request_received',null);
+  if(!ready||busy||busyRates){
+   observe(rate[1],'renderer_busy',null);
+   return reply(res,503,{error:'renderer_busy'});
+  }
   busyRates=true;
   try{
-   const a=await renderApprovedPrice(rate[1]);
+   const a=await renderApprovedPrice(rate[1],{observe});
    if(!a)return reply(res,503,{error:'canonical_source_not_publishable'});
+   observe(rate[1],'image_verified',a.asOf);
    res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,'X-Source-As-Of':a.asOf,'X-Valid-Until':a.validUntil,'X-Card-Caption-B64':Buffer.from(a.caption,'utf8').toString('base64'),'Cache-Control':'no-store'});
    return res.end(a.bytes);
   }catch{return reply(res,503,{error:'original_rate_card_unavailable'});}finally{busyRates=false;}

@@ -449,6 +449,7 @@ export function validate(d,k,now){
   sorted=select(codes,'code',q=>n(q.buyNew,q.sellNew,q.code==='TRY'?.1:10,200000));
   exactOldest(sorted.map(q=>q.sourceUpdatedAt));
  }else if(k==='gold'){
+  check(Math.floor((now+10800000)/86400000)===Math.floor((t+10800000)/86400000),'stale-or-future');
   check(d.market==='damascus','wrong-market');
   sorted=select(karats,'karat',q=>n(q.sypBuy,q.sypSell,500,2e6)&&n(q.usdBuy,q.usdSell,1,20000)&&q.sourceTimes?.length===2);
   exactOldest(sorted.flatMap(q=>q.sourceTimes));
@@ -461,13 +462,45 @@ export function validate(d,k,now){
  }
  return {...d,rows:sorted,asOf:t,validUntil:t+ages[k]};
 }
-export async function readFeed(k,{fetcher=fetch,clock=Date.now}={}){
- const r=await fetcher(owner+'/api/original-prices/'+k,{redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(9000)});
- if(r.status===503)return null; // No fabricated or cached substitute.
- check(r.ok&&r.headers.get('content-type')?.includes('application/json')&&r.body,'source-response');
- const reader=r.body.getReader();const decoder=new TextDecoder();let len=0,s='';
- try{for(;;){const x=await reader.read();if(x.done)break;len+=x.value.length;if(len>maxBytes){await reader.cancel();throw Error('payload-bound');}s+=decoder.decode(x.value,{stream:true});}}finally{reader.releaseLock();}
- return validate(JSON.parse(s+decoder.decode()),k,clock());
+async function readBoundedJson(response){
+ const reader=response.body.getReader(), chunks=[];
+ let length=0;
+ try{
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   length+=value.byteLength;
+   if(length>maxBytes){await reader.cancel();throw Error('payload-bound');}
+   chunks.push(value);
+  }
+ }finally{reader.releaseLock();}
+ return JSON.parse(Buffer.concat(chunks).toString('utf8'));
+}
+export async function readFeed(k,{fetcher=fetch,clock=Date.now,observe=()=>{}}={}){
+ let response;
+ try{
+  response=await fetcher(owner+'/api/original-prices/'+k,{redirect:'error',headers:{accept:'application/json'},signal:AbortSignal.timeout(9000)});
+ }catch(e){observe(k,'source_fetch_failed',null);throw e;}
+ if(!response.body||!response.headers.get('content-type')?.includes('application/json')){
+  await response.body?.cancel();observe(k,'source_response_invalid',null);
+  if(response.status===503)return null;
+  throw Error('source-response');
+ }
+ let data;
+ try{data=await readBoundedJson(response);}catch(e){observe(k,'source_response_invalid',null);throw e;}
+ const at=timestamp(data?.sourceUpdatedAt);
+ const sourceTime=Number.isFinite(at)?new Date(at).toISOString():null;
+ if(!response.ok){
+  const stale=[data?.reason,data?.error,data?.code].includes('canonical_source_stale');
+  observe(k,stale?'source_stale':'source_unavailable',sourceTime);
+  if(response.status===503)return null;
+  throw Error('source-response');
+ }
+ let validated;
+ try{validated=validate(data,k,clock());}
+ catch(e){observe(k,e.message==='stale-or-future'?'source_time_rejected':'source_data_rejected',sourceTime);throw e;}
+ observe(k,'source_verified',sourceTime);
+ return validated;
 }
 const contentLabel={fx:'💱 أسعار الصرف',gold:'🪙 أسعار الذهب',fuel:'⛽ أسعار المحروقات'};
 const labels={gasoline95:['بنزين 95','لتر'],gasoline90:['بنزين 90','لتر'],diesel:['مازوت','لتر'],lpg10kg:['غاز منزلي','أسطوانة (10 كغ)']};
@@ -497,13 +530,18 @@ export async function makeAsset({kind,data,currency,now=Date.now(),tipIndex=0}){
  return {verified:true,bytes:result.buffer,sha256:digest(result.buffer),asOf:new Date(d.asOf).toISOString(),validUntil:new Date(expires).toISOString(),caption};
 }
 function runnable(d){check(d.rows.length===3,'missing-conversion-row');}
-export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now}={}){
+export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now,observe=()=>{}}={}){
  if(!Object.hasOwn(allowed,kind))throw Error('invalid_kind');
- const data=await readFeed(allowed[kind],{fetcher,clock});
+ const data=await readFeed(allowed[kind],{fetcher,clock,observe});
  if(!data)return null;
  let currency;
- if(kind==='fuel'){currency=await readFeed('currency',{fetcher,clock});if(!currency)return null;}
- await acquireAssets(fetcher);
- const a=await makeAsset({kind,data,currency,now:clock(),tipIndex:Math.floor(clock()/86400000)%53});
- return Date.parse(a.validUntil)>clock()?a:null;
+ if(kind==='fuel'){currency=await readFeed('currency',{fetcher,clock,observe});if(!currency)return null;}
+ observe(kind,'render_started',new Date(data.asOf).toISOString());
+ let a;
+ try{
+  await acquireAssets(fetcher);
+  a=await makeAsset({kind,data,currency,now:clock(),tipIndex:Math.floor(clock()/86400000)%53});
+ }catch(e){observe(kind,e.message==='invalid-original-card'?'image_verification_failed':'render_failed',new Date(data.asOf).toISOString());throw e;}
+ if(Date.parse(a.validUntil)<=clock()){observe(kind,'expired_before_return',a.asOf);return null;}
+ return a;
 }

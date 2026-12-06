@@ -21,3 +21,15 @@ test('existing Damascus windows include 07:00 currencies; avoid off-schedule',()
  assert.deepEqual(slotKinds(stamp+120000,stamp+120000),[]);
  assert.deepEqual(slotKinds(stamp+7200000,stamp+7200000),['gold','fuel']);
 });
+test('source diagnostics separate stale data, fetch failure and recovery on retry',async()=>{
+ const {readFeed}=await import('./hasibat-render.mjs');
+ const seen=[];
+ const observe=(...event)=>seen.push(event);
+ const options={clock:()=>stamp,observe};
+ const stale=()=>Response.json({error:'canonical_source_stale',sourceUpdatedAt:t},{status:503});
+ assert.equal(await readFeed('currency',{...options,fetcher:stale}),null);
+ await assert.rejects(readFeed('currency',{...options,fetcher:()=>{throw Error('offline');}}));
+ const recovered=await readFeed('currency',{...options,fetcher:()=>Response.json(fixture)});
+ assert.equal(recovered.asOf,Date.parse(t));
+ assert.deepEqual(seen,[['currency','source_stale',t],['currency','source_fetch_failed',null],['currency','source_verified',t]]);
+});
