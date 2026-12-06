@@ -18,3 +18,5 @@ Support explicit attribution-only licenses and the documented OGL, GODL-India, O
 1.4.4: preserve all 70 earlier portraits; validate and normalize Commons image and source URLs, retain exact canonical file page attribution, use original image only when thumbnail cannot be retrieved, enforce size and host limits and stop on rate limit. Report missing URL fields separately.
 
 1.4.5: targeted final portrait recovery using exact individually researched Commons files. Preserve 142 previously bundled portraits. Missing records remain explicitly unillustrated; no fabricated image or identity.
+
+1.5.0: uniform zoom 50–300%, contain default, opt-in cover, no archive banner, separate gallery with per-person multiple manual images. Legacy photos retained separately and never used by default. New candidate gate verifies source/license, real pixel dimensions, blur heuristic and face framing (no identity recognition). Bounded source retrieval; no claim of five images per person until actual count and review. User can add images manually.
