@@ -186,6 +186,29 @@ def candidates(e,phase):
   if m and (e['id'],m['source']) not in attempted:found.append(m)
  found.sort(key=lambda m:(m['kind'] in have,m['kind']=='general',m['kind']=='formal'))
  return found
+# Named source pages researched separately. Exact titles are required, and
+# the same quality, license, similarity and event gates still apply.
+target_path=root/'catalog/targeted_sources.json'
+if target_path.exists():
+ target_rows=json.loads(target_path.read_text())
+ for gid in dict.fromkeys(v['id'] for v in target_rows):
+  if stop():break
+  if gid not in byid or len(groups[gid]['variants'])>=5:continue
+  rows=[v for v in target_rows if v['id']==gid]
+  try:
+   pages=getpages(titles='|'.join('File:'+v['title'] for v in rows))
+   exact={norm(x.get('title','').removeprefix('File:')):x for x in pages}
+   for v in rows:
+    if stop():break
+    page=exact.get(norm(v['title']))
+    if not page:continue
+    m=metadata(page)
+    if not m:continue
+    m['kind']=v['kind'];m['evidence']=v['evidence']
+    add(byid[gid],m)
+  except Exception as ex:
+   details.append({'id':gid,'reason':'targeted lookup: '+str(ex)[:140]})
+
 # A maximum of three downloads per person per round prevents one name
 # from consuming the entire batch. All existing quality rules stay active.
 for phase in range(5):
