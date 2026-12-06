@@ -12,3 +12,5 @@ Priority refresh preserves existing verified assets, requests a small named batc
 1.4.2: preserve earlier assets, inspect alternative P18 images and report missing records; paced requests stop at HTTP 429. Add Android instrumentation regression test for legacy migration, >100 photos, valid JPEG, failed writes and deletion. No production signing material in CI.
 
 1.4.3: retain licensed public-figure portraits that carry explicit personality-rights notices for editorial use; preserve notice and attribution, reject unknown restrictions and unsuitable copyright licenses, log specific causes for missing images. Previous native storage test passed on Android 14.
+
+Support explicit attribution-only licenses and the documented OGL, GODL-India, Oman OGL, European Parliament and regional CC BY/SA licenses when attribution and source/license link are available; normalize Commons redirects and try limited direct metadata lookups. Do not retry on HTTP 429.
