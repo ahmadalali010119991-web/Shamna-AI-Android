@@ -26,6 +26,13 @@ jobs:
           run-id: 47689926875
           github-token: ${{ github.token }}
           path: institution-input
+      - name: Recover source-audited official portrait ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-official-solo-recovery
+          run-id: 47717644497
+          github-token: ${{ github.token }}
+          path: official-recovery
       - name: Recover reviewed catalog without building or signing an APK
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
@@ -50,7 +57,7 @@ jobs:
               assert len(g['variants'])<=5
               for v in g['variants']:
                   assert v['id'] not in blocked and not v.get('quarantined') and not v.get('soloExcluded')
-                  assert v.get('soloScreen')=='single-frontal-no-separate-profile'
+                  assert v.get('soloScreen')=='single-frontal-no-separate-profile' or (v.get('soloScreen')=='editorial-original-single-person' and v.get('editorialSoloVerified') is True and v.get('sourceMetadataPassed') is True)
                   for suf in ('.jpg','-thumb.jpg'):
                       n=v['id']+suf
                       assert (a/'portraits'/n).read_bytes()==(root/'previous/portraits'/n).read_bytes(),n
