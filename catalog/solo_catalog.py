@@ -11,6 +11,9 @@ VISUAL_UNCERTAIN=['p132-v2','p138-v3','p119-v2']
 # Visual review of all 110 contact-sheet candidates in completed catalog 1.7.2.
 VISUAL_MULTI += ["p025-v5","p067-v3","p075-v6","p084-v3","p093-v3","p094-v6","p102-v5","p114-v6","p134-v5","p134-v6","p136-v3","p140-v1","p141-v4","p079-v4","p090-v4","p093-v2","p104-v3","p104-v5","p114-v5","p117-v4","p135-v2","p145-v5"]
 
+# Composition review of the 20 new 1.7.3 thumbnails.
+VISUAL_MULTI += ["p026-v5","p074-v6","p094-v7","p105-v3","p105-v4","p128-v2","p131-v3","p131-v4","p137-v6","p140-v2","p142-v6","p146-v3"]
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
