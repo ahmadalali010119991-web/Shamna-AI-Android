@@ -74,5 +74,27 @@ class CatalogRetryTest(unittest.TestCase):
  def test_original_low_resolution_is_definitive(self):
   self.assertEqual(self.fallback(False),['resolution'])
 
+
+class SoloScreenTest(unittest.TestCase):
+ def screen(self, count, profile=False, kind='meeting'):
+  class FakeArray:
+   shape=(1000,1000)
+   def __getitem__(self,k):return self
+  arr=FakeArray()
+  im=Mock(size=(2000,2000))
+  cv=types.SimpleNamespace(Laplacian=lambda *a:types.SimpleNamespace(var=lambda:100),CV_64F=0)
+  faces=[(250,150,200,200)]*count
+  env=dict(np=types.SimpleNamespace(array=lambda x:arr),cv2=cv,face=types.SimpleNamespace(detectMultiScale=lambda *a,**k:faces),distinct_profile=lambda *a:profile)
+  return isolated_function('quality',env)(im,kind)
+ def test_two_faces_rejected_in_all_contexts(self):
+  for kind in ('meeting','field','statement','formal','general'):
+   self.assertEqual(self.screen(2,kind=kind),'multiple people')
+ def test_separate_profile_rejected(self):
+  self.assertEqual(self.screen(1,profile=True),'multiple people')
+ def test_single_frontal_passes_initial_screen(self):
+  self.assertEqual(self.screen(1),'')
+ def test_no_frontal_face_requires_review(self):
+  self.assertEqual(self.screen(0),'no reliable face framing')
+
 if __name__=='__main__':unittest.main()
 
