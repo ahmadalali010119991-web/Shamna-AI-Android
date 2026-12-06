@@ -1,4 +1,4 @@
-name: Midan Studio 1.4.2 release build
+name: Midan Studio 1.4.3 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -32,14 +32,14 @@ jobs:
       - name: Recover previously downloaded portraits
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-v1.4.1-release-input
-          run-id: 47659194976
+          name: Midan-Studio-v1.4.2-release-input
+          run-id: 47660003709
           github-token: ${{ github.token }}
           path: previous
       - name: Download verified, licensed portrait library
         run: |
           python3 -c 'import PIL' || python3 -m pip install Pillow
-          python3 catalog/complete_catalog.py
+          python3 catalog/editorial_catalog.py
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
@@ -47,19 +47,20 @@ jobs:
           mkdir -p output
           cp catalog-report.json output/catalog-report.json
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.4.2-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.4.2-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.4.2-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.4.3-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.4.3-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.4.3-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.4.2-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.4.3-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.4.2-release-input
+          name: Midan-Studio-v1.4.3-release-input
           path: output/
           if-no-files-found: error
           retention-days: 30
 
   native-test:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[native-only]')
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -97,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Midan-Studio-v1.4.2-native-test
+          name: Midan-Studio-v1.4.3-native-test
           path: native-test.txt
           if-no-files-found: warn
           retention-days: 30

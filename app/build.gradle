@@ -7,8 +7,8 @@ android {
   minSdk 29
   targetSdk 34
   testInstrumentationRunner 'com.midanalkhabar.studio.LibraryMigrationTest'
-  versionCode 8
-  versionName '1.4.2'
+  versionCode 9
+  versionName '1.4.3'
  }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }

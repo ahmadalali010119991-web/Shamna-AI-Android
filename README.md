@@ -10,3 +10,5 @@ Priority refresh preserves existing verified assets, requests a small named batc
 1.4.1: separate local photo files and thumbnails, atomic metadata index, migrate the old JSON library without deleting backup, no 100-image cap. Preserve previous bundled portraits and extend with paced Wikidata/Commons requests; stop on HTTP 429.
 
 1.4.2: preserve earlier assets, inspect alternative P18 images and report missing records; paced requests stop at HTTP 429. Add Android instrumentation regression test for legacy migration, >100 photos, valid JPEG, failed writes and deletion. No production signing material in CI.
+
+1.4.3: retain licensed public-figure portraits that carry explicit personality-rights notices for editorial use; preserve notice and attribution, reject unknown restrictions and unsuitable copyright licenses, log specific causes for missing images. Previous native storage test passed on Android 14.
