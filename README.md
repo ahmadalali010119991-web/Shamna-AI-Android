@@ -16,3 +16,5 @@ Priority refresh preserves existing verified assets, requests a small named batc
 Support explicit attribution-only licenses and the documented OGL, GODL-India, Oman OGL, European Parliament and regional CC BY/SA licenses when attribution and source/license link are available; normalize Commons redirects and try limited direct metadata lookups. Do not retry on HTTP 429.
 
 1.4.4: preserve all 70 earlier portraits; validate and normalize Commons image and source URLs, retain exact canonical file page attribution, use original image only when thumbnail cannot be retrieved, enforce size and host limits and stop on rate limit. Report missing URL fields separately.
+
+1.4.5: targeted final portrait recovery using exact individually researched Commons files. Preserve 142 previously bundled portraits. Missing records remain explicitly unillustrated; no fabricated image or identity.
