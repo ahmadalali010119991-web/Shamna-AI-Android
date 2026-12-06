@@ -1,0 +1,33 @@
+name: Midan Studio offline individual portrait crop recovery
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: contains(github.event.head_commit.message, '[crop-review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.7.1
+          run-id: 47709124259
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Recover source-preserving candidates without network image requests
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 -m py_compile catalog/propose_solo_crops.py
+          python3 catalog/propose_solo_crops.py --catalog previous/catalog-report.json --photos previous/portraits --out crop-review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-solo-crop-review-1.7.2
+          path: crop-review/
+          if-no-files-found: error
+          retention-days: 30
