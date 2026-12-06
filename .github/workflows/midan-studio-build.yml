@@ -1,4 +1,4 @@
-name: Midan Studio 1.3 release build
+name: Midan Studio 1.3.1 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -33,14 +33,14 @@ jobs:
         run: |
           mkdir -p output
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.3-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.3-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.3-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.3.1-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.3.1-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.3.1-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.3-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.3.1-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.3-release-input
+          name: Midan-Studio-v1.3.1-release-input
           path: output/
           if-no-files-found: error
           retention-days: 7
