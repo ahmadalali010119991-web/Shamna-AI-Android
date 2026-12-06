@@ -17,15 +17,15 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-v1.6.6-release-input
-          run-id: 47695698204
+          name: Midan-Studio-v1.6.8-release-input
+          run-id: 47700610941
           github-token: ${{ github.token }}
           path: previous
       - name: Expand and audit source-linked photo groups
         run: |
-          python3 -m py_compile catalog/editorial_five.py
+          python3 -m py_compile catalog/editorial_presence.py
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
-          python3 catalog/editorial_five.py
+          python3 catalog/editorial_presence.py
       - name: Package verified catalog data and images
         run: |
           mkdir -p expansion-output
@@ -33,7 +33,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.6.7
+          name: Midan-Studio-expanded-catalog-1.6.9
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30

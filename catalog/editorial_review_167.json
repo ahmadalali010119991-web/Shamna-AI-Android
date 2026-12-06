@@ -1,7 +1,7 @@
 {
-  "version": 1,
-  "baseline": "1.6.7",
-  "notes": "Visual review of actual thumbnails assesses composition only, not facial identity. Source-role conflicts require further confirmation. Keep files intact.",
+  "version": 2,
+  "baseline": "1.6.8",
+  "notes": "Visual review of actual thumbnails assesses composition only, not facial identity. Source-role conflicts require further confirmation. Keep files intact. Review of the 74 newly retrieved thumbnails and attached source descriptions: source mentions do not prove presence; seven further quarantines and nineteen legacy demotions.",
   "decisions": [
     {
       "photoId": "p016-v1",
@@ -127,6 +127,162 @@
       "photoId": "p137-v2",
       "reason": "ambiguous-composition",
       "note": "لقطة اجتماع بوجه غير ظاهر في المقدمة؛ غير مناسبة لصورة مستقلة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p010-v1",
+      "reason": "remote-participant",
+      "note": "المصدر يصف مشاركة هاتفية، وليس صورة شخصية حاضرة في المكان.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p010-v2",
+      "reason": "remote-participant",
+      "note": "المصدر يصف المشاركة الهاتفية نفسها.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p010-v3",
+      "reason": "remote-participant",
+      "note": "المصدر يصف المشاركة الهاتفية نفسها.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p117-v2",
+      "reason": "other-speaker",
+      "note": "وصف المصدر ينسب الصورة إلى مؤتمر متحدث آخر عن لقاء سابق.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p119-v3",
+      "reason": "nonportrait",
+      "note": "صورة لافتة تحمل اقتباساً وليست صورة شخصية.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p135-v1",
+      "reason": "other-speaker",
+      "note": "وصف المصدر ينسب التصريح إلى متحدث آخر ولا يحدد حضور الشخصية في هذه اللقطة.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p142-v2",
+      "reason": "nonportrait",
+      "note": "صورة شاشات في معرض، ووصف المصدر يتحدث عن شخص آخر.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p013-v1",
+      "reason": "historical-context",
+      "note": "صورة من خمسينيات أو ستينيات القرن الماضي، لا تناسب صورة سياسية معاصرة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p006-v1",
+      "reason": "distant-subject",
+      "note": "لقطة عمودية واسعة جداً يظهر الأشخاص فيها بحجم صغير.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p017-v2",
+      "reason": "historical-context",
+      "note": "لقاء قديم من 2013، بإضاءة ضعيفة وتكوين جانبي.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p018-v3",
+      "reason": "distant-subject",
+      "note": "لقطة مراسم واسعة جداً.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p019-v2",
+      "reason": "historical-context",
+      "note": "لقاء قديم من 2009 بإضاءة ضعيفة وتكوين واسع.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p022-v2",
+      "reason": "obstructed-framing",
+      "note": "لقطة مصافحة جانبية مع ظهور الظهر في المقدمة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p042-v1",
+      "reason": "distant-subject",
+      "note": "إطار اجتماع واسع مع مساحة محيطة كبيرة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p044-v2",
+      "reason": "distant-subject",
+      "note": "لقطة بعيدة عبر مدخل؛ مساحة كبيرة غير مفيدة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p071-v3",
+      "reason": "masked-context",
+      "note": "اجتماع واسع بأقنعة لا يصلح لصورة عامة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p074-v3",
+      "reason": "obstructed-framing",
+      "note": "المشهد من خلف الحضور ولا يوفر صورة واضحة للشخصية.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p074-v4",
+      "reason": "obstructed-framing",
+      "note": "شخص في المقدمة يحجب جزءاً من المشهد؛ لا يصلح لصورة منفردة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p076-v2",
+      "reason": "same-event",
+      "note": "لقطة من مؤتمر 22 يونيو 2025 نفسه، مع حجب من الحضور.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p076-v4",
+      "reason": "same-event",
+      "note": "لقطة أخرى من المؤتمر نفسه.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p091-v3",
+      "reason": "distant-subject",
+      "note": "لقطة مراسم واسعة محجوبة بالحضور.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p096-v1",
+      "reason": "same-event",
+      "note": "لقطة من المؤتمر نفسه بفارق 28 ثانية عن p096-v2.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p112-v2",
+      "reason": "same-event",
+      "note": "لقطة من المؤتمر نفسه مع وجه محجوب في المقدمة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p122-v2",
+      "reason": "distant-subject",
+      "note": "صورة اجتماع بطاولة طويلة؛ الشخصيات صغيرة داخل المشهد.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p124-v1",
+      "reason": "distant-subject",
+      "note": "لقطة منصة واسعة؛ لا تقدم صورة واضحة مستقلة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p147-v3",
+      "reason": "same-event",
+      "note": "لقطة من التصريح نفسه الذي تغطيه p147-v4؛ الصورة الثانية أوضح.",
       "decision": "legacy"
     }
   ],
