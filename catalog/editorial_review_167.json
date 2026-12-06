@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "baseline": "1.6.7",
+  "notes": "Visual review of actual thumbnails assesses composition only, not facial identity. Source-role conflicts require further confirmation. Keep files intact.",
+  "decisions": [
+    {
+      "photoId": "p016-v1",
+      "reason": "masked-context",
+      "note": "صورة لقاء قديمة مع أقنعة؛ لا تناسب صورة شخصية عامة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p017-v1",
+      "reason": "obstructed-framing",
+      "note": "لقطة عناق جانبية؛ الوجه غير واضح بما يكفي",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p022-v1",
+      "reason": "distant-subject",
+      "note": "لقطة قاعة واسعة من 2018؛ الشخصيات صغيرة جداً",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p026-v1",
+      "reason": "distant-subject",
+      "note": "لقطة مراسم واسعة؛ الشخصية بعيدة جداً",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p031-v1",
+      "reason": "obstructed-framing",
+      "note": "لقطة واسعة مع أشخاص يحجبون المشهد في المقدمة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p034-v1",
+      "reason": "low-light",
+      "note": "إضاءة ضعيفة وخلفية مزدحمة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p039-v1",
+      "reason": "low-contrast",
+      "note": "لقطة قديمة ضعيفة التباين",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p056-v1",
+      "reason": "source-unconfirmed",
+      "note": "وصف المصدر لا يؤكد اسم الشخصية المسجلة؛ منع الاستخدام حتى المراجعة",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p064-v1",
+      "reason": "distant-subject",
+      "note": "مؤتمر قديم من 2018؛ الشخصية صغيرة داخل المشهد",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p066-v5",
+      "reason": "obstructed-framing",
+      "note": "المشهد محجوب جزئياً بأشخاص في المقدمة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p069-v1",
+      "reason": "distant-subject",
+      "note": "اجتماع بطاولة طويلة؛ الشخصية صغيرة جداً داخل الصورة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p073-v1",
+      "reason": "historical-context",
+      "note": "صورة مؤتمر رياضي من 1985؛ لا تصلح كصورة سياسية معاصرة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p081-v2",
+      "reason": "same-event",
+      "note": "لقطة من المناسبة نفسها وفي غضون ثلاث ثوانٍ من p081-v1",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p091-v1",
+      "reason": "distant-subject",
+      "note": "لقطة قاعة واسعة؛ الشخصيات صغيرة جداً",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p097-v1",
+      "reason": "ambiguous-composition",
+      "note": "اللقطة لا تقدم صورة واضحة مستقلة للشخصية المسجلة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p108-v1",
+      "reason": "distant-subject",
+      "note": "لقطة اجتماع جماعي واسعة؛ الشخصيات صغيرة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p109-v2",
+      "reason": "unsuitable-framing",
+      "note": "لقطة سيلفي وسط مجموعة؛ غير مناسبة كصورة رسمية عامة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p118-v2",
+      "reason": "masked-context",
+      "note": "صورة بأقنعة من 2022؛ لا تناسب الأخبار العامة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p119-v1",
+      "reason": "distant-subject",
+      "note": "لقطة مراسم واسعة؛ لا تقدم صورة شخصية واضحة",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p121-v2",
+      "reason": "source-role-conflict",
+      "note": "وصف المصدر يتحدث عن مستشار اقتصادي في السفارة؛ الاسم المتشابه لا يكفي لتأكيد الشخصية المسجلة",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p137-v2",
+      "reason": "ambiguous-composition",
+      "note": "لقطة اجتماع بوجه غير ظاهر في المقدمة؛ غير مناسبة لصورة مستقلة",
+      "decision": "legacy"
+    }
+  ],
+  "aliases": [
+    {
+      "photoId": "p051-v1",
+      "sourceName": "Abdul Hamid Dbeibah",
+      "note": "Alternative Latin spelling in source description; textual evidence only."
+    },
+    {
+      "photoId": "p114-v1",
+      "sourceName": "Volodymyr Zelensky",
+      "note": "Latin spelling in exact file title and Russian description; textual evidence only."
+    },
+    {
+      "photoId": "p117-v1",
+      "sourceName": "Сергей Лавров",
+      "note": "Russian name in source description; textual evidence only."
+    }
+  ]
+}
