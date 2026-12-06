@@ -3,6 +3,11 @@ import argparse, ast, collections, json, pathlib
 from PIL import Image, ImageOps, ImageDraw, ImageEnhance
 import cv2,numpy as np
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+# Visual composition review of the five 1.7.0 pass contact sheets (79 thumbnails).
+# Additional visible people, including distant or partly obscured bystanders.
+VISUAL_MULTI=["p012-v1","p016-v3","p018-v2","p025-v1","p025-v3","p037-v1","p038-v4","p042-v2","p042-v4","p044-v3","p066-v2","p068-v2","p070-v1","p071-v2","p071-v6","p073-v3","p075-v1","p076-v5","p080-v1","p081-v1","p081-v3","p082-v1","p082-v2","p082-v5","p084-v2","p091-v2","p098-v2","p105-v2","p109-v3","p113-v1","p121-v5","p132-v4","p137-v1","p141-v1","p141-v2"]
+# These two frames have uncertain edge/background content; retain for review, not approval.
+VISUAL_UNCERTAIN=['p132-v2','p138-v3']
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
@@ -17,7 +22,7 @@ def rescreen(report,photos,screen):
         for v in list(group['variants']):
             try:
                 with Image.open(photos/(v['id']+'.jpg')) as im:
-                    reason=screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general'))
+                    reason=('visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
             except Exception as e:
                 reason='unreadable image'
             v['editorialSoloVerified']=False
