@@ -71,11 +71,11 @@ def classify(s):
  if re.search(r'press conference|press briefing|speaks|speech|statement|address(?:es)?|microphone|podium',s):return 'statement'
  if re.search(r'meets|meeting|talks|bilateral|summit|delegation',s):return 'meeting'
  if re.search(r'visit|tour|arrival|walk|inspection',s):return 'field'
- if re.search(r'portrait|official photo',s):return 'formal'
+ if re.search(r'portrait|official photo|headshot|head shot',s):return 'formal'
  return 'general'
 def metadata(page):
  if not re.search(r'\.(jpe?g|png|webp)$',page.get('title',''),re.I):return None
- if re.search(r'\b(poster|reward|map|flag|signature|logo|stamp|coin|caricature|headshot|crop(?:ped)?\d*|quotes?|mural|painting|drawing|screens?|exhibition|waxwork|sculpture|statue|screenshot|collage)\b',page.get('title',''),re.I):return None
+ if re.search(r'\b(poster|reward|map|flag|signature|logo|stamp|coin|caricature|crop(?:ped)?\d*|quotes?|mural|painting|drawing|screens?|exhibition|waxwork|sculpture|statue|screenshot|collage)\b',page.get('title',''),re.I):return None
  i=(page.get('imageinfo') or [{}])[0];m=i.get('extmetadata',{})
  lic=val(m,'LicenseShortName');author=val(m,'Attribution') or val(m,'Artist');licurl=val(m,'LicenseUrl');restr=val(m,'Restrictions')
  src=safeurl(i.get('descriptionurl',''),'commons.wikimedia.org')
@@ -122,7 +122,7 @@ from solo_catalog import rescreen
 solo_baseline=rescreen(reviewed,out,quality)
 print('Strict solo baseline',solo_baseline['newPhotos'],solo_baseline['soloAudit']['reasons'],flush=True)
 # A changed acceptance rule invalidates the previously completed phase ledger.
-if old.get('soloPolicyVersion')!=1:search_ledger.clear()
+if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=2:search_ledger.clear()
 def save(im,path,size,q):
  im=im.copy();im.thumbnail((size,size),Image.Resampling.LANCZOS);im.save(path,'JPEG',quality=q,optimize=True)
 def event_key(source):
@@ -307,10 +307,9 @@ def candidates(e,phase):
  'p007':['Raed al-Saleh','Raed Saleh'],
  'p008':['Mazhar al-Wais','Mazhar al-Weis']}
  names=list(dict.fromkeys([name,ar]+sy.get(e['id'],[])+canonical_labels.get(e['id'],[])))
- contexts=['press conference','meeting','visit','speech','portrait']
  have={v.get('kind') for v in groups[e['id']]['variants']}
- desired=next((x for x in [('statement','press conference'),('meeting','meeting'),('field','visit'),('formal','portrait')] if x[0] not in have),('statement','speech'))
- queries=[(name,desired[1],0),(ar,'',0),(name,'',20),(names[min(2,len(names)-1)],'',0),(name,contexts[phase%len(contexts)],0)]
+ # Search portrait/headshot first rather than meetings, which overwhelmingly yield group frames.
+ queries=[(name,'portrait',0),(ar,'صورة شخصية',0),(name,'headshot',0),(names[min(2,len(names)-1)],'portrait',0),(name,'speech',0)]
  q,term,offset=queries[phase%len(queries)]
  if len(q.strip())<3:return [],False
  search='"'+q.replace('"','')+'" '+term+' filetype:bitmap'
@@ -336,7 +335,7 @@ def candidates(e,phase):
   m=metadata(page)
   if m and (e['id'],m['source']) not in attempted and m['source'] not in seen:
    m['sourceEvidence']=ev[0];m['sourceName']=ev[1];m['qidCategory']=categories.get(e['id'],'');found.append(m);seen.add(m['source'])
- found.sort(key=lambda m:(m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement',m['kind']=='general',m['kind']=='formal'))
+ found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting',m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement'))
  return found,complete and not stop()
 # Named source pages researched separately. Exact titles are required, and
 # the same quality, license, similarity and event gates still apply.
@@ -398,6 +397,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(soloPolicyVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,portraitSearchVersion=2,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
