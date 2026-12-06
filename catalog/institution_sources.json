@@ -1,0 +1,206 @@
+[
+  {
+    "id": "b001",
+    "name": "قصر الشعب — دمشق",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "الرئاسة السورية القصر الرئاسي",
+    "files": [
+      "(قصر الشعب (دمشق.jpg"
+    ]
+  },
+  {
+    "id": "b002",
+    "name": "وزارة الإعلام السورية",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "الإعلام دمشق",
+    "files": [
+      "وزارة الاعلام سوريا.JPG"
+    ]
+  },
+  {
+    "id": "b003",
+    "name": "وزارة التعليم العالي والبحث العلمي السورية",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "التعليم العالي دمشق",
+    "files": [
+      "MoHE-15Oct2026-Damascus.jpg"
+    ]
+  },
+  {
+    "id": "b004",
+    "name": "وزارة التربية السورية",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "التربية التعليم دمشق",
+    "files": [
+      "The Ministry of Education Damascus.JPG"
+    ]
+  },
+  {
+    "id": "b005",
+    "name": "البيت الأبيض",
+    "country": "الولايات المتحدة",
+    "category": "place",
+    "aliases": "الرئاسة الأمريكية واشنطن",
+    "files": [
+      "The White House North Lawn and Fountain in Washington, D.C.jpg"
+    ]
+  },
+  {
+    "id": "b006",
+    "name": "مبنى الكونغرس الأمريكي",
+    "country": "الولايات المتحدة",
+    "category": "place",
+    "aliases": "الكابيتول البرلمان واشنطن",
+    "files": [
+      "Capitol Building Full View.jpg"
+    ]
+  },
+  {
+    "id": "b007",
+    "name": "مقر الأمم المتحدة — نيويورك",
+    "country": "الأمم المتحدة",
+    "category": "place",
+    "aliases": "الجمعية العامة الأمم المتحدة",
+    "files": [
+      "Headquarters of the United Nations, New York City, 20231001 1103 1007.jpg"
+    ]
+  },
+  {
+    "id": "b008",
+    "name": "مبنى البرلمان الألماني — الرايخستاغ",
+    "country": "ألمانيا",
+    "category": "place",
+    "aliases": "البوندستاغ برلين",
+    "files": [
+      "Reichstag-building.jpg"
+    ]
+  },
+  {
+    "id": "b009",
+    "name": "القصر الاتحادي — برن",
+    "country": "سويسرا",
+    "category": "place",
+    "aliases": "البرلمان الحكومة السويسرية",
+    "files": [
+      "Federal Palace of Switzerland in Bern.jpg"
+    ]
+  },
+  {
+    "id": "b010",
+    "name": "مقر المفوضية الأوروبية — برلايمونت",
+    "country": "الاتحاد الأوروبي",
+    "category": "place",
+    "aliases": "المفوضية الأوروبية بروكسل",
+    "files": [
+      "Berlaymont EU Building-Brussels.jpg"
+    ]
+  },
+  {
+    "id": "gov-1",
+    "name": "محافظة دمشق",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة دمشق",
+    "files": []
+  },
+  {
+    "id": "gov-2",
+    "name": "محافظة ريف دمشق",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة ريف دمشق",
+    "files": []
+  },
+  {
+    "id": "gov-3",
+    "name": "محافظة حمص",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة حمص",
+    "files": []
+  },
+  {
+    "id": "gov-4",
+    "name": "محافظة حماة",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة حماة",
+    "files": []
+  },
+  {
+    "id": "gov-5",
+    "name": "محافظة اللاذقية",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة اللاذقية",
+    "files": []
+  },
+  {
+    "id": "gov-6",
+    "name": "محافظة طرطوس",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة طرطوس",
+    "files": []
+  },
+  {
+    "id": "gov-7",
+    "name": "محافظة درعا",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة درعا",
+    "files": []
+  },
+  {
+    "id": "gov-8",
+    "name": "محافظة السويداء",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة السويداء",
+    "files": []
+  },
+  {
+    "id": "gov-9",
+    "name": "محافظة القنيطرة",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة القنيطرة",
+    "files": []
+  },
+  {
+    "id": "gov-10",
+    "name": "محافظة الرقة",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة الرقة",
+    "files": []
+  },
+  {
+    "id": "gov-11",
+    "name": "محافظة الحسكة",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "مقر المحافظة الحسكة",
+    "files": []
+  },
+  {
+    "id": "sy-assembly",
+    "name": "مجلس الشعب السوري",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "البرلمان مجلس الشعب",
+    "files": []
+  },
+  {
+    "id": "sy-government",
+    "name": "رئاسة مجلس الوزراء السورية",
+    "country": "سورية",
+    "category": "institution",
+    "aliases": "الحكومة مجلس الوزراء",
+    "files": []
+  }
+]

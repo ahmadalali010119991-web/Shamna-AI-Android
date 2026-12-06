@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   build:
-    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[native-only]') && !contains(github.event.head_commit.message, '[catalog-prep]'))
+    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[native-only]') && !contains(github.event.head_commit.message, '[catalog-prep]') && !contains(github.event.head_commit.message, '[institution-prep]'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -109,4 +109,27 @@ jobs:
           name: Midan-Studio-v1.6.5-native-test
           path: native-test.txt
           if-no-files-found: warn
+          retention-days: 30
+
+  institution-catalog:
+    if: github.event_name == 'push' && contains(github.event.head_commit.message, '[institution-prep]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate grouping and script
+        run: |
+          node catalog/test_institutions.cjs
+          python3 -m py_compile catalog/build_institutions.py catalog/merge_institutions.py
+      - name: Screen exact public institution photos
+        run: |
+          python3 -m pip install 'Pillow>=11,<14'
+          python3 catalog/build_institutions.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-institution-catalog
+          path: institution-output/
+          if-no-files-found: error
           retention-days: 30
