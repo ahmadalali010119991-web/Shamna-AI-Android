@@ -273,18 +273,18 @@ if(templateMode==='quote'){
 }else{
  const top=144,usable=contentEnd-top,has=!!photo||!!secondPhoto,frames=photo&&secondPhoto?2:1,fw=frames===2?660:1040,width=W-184;
  const gr=g.createLinearGradient(0,0,W,contentEnd);gr.addColorStop(0,bg);gr.addColorStop(1,'#0b2132');g.fillStyle=gr;g.fillRect(0,0,W,contentEnd);
- let of=org?specialFit(org,45,22,width,95,600):null;
+ const compact=H<1050;let of=org?specialFit(org,compact?30:45,22,width,compact?60:95,600):null;
  let tf=null,bf=null,picH=0,bodyY=top,bodyH=0;
  // Seek the largest readable type and largest picture area that coexist.
  // Short statements get a compact panel; long statements reclaim photo area.
  const shortText=(headline.length+body.length)<170,mediumText=(headline.length+body.length)<470;
- const minPic=has?Math.min(240,usable*.28):0;
- const preferredPic=has?Math.min(frames===2?1040:1200,usable*(shortText?.61:mediumText?.49:.38)):0;
+ const minPic=has?Math.min(240,usable*(compact?.22:.28)):0;
+ const preferredPic=has?Math.min(frames===2?1040:1200,usable*(compact?.34:shortText?.61:mediumText?.49:.38)):0;
  for(let p=preferredPic;p>=minPic;p-=has?24:1){
   const remaining=usable-p-(has?35:0),orgH=of?of.total+20:0;
-  const titleFit=specialFit(headline||'عنوان البيان',Math.round((shortText?90:76)*factor),32,width,Math.min(remaining*.44,350),800);
+  const titleFit=specialFit(headline||'عنوان البيان',Math.round((compact?54:shortText?90:76)*factor),28,width,Math.min(remaining*.44,350),800);
   if(titleFit){const avail=remaining-orgH-titleFit.total-112;
-   const bodyFit=specialFit(body||'نص البيان الرسمي',Math.round((shortText?72:55)*factor),27,width,avail,500);
+   const bodyFit=specialFit(body||'نص البيان الرسمي',Math.round((compact?42:shortText?72:55)*factor),27,width,avail,500);
    if(bodyFit){picH=p;tf=titleFit;bf=bodyFit;break;}}
   if(!has)break;
  }
