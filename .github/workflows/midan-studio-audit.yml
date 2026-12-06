@@ -20,6 +20,16 @@ jobs:
           run-id: 47706196877
           github-token: ${{ github.token }}
           path: previous
+      - name: Strict solo re-screen of all 236 previously accepted candidates
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 catalog/solo_catalog.py --catalog previous/catalog-report.json --photos previous/portraits --out solo-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-solo-audit-1.7.0
+          path: solo-audit/
+          if-no-files-found: error
+          retention-days: 30
       - name: Audit existing photographs and stored source evidence offline
         run: |
           python3 -m py_compile catalog/audit_editorial.py
