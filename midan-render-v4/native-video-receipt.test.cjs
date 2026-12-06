@@ -13,3 +13,15 @@ test('wrong article, peer, media, date, id and conflicting matches all fail clos
  assert.equal((await findVideoReceipt(mock([match,{...match,id:3073}]),ref,()=>now)).state,'ambiguous');
  assert.throws(()=>validate({...ref,observedAt:now-10801000},now));
 });
+test('an omitted keyboard is accepted only if one candidate matches exact full content SHA-256',async()=>{
+ const file=Buffer.alloc(128,7), digest=createHash('sha256').update(file).digest('hex');
+ const target={...match,replyMarkup:null,media:{document:{...match.media.document,size:file.length}}};
+ const signed={...ref,videoBytes:file.length,videoSha256:digest};
+ const m=mock([target]);m.iterDownload=async function*(){yield file.subarray(0,64);yield file.subarray(64);};
+ assert.equal((await findVideoReceipt(m,signed,()=>now)).receipt.videoSha256,digest);
+ assert.equal((await findVideoReceipt(m,{...signed,videoSha256:'f'.repeat(64)},()=>now)).state,'byte_mismatch');
+ const dup=mock([target,{...target,id:3073}]);dup.iterDownload=()=>{throw Error('do not fetch ambiguous candidates')};
+ assert.equal((await findVideoReceipt(dup,signed,()=>now)).state,'ambiguous');
+ const mismatched=mock([{...target,replyMarkup:{rows:[{buttons:[{url:'https://midan-archive.midan-khabar.workers.dev/open.html?article=another-id'}]}]}}]);
+ assert.equal((await findVideoReceipt(mismatched,signed,()=>now)).state,'not_observed');
+});

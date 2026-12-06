@@ -30,7 +30,7 @@ async function worker(){process.once('message',async ref=>{let client;try{
  process.send({ok:true,file:r.file,result:publicResult(r)},()=>process.disconnect());
  }catch(e){if(client)await client.disconnect().catch(()=>{});process.send({ok:false,error:errorCode(e)},()=>process.disconnect());}});}
 function createServer(env=process.env){
- const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false,receiptBusy=false,lastReceiptRead=0;
+ const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false,receiptBusy=false,lastReceiptRead=0,receiptJob=null;
  const apkRoutes=createApkRoutes(env,{authenticate,configured,readBody,reply});
  const verifyUpload=createUploadVerifier({authenticate,configured,reply},env);
  const safeJob=j=>({jobId:j.id,state:j.state,...(j.error?{error:j.error}:{}),...(j.result?{result:j.result}:{})});
@@ -64,17 +64,23 @@ function createServer(env=process.env){
    if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
    if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return reply(res,415,{error:'json_required'});
    let query;try{query=validateVideoReceipt(JSON.parse(body.toString('utf8')));}catch{return reply(res,400,{error:'bad_receipt_ref'});}
+   const key=sha(JSON.stringify(query));
+   if(receiptJob?.key===key && (receiptJob.state==='running'||receiptJob.expiresAt>Date.now())){
+    if(receiptJob.state==='running')return reply(res,202,{state:'running'});
+    return reply(res,receiptJob.result?.state==='reader_failed'?503:200,receiptJob.result);
+   }
    if(receiptBusy||active?.state==='running'||Date.now()-lastReceiptRead<45000)return reply(res,429,{error:'receipt_reader_busy'},{'retry-after':'60'});
-   receiptBusy=true;lastReceiptRead=Date.now();let client,timer;
-   const job=(async()=>{
-    client=await connectBot(env);
-    try{return await findVideoReceipt(client,query);}
-    finally{await client.disconnect().catch(()=>{});}
+   receiptBusy=true;lastReceiptRead=Date.now();let client;
+   const job={key,state:'running',expiresAt:0,result:null};receiptJob=job;
+   const timer=setTimeout(()=>{if(client)void client.disconnect().catch(()=>{});},75000);timer.unref();
+   void (async()=>{
+    try{
+     client=await connectBot(env);
+     job.result=await findVideoReceipt(client,query);
+    }catch{job.result={state:'reader_failed'};}
+    finally{clearTimeout(timer);if(client)await client.disconnect().catch(()=>{});receiptBusy=false;job.state='done';job.expiresAt=Date.now()+480000;}
    })();
-   job.catch(()=>null).finally(()=>{receiptBusy=false;clearTimeout(timer);});
-   const cutoff=new Promise((_,reject)=>{timer=setTimeout(()=>{if(client)void client.disconnect().catch(()=>{});reject(Error('read_timeout'));},16000);});
-   try{return reply(res,200,await Promise.race([job,cutoff]));}
-   catch{return reply(res,503,{error:'receipt_reader_unavailable'});}
+   return reply(res,202,{state:'running'});
   }
   const m=pathname.match(/^\/v1\/jobs\/([a-f0-9]{32})(?:\/(video|ack))?$/);
   if(!(req.method==='POST'&&pathname==='/v1/prepare')&&!(m&&(req.method==='GET'&&m[2]!=='ack'||req.method==='POST'&&m[2]==='ack')))return reply(res,404,{error:'not_found'});
