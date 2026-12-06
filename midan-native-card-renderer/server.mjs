@@ -5,6 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Canvas,FontLibrary,loadImage} from 'skia-canvas';
 import sharp from 'sharp';
+import {renderApprovedPrice} from './hasibat-render.mjs';
 import {createTemplate} from './template.mjs';
 import {archiveAssetRequestOptions} from './asset-fetch.mjs';
 
@@ -21,7 +22,7 @@ const HASHES=Object.freeze({
 });
 const OPTIONAL=new Set(['/source-logos/aljazeera.png','/source-logos/suhaib.png','/source-logos/bbc.png']);
 const sha=b=>createHash('sha256').update(b).digest('hex');
-let init=null,busy=false,ready=false;
+let init=null,busy=false,ready=false,busyRates=false;
 const images=new Map();
 async function download(p){
  if(!Object.hasOwn(HASHES,p)&&!OPTIONAL.has(p))throw Error('asset_not_allowed');
@@ -85,6 +86,18 @@ function authenticated(req){const v=Buffer.from(String(req.headers.authorization
 async function read(req){const parts=[];let n=0;for await(const b of req){n+=b.length;if(n>MAX_BODY)throw Error('request_size');parts.push(b)}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
 const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/health')return reply(res,ready?200:503,{service:'midan-native-card-renderer',engine:'skia-cpu',browser:false,ready,busy});
+ const rate=/^\/v1\/hasibat\/(fx|gold|fuel)$/.exec(req.url||'');
+ if(rate&&req.method==='GET'){
+  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
+  if(!ready||busy||busyRates)return reply(res,503,{error:'renderer_busy'});
+  busyRates=true;
+  try{
+   const a=await renderApprovedPrice(rate[1]);
+   if(!a)return reply(res,503,{error:'canonical_source_not_publishable'});
+   res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,'X-Source-As-Of':a.asOf,'X-Valid-Until':a.validUntil,'X-Card-Caption-B64':Buffer.from(a.caption,'utf8').toString('base64'),'Cache-Control':'no-store'});
+   return res.end(a.bytes);
+  }catch{return reply(res,503,{error:'original_rate_card_unavailable'});}finally{busyRates=false;}
+ }
  if(req.method!=='POST'||req.url!=='/v1/render')return reply(res,404,{error:'not_found'});
  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
