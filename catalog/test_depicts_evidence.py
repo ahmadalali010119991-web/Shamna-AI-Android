@@ -96,5 +96,23 @@ class SoloScreenTest(unittest.TestCase):
  def test_no_frontal_face_requires_review(self):
   self.assertEqual(self.screen(0),'no reliable face framing')
 
+
+class PortraitSearchTest(unittest.TestCase):
+ def test_dedicated_portrait_query_and_order(self):
+  calls=[]
+  def getpages(**kw):
+   calls.append(kw)
+   return []
+  structured=[{'source':'meeting','kind':'meeting','sourceEvidence':'commons-depicts-statement'},{'source':'portrait','kind':'formal','sourceEvidence':'source-title'}]
+  env=dict(groups={'p001':{'variants':[]}},canonical_labels={},categories={},structured_candidates=lambda *a:structured,stop=lambda:False,getpages=getpages,evidence_for=lambda *a:None,metadata=lambda p:p,attempted=set())
+  rows,complete=isolated_function('candidates',env)({'id':'p001','title':'Example Person','name':'Example Person'},0)
+  self.assertIn('"Example Person" portrait',calls[0]['gsrsearch'])
+  self.assertEqual([x['source'] for x in rows],['portrait','meeting'])
+  self.assertTrue(complete)
+ def test_headshot_classified_as_formal(self):
+  import re
+  classify=isolated_function('classify',dict(re=re))
+  self.assertEqual(classify('Example Person headshot.jpg'),'formal')
+
 if __name__=='__main__':unittest.main()
 
