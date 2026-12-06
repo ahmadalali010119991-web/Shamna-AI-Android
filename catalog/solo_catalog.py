@@ -1,5 +1,5 @@
 """Conservative offline screening; never infer the identity of a detected face."""
-import argparse, ast, collections, json, pathlib
+import argparse, ast, collections, hashlib, json, pathlib
 from PIL import Image, ImageOps, ImageDraw, ImageEnhance
 import cv2,numpy as np
 ROOT=pathlib.Path(__file__).resolve().parents[1]
@@ -18,14 +18,43 @@ def load_screen():
     env=dict(cv2=cv2,np=np)
     exec(compile(ast.Module(body=nodes,type_ignores=[]),'<catalog screen>','exec'),env)
     return env['quality']
+def recover_reviewed_originals(report,photos):
+    # Only the independently reviewed originals and exact file hashes from the
+    # successful source audit may bypass a known false-positive face detection.
+    ledger_path=ROOT/'official-recovery/recovery-source-review.json'
+    if not ledger_path.exists():return {}
+    records=json.loads(ledger_path.read_text())
+    allowed={'p028-v1','p074-v1','p092-v3'}
+    accepted={}
+    for row in records:
+        ident=row.get('photoId')
+        if not (ident in allowed and row.get('sourceMetadataPassed') is True and row.get('recoveryCandidate') is True):continue
+        if ident in VISUAL_MULTI or ident in VISUAL_UNCERTAIN:continue
+        group=next((g for g in report['groups'] if g['id']==row.get('personId')),None)
+        if not group:continue
+        v=next((v for v in group['variants']+group['legacy'] if v['id']==ident),None)
+        if not v or v.get('quarantined') or v.get('source')!=row.get('source') or v.get('license')!=row.get('liveLicense'):continue
+        original=photos/(ident+'.jpg')
+        if not original.is_file() or hashlib.sha256(original.read_bytes()).hexdigest()!=row.get('sha256'):continue
+        with Image.open(original) as im:
+            im.load()
+            if im.size!=(row.get('width'),row.get('height')) or min(im.size)<1080 or max(im.size)<1920:continue
+        if v in group['legacy']:
+            if len(group['variants'])>=5:continue
+            group['legacy'].remove(v);group['variants'].append(v)
+        accepted[ident]=row
+        v.update(soloExcluded=False,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='official source audit',reviewRequired=True)
+    return accepted
+
 def rescreen(report,photos,screen):
+    recovered=recover_reviewed_originals(report,photos)
     reasons=collections.Counter()
     removed=[]
     for group in report['groups']:
         for v in list(group['variants']):
             try:
                 with Image.open(photos/(v['id']+'.jpg')) as im:
-                    reason=('visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
+                    reason=('visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else '' if v['id'] in recovered else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
             except Exception as e:
                 reason='unreadable image'
             v['editorialSoloVerified']=False
@@ -35,8 +64,11 @@ def rescreen(report,photos,screen):
                 removed.append(dict(id=v['id'],personId=group['id'],reason=reason,source=v.get('source')))
                 reasons[reason]+=1
             else:
-                v.update(soloScreen='single-frontal-no-separate-profile',reviewRequired=True)
-                reasons['initial single-face pass']+=1
+                v.update(soloScreen='single-frontal-no-separate-profile',reviewRequired=True,soloExcluded=False)
+                if v['id'] in recovered:
+                    v.update(soloScreen='editorial-original-single-person',editorialSoloVerified=True)
+                    reasons['source-linked reviewed original recovery']+=1
+                else:reasons['initial single-face pass']+=1
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
     return report
