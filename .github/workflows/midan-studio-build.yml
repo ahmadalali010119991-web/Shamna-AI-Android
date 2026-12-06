@@ -1,4 +1,4 @@
-name: Midan Studio 1.6.5 release build
+name: Midan Studio 1.6.6 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -32,15 +32,22 @@ jobs:
       - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-v1.6.4-release-input
-          run-id: 47688625960
+          name: Midan-Studio-v1.6.5-release-input
+          run-id: 47689243108
           github-token: ${{ github.token }}
           path: previous
-      - name: Expand catalog without repeating rejected files
+      - name: Recover completed institution catalog
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-institution-catalog
+          run-id: 47689926875
+          github-token: ${{ github.token }}
+          path: institution-input
+      - name: Recover both completed catalogs
         run: |
-          python3 -m py_compile catalog/editorial_resume.py
-          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
-          python3 catalog/editorial_resume.py
+          python3 catalog/recover_latest.py
+          python3 catalog/merge_institutions.py
+          node catalog/test_institutions.cjs
       - name: Test uniform scale geometry and gallery script
         run: |
           node catalog/test_geometry.cjs
@@ -53,16 +60,17 @@ jobs:
         run: |
           mkdir -p output
           cp catalog-report.json output/catalog-report.json
+          cp institution-input/institution-report.json output/institution-report.json
           cp -r special-test-output output/
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.5-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.5-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.6.5-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.6-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.6-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.6.6-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.6.5-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.6.6-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.6.5-release-input
+          name: Midan-Studio-v1.6.6-release-input
           path: output/
           if-no-files-found: error
           retention-days: 30
@@ -106,7 +114,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Midan-Studio-v1.6.5-native-test
+          name: Midan-Studio-v1.6.6-native-test
           path: native-test.txt
           if-no-files-found: warn
           retention-days: 30

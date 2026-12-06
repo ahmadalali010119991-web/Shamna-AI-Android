@@ -19,7 +19,8 @@ try{
  for(const ratio of Object.keys(formats)){ $('ratio').value=ratio;check(render(),'quote '+ratio);check(C.width===formats[ratio][0]&&C.height===formats[ratio][1],'quote dimensions '+ratio); }
  $('news').value='';check(!render()&&$('save').disabled,'empty quote blocks export');$('news').value='نص تجريبي للبيان؛ لا يمثل خبراً حقيقياً.';
  switchTemplate('official');$('officialTitle').value='عنوان البيان التجريبي';$('officialOrg').value='الجهة الناشرة';secondPhoto=sample(1920,1080,'#566955');secondName='صورة ثانية';$('thumb').src=photo.toDataURL();$('thumb2').src=secondPhoto.toDataURL();
- check(render(),'official with two pictures');put('officialPNG');const auto=editorialGeometry(1920,1080,550,550,'auto',1,.5,.5);check(auto.dw>=550&&auto.dh>400&&Math.abs(auto.dw/auto.dh-1920/1080)<1e-8,'landscape large in statement frame');const first=photo,second=secondPhoto;$('swapPhotos').click();check(photo===second&&secondPhoto===first,'swap preserves both images');
+ $('portraitName').value='الشخصية الأولى';$('portraitName2').value='الشخصية الثانية';check(render(),'official with two pictures');put('officialPNG');
+ const circlePNG=C.toDataURL();$('portraitShape2').value='square';check(render(),'independent square and circle');check(C.toDataURL()!==circlePNG,'shape changes pixels');const mixed=C.toDataURL();$('portraitSize2').value=60;check(render(),'independent frame size');check(C.toDataURL()!==mixed,'frame size changes pixels');const noPhone=C.toDataURL();$('phoneIcon').click();check($('phoneIcon').getAttribute('aria-pressed')==='true'&&C.toDataURL()!==noPhone,'phone icon changes pixels');put('phonePNG');const auto=editorialGeometry(1920,1080,550,550,'auto',1,.5,.5);check(auto.dw>=550&&auto.dh>400&&Math.abs(auto.dw/auto.dh-1920/1080)<1e-8,'landscape large in statement frame');const first=photo,second=secondPhoto;$('swapPhotos').click();check(photo===second&&secondPhoto===first,'swap preserves both images');check($('portraitName').value==='الشخصية الثانية'&&$('portraitName2').value==='الشخصية الأولى'&&$('portraitShape').value==='square'&&$('portraitSize').value==='60','swap names shapes and sizes');
  $('zoom2').value=60;check(render(),'second zoom 60 percent');check($('zoomValue2').textContent==='60%','second zoom label');
  for(const ratio of Object.keys(formats)){ $('ratio').value=ratio;check(render(),'official '+ratio); }
  $('specialFB').checked=false;check(render(),'facebook toggle');$('specialTG').checked=false;check(render(),'telegram toggle');
@@ -29,7 +30,7 @@ try{
  $('specialTG').checked=$('specialFB').checked=true;photo=await decodeData('portraits/p066-v2.jpg');switchTemplate('quote');$('speakerName').value='معاينة تصميم';$('speakerRole').value='اختبار بصري — ليس تصريحاً';$('badgeType').value='';$('news').value='هذه معاينة تجريبية لتوزيع النص والصورة في القالب الجديد.\nيُختبر هنا وضوح الخط وتوازن المساحات، ولا تُنسب هذه الكلمات إلى الشخصية الظاهرة.';
  check(render(),'actual portrait quote preview');check($('specialTG').checked&&$('specialFB').checked,'both social accounts enabled on photographic preview');put('quoteRealPNG');
  switchTemplate('official');secondPhoto=await decodeData('portraits/p027-v1.jpg');$('officialTitle').value='معاينة تجريبية لقالب البيان الرسمي';$('officialOrg').value='اختبار بصري — ليس بياناً حقيقياً';$('news').value='يختبر هذا النص توزيع العنوان والمتن والصورتين داخل القالب. صُممت البطاقة لتستوعب الفقرات القصيرة والمتوسطة دون فراغات مبالغ فيها.\n\nهذه معاينة للتصميم فقط، ولا تتضمن معلومات عن حدث حقيقي أو تصريح صادر عن أي شخصية.';
- check(render(),'actual two-photo statement preview');put('officialRealPNG');
+ $('portraitName').value='الشخصية الأولى — معاينة';$('portraitName2').value='الشخصية الثانية — معاينة';$('portraitShape').value=$('portraitShape2').value='circle';$('portraitSize').value=$('portraitSize2').value='92';setPhone(true);check(render(),'actual two-photo statement preview');put('officialRealPNG');setPhone(false);check(render(),'phone off');$('portraitShape').value=$('portraitShape2').value='square';check(render(),'square frames');put('squareRealPNG');
  const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:true,results});document.body.append(el);
 }catch(e){const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:false,results,error:String(e.stack||e)});document.body.append(el);}
 })();
@@ -47,7 +48,7 @@ try:
   import html
   data=json.loads(html.unescape(match.group(1)))
   (out/'results.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
-  for id,n in [('quotePNG','quote.png'),('officialPNG','official.png'),('quoteRealPNG','quote-real.png'),('officialRealPNG','official-real.png')]:
+  for id,n in [('quotePNG','quote.png'),('officialPNG','official.png'),('quoteRealPNG','quote-real.png'),('officialRealPNG','official-real.png'),('phonePNG','phone.png'),('squareRealPNG','square-real.png')]:
    m=re.search(r'<pre id="'+id+r'">([A-Za-z0-9+/=]+)</pre>',proc.stdout)
    if m:(out/n).write_bytes(base64.b64decode(m.group(1)))
   print(data)

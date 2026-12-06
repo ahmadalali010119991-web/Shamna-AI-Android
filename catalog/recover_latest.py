@@ -2,8 +2,8 @@ import json,pathlib,zipfile
 root=pathlib.Path(__file__).resolve().parents[1]
 a=root/'app/src/main/assets';d=a/'portraits';d.mkdir(exist_ok=True)
 prev=root/'previous';r=json.loads((prev/'catalog-report.json').read_text())
-apk=next((x for x in [prev/'Midan-Studio-v1.6.1-unsigned.apk',prev/'Midan-Studio-v1.6.2-unsigned.apk',prev/'Midan-Studio-v1.6.0-unsigned.apk'] if x.exists()),None)
-assert apk and apk.name=='Midan-Studio-v1.6.1-unsigned.apk', 'expanded catalog required'
+apk=prev/'Midan-Studio-v1.6.5-unsigned.apk'
+assert apk.is_file(), 'latest expanded catalog required'
 assert sum(len(e['variants']) for e in r['groups'])>=61, 'expanded catalog incomplete'
 with zipfile.ZipFile(apk) as z:
  for e in r['groups']:
