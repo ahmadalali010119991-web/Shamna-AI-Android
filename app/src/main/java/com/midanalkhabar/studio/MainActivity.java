@@ -68,6 +68,9 @@ private byte[] readSmall(File f,int max)throws Exception{try(InputStream in=new 
 private void writeAtomic(File f,byte[] b)throws Exception{android.util.AtomicFile a=new android.util.AtomicFile(f);FileOutputStream stream=a.startWrite();try{stream.write(b);a.finishWrite(stream);}catch(Exception e){a.failWrite(stream);throw e;}}
 private String metaVal(JSONObject m,String k){JSONObject v=m.optJSONObject(k);return v==null?"":cleanMeta(v.optString("value"));}
 private boolean editorialRestrictions(String value){if(value==null||value.trim().isEmpty())return true;for(String s:value.split("[,;|]")){String x=s.trim().toLowerCase(java.util.Locale.ROOT);if(!x.isEmpty()&&!x.equals("personality")&&!x.equals("personality rights")&&!x.equals("personality-rights")&&!x.equals("restriction-personality"))return false;}return true;}
+private String commonsHttps(String value,String host){
+ try{if(value==null||value.trim().isEmpty())return "";String s=value.trim();if(s.startsWith("//"))s="https:"+s;URL u=new URL(s);if(!host.equalsIgnoreCase(u.getHost())||u.getUserInfo()!=null||(u.getPort()!=-1&&u.getPort()!=443)||!("https".equals(u.getProtocol())||"http".equals(u.getProtocol())))return "";return "https://"+host+u.getFile();}catch(Exception e){return "";}
+}
 private JSONObject resolvePortrait(String title,boolean thumb)throws Exception{
  String key=md5(title);File dir=new File(getFilesDir(),"politician-portraits");if(!dir.exists()&&!dir.mkdirs())throw new IOException("storage");File large=new File(dir,key+".jpg"),small=new File(dir,key+"-thumb.jpg"),metadata=new File(dir,key+".json");
  if(!large.isFile()||!small.isFile()||!metadata.isFile()){
@@ -76,15 +79,20 @@ private JSONObject resolvePortrait(String title,boolean thumb)throws Exception{
  JSONObject entity=catalogJson("https://www.wikidata.org/w/api.php?action=wbgetentities&props=claims&format=json&ids="+qid).getJSONObject("entities").getJSONObject(qid);
  JSONObject claims=entity.getJSONObject("claims");org.json.JSONArray humans=claims.optJSONArray("P31");boolean human=false;if(humans!=null)for(int i=0;i<humans.length();i++){JSONObject v=humans.getJSONObject(i).getJSONObject("mainsnak").optJSONObject("datavalue");if(v!=null&&"Q5".equals(v.getJSONObject("value").optString("id")))human=true;}if(!human)throw new IOException("not person");
  org.json.JSONArray images=claims.getJSONArray("P18");String file="";for(int i=0;i<images.length();i++){JSONObject row=images.getJSONObject(i);JSONObject v=row.getJSONObject("mainsnak").optJSONObject("datavalue");if(!"deprecated".equals(row.optString("rank"))&&v!=null){file=v.optString("value");if(!file.isEmpty())break;}}if(file.isEmpty())throw new IOException("no image");
- JSONObject cp=catalogJson("https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=960&redirects=1&format=json&titles="+enc("File:"+file)).getJSONObject("query").getJSONObject("pages");JSONObject info=cp.getJSONObject(cp.keys().next()).getJSONArray("imageinfo").getJSONObject(0),ext=info.getJSONObject("extmetadata");String lic=metaVal(ext,"LicenseShortName"),author=metaVal(ext,"Artist"),licUrl=metaVal(ext,"LicenseUrl"),restr=metaVal(ext,"Restrictions");
+ JSONObject cp=catalogJson("https://commons.wikimedia.org/w/api.php?action=query&prop=imageinfo&iiprop=url%7Cextmetadata&iiurlwidth=960&redirects=1&format=json&titles="+enc("File:"+file)).getJSONObject("query").getJSONObject("pages");JSONObject filePage=cp.getJSONObject(cp.keys().next()),info=filePage.getJSONArray("imageinfo").getJSONObject(0),ext=info.getJSONObject("extmetadata");String lic=metaVal(ext,"LicenseShortName"),author=metaVal(ext,"Artist"),licUrl=metaVal(ext,"LicenseUrl"),restr=metaVal(ext,"Restrictions");
  boolean publicDomain=lic.matches("(?i)CC0( 1\\.0)?|Public domain");
  boolean accepted=publicDomain||lic.matches("(?i)CC BY(-SA)? [0-9.]+( [a-z]{2})?")||java.util.Arrays.asList("Attribution","GODL-India","OGL 3","OGL-om 1.0","European Parliament").contains(lic);
  String attribution=metaVal(ext,"Attribution");if(!attribution.isEmpty())author=attribution;
- if(lic.equals("Attribution")&&licUrl.isEmpty())licUrl=info.optString("descriptionurl");
+ String source=commonsHttps(info.optString("descriptionurl"),"commons.wikimedia.org");
+ if(source.isEmpty()){String canonical=filePage.optString("title");if(!canonical.startsWith("File:"))throw new IOException("source");source="https://commons.wikimedia.org/wiki/"+enc(canonical.replace(' ','_')).replace("+","%20");}
+ if(lic.equals("Attribution")&&licUrl.isEmpty())licUrl=source;
  if(!accepted||!editorialRestrictions(restr)||(!publicDomain&&(author.isEmpty()||licUrl.isEmpty())))throw new IOException("license");
- String url=info.optString("thumburl",info.optString("url"));if(!url.startsWith("https://upload.wikimedia.org/"))throw new IOException("photo host");
- byte[] input=catalogHttp(url,10000000,true),full=jpgResize(input,1200),tiny=jpgResize(input,160);
- JSONObject m=new JSONObject();m.put("author",author.length()>180?author.substring(0,180):author).put("license",lic).put("licenseUrl",licUrl).put("source",info.getString("descriptionurl")).put("qid",qid).put("restrictions",restr);writeAtomic(large,full);writeAtomic(small,tiny);writeAtomic(metadata,m.toString().getBytes(StandardCharsets.UTF_8));
+ String thumbUrl=commonsHttps(info.optString("thumburl"),"upload.wikimedia.org"),originalUrl=commonsHttps(info.optString("url"),"upload.wikimedia.org");byte[] input=null;
+ if(!thumbUrl.isEmpty()){try{input=catalogHttp(thumbUrl,10000000,true);}catch(Exception ex){if(System.currentTimeMillis()<portraitBackoffUntil)throw ex;}}
+ if(input==null&&!originalUrl.isEmpty()&&!originalUrl.equals(thumbUrl))input=catalogHttp(originalUrl,25000000,true);
+ if(input==null)throw new IOException("photo URL unavailable");
+ byte[] full=jpgResize(input,1200),tiny=jpgResize(input,160);
+ JSONObject m=new JSONObject();m.put("author",author.length()>180?author.substring(0,180):author).put("license",lic).put("licenseUrl",licUrl).put("source",source).put("qid",qid).put("restrictions",restr);writeAtomic(large,full);writeAtomic(small,tiny);writeAtomic(metadata,m.toString().getBytes(StandardCharsets.UTF_8));
  }
  JSONObject m=new JSONObject(new String(readSmall(metadata,100000),StandardCharsets.UTF_8));m.put("data","data:image/jpeg;base64,"+Base64.encodeToString(readSmall(thumb?small:large,10000000),Base64.NO_WRAP));return m;
 }
