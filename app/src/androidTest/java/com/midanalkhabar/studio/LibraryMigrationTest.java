@@ -1,5 +1,7 @@
 package com.midanalkhabar.studio;
-import android.test.InstrumentationTestCase;
+import android.app.Instrumentation;
+import android.app.Activity;
+import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Bitmap;
@@ -11,7 +13,15 @@ import java.io.*;
 import java.lang.reflect.*;
 import java.nio.charset.StandardCharsets;
 
-public class LibraryMigrationTest extends InstrumentationTestCase {
+public class LibraryMigrationTest extends Instrumentation {
+ @Override public void onCreate(Bundle args){super.onCreate(args);start();}
+ @Override public void onStart(){Bundle out=new Bundle();try{testMigrationGrowthAndAtomicFailure();out.putString("stream","\nOK (1 test)\nNative migration, 107 records, invalid write rollback and file deletion verified.\n");finish(Activity.RESULT_OK,out);}catch(Throwable e){out.putString("stream",android.util.Log.getStackTraceString(e));finish(Activity.RESULT_CANCELED,out);}}
+ private void assertTrue(boolean b){if(!b)throw new AssertionError("expected true");}
+ private void assertFalse(boolean b){assertTrue(!b);}
+ private void assertEquals(Object a,Object b){if(a instanceof Number&&b instanceof Number){if(((Number)a).longValue()==((Number)b).longValue())return;}else if(java.util.Objects.equals(a,b))return;throw new AssertionError("expected "+a+" got "+b);}
+ private void assertNull(Object o){assertTrue(o==null);}
+ private void assertNotNull(Object o){assertTrue(o!=null);}
+
  private String jpg() throws Exception {
   Bitmap b=Bitmap.createBitmap(96,128,Bitmap.Config.ARGB_8888);
   b.eraseColor(0xff174a72); ByteArrayOutputStream o=new ByteArrayOutputStream();
@@ -25,14 +35,14 @@ public class LibraryMigrationTest extends InstrumentationTestCase {
   Method m=o.getClass().getDeclaredMethod(name,types);m.setAccessible(true);return m.invoke(o,args);
  }
  public void testMigrationGrowthAndAtomicFailure()throws Exception{
-  Context ctx=getInstrumentation().getTargetContext();
+  Context ctx=getTargetContext();
   File legacy=new File(ctx.getFilesDir(),"midan-library.json");
   assertFalse(new File(ctx.getFilesDir(),"midan-library-v2/index.json").exists());
   String data=jpg();JSONArray seed=new JSONArray();seed.put(row("old-1",data));seed.put(row("old-2",data));
   byte[] original=seed.toString().getBytes(StandardCharsets.UTF_8);
   try(FileOutputStream s=new FileOutputStream(legacy)){s.write(original);}
   Intent intent=new Intent(ctx,MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-  MainActivity activity=(MainActivity)getInstrumentation().startActivitySync(intent);
+  MainActivity activity=(MainActivity)startActivitySync(intent);
   try {
    Class<?> clazz=Class.forName("com.midanalkhabar.studio.MainActivity$Native");Constructor<?> ctor=clazz.getDeclaredConstructor(MainActivity.class);ctor.setAccessible(true);Object bridge=ctor.newInstance(activity);
    JSONArray migrated=new JSONArray((String)call(bridge,"libraryLoadV2",new Class<?>[0]));
@@ -47,6 +57,6 @@ public class LibraryMigrationTest extends InstrumentationTestCase {
    String key=bigger.getJSONObject(106).getString("localAsset");assertTrue(new File(ctx.getFilesDir(),"midan-library-v2/"+key+".jpg").isFile());
    bigger.remove(106);assertNotNull(call(bridge,"libraryStoreV2",new Class<?>[]{String.class},bigger.toString()));assertFalse(new File(ctx.getFilesDir(),"midan-library-v2/"+key+".jpg").exists());
    assertEquals(106,new JSONArray((String)call(bridge,"libraryLoadV2",new Class<?>[0])).length());
-  } finally {getInstrumentation().runOnMainSync(()->activity.finish());}
+  } finally {runOnMainSync(()->activity.finish());}
  }
 }

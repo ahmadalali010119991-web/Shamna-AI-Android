@@ -6,7 +6,7 @@ android {
   applicationId 'com.midanalkhabar.studio'
   minSdk 29
   targetSdk 34
-  testInstrumentationRunner 'android.test.InstrumentationTestRunner'
+  testInstrumentationRunner 'com.midanalkhabar.studio.LibraryMigrationTest'
   versionCode 8
   versionName '1.4.2'
  }
