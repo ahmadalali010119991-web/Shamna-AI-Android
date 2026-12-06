@@ -1,0 +1,82 @@
+"""Resolve exact politician identities via Wikidata P18; download openly licensed Commons portraits."""
+import json, pathlib, urllib.request, urllib.parse, time, io, re, html
+from concurrent.futures import ThreadPoolExecutor
+from PIL import Image, ImageOps
+root=pathlib.Path(__file__).resolve().parents[1]
+assets=root/'app/src/main/assets'
+out=assets/'portraits';out.mkdir(exist_ok=True)
+seed=json.loads((root/'catalog/seed.json').read_text())
+agent='MidanStudio/1.4 (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)'
+def get(url,limit=12_000_000,tries=2):
+ for attempt in range(tries):
+  try:
+   with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':agent}),timeout=16) as r:
+    b=r.read(limit+1)
+    if len(b)>limit: raise ValueError('size')
+    return b
+  except Exception:
+   if attempt+1==tries: raise
+   time.sleep(2+attempt)
+def api(host,params):
+ return json.loads(get('https://'+host+'/w/api.php?'+urllib.parse.urlencode(dict(params,format='json')),tries=2))
+def batches(a,n=25):
+ for i in range(0,len(a),n):yield a[i:i+n]
+def norm(s):return s.replace('_',' ').strip().casefold()
+def text(s):return re.sub(r'\s+',' ',html.unescape(re.sub('<[^>]*>',' ',str(s)))).strip()
+def val(m,k):return text(m.get(k,{}).get('value',''))
+def save_img(img,path,size):
+ img=img.copy();img.thumbnail((size,size),Image.Resampling.LANCZOS)
+ img.save(path,'JPEG',quality=86,optimize=True)
+items={}; titles={}
+for batch in batches(seed):
+ try:
+  result=api('en.wikipedia.org',{'action':'query','titles':'|'.join(e['title'] for e in batch),'prop':'pageprops','ppprop':'wikibase_item','redirects':1})['query']
+  links={norm(p['title']):p.get('pageprops',{}).get('wikibase_item') for p in result['pages'].values()}
+  for r in result.get('redirects',[]):links[norm(r['from'])]=links.get(norm(r['to']))
+  for r in result.get('normalized',[]):links[norm(r['from'])]=links.get(norm(r['to']))
+  for e in batch:
+   q=links.get(norm(e['title']))
+   if q and re.fullmatch(r'Q\d+',q): titles[e['id']]=q
+ except Exception as ex:
+  print('Wikipedia batch unavailable:',str(ex)[:180],flush=True)
+ if not titles and batch is not None and len(seed)>0 and batch[0]['id']=='p001':break
+for batch in batches(list(dict.fromkeys(titles.values()))):
+ try:
+  entities=api('www.wikidata.org',{'action':'wbgetentities','ids':'|'.join(batch),'props':'claims'})['entities']
+  for q,e in entities.items():
+   claims=e.get('claims',{})
+   def vals(p):return [r.get('mainsnak',{}).get('datavalue',{}).get('value') for r in claims.get(p,[]) if r.get('rank')!='deprecated']
+   if not any(isinstance(v,dict) and v.get('id')=='Q5' for v in vals('P31')):continue
+   f=next((v for v in vals('P18') if isinstance(v,str) and v),'')
+   if f:items[q]=f
+ except Exception as ex:print('Wikidata batch unavailable:',str(ex)[:180],flush=True)
+meta={}
+for batch in batches(list(dict.fromkeys(items.values())),15):
+ try:
+  result=api('commons.wikimedia.org',{'action':'query','titles':'|'.join('File:'+f for f in batch),'prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':960,'redirects':1})['query']
+  bytitle={norm(p['title'].removeprefix('File:')):p for p in result['pages'].values()}
+  for r in result.get('redirects',[]):bytitle[norm(r['from'].removeprefix('File:'))]=bytitle.get(norm(r['to'].removeprefix('File:')),{})
+  for f in batch:
+   p=bytitle.get(norm(f),{});i=(p.get('imageinfo') or [{}])[0];m=i.get('extmetadata',{})
+   lic=val(m,'LicenseShortName');author=val(m,'Artist');licurl=val(m,'LicenseUrl')
+   if not re.fullmatch(r'(?:CC BY(?:-SA)?(?: [0-9.]+)?|CC0|Public domain)',lic,re.I) or val(m,'Restrictions') or (lic.startswith('CC BY') and not (author and licurl)):continue
+   url=i.get('thumburl',i.get('url',''))
+   if not url.startswith('https://upload.wikimedia.org/') or not i.get('descriptionurl'):continue
+   meta[f]={'url':url,'author':author,'license':lic,'licenseUrl':licurl,'source':i['descriptionurl']}
+ except Exception as ex:print('Commons batch unavailable:',str(ex)[:180],flush=True)
+def one(e):
+ q=titles.get(e['id']);m=meta.get(items.get(q))
+ if not m:return None
+ try:
+  raw=get(m['url'],10_000_000);im=Image.open(io.BytesIO(raw));im.load();im=ImageOps.exif_transpose(im).convert('RGB')
+  save_img(im,out/(e['id']+'.jpg'),1200);save_img(im,out/(e['id']+'-thumb.jpg'),160)
+  return dict(id=e['id'],asset=True,qid=q,**{k:v for k,v in m.items() if k!='url'})
+ except Exception as ex:print('Photo unavailable:',e['id'],str(ex)[:100],flush=True);return None
+with ThreadPoolExecutor(max_workers=2) as pool:done=[r for r in pool.map(one,seed) if r]
+catalog=json.dumps(done,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')
+p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
+assert marker in s
+p.write_text(s.replace(marker,'const bundledCatalog='+catalog+'; /* CI_CATALOG */'))
+report={'names':len(seed),'countries':len(set(x['country'] for x in seed)),'bundledPhotos':len(done),'countriesWithPhotos':len(set(e['country'] for e in seed if e['id'] in {d['id'] for d in done})),'assets':done}
+(root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+print({k:v for k,v in report.items() if k!='assets'},flush=True)

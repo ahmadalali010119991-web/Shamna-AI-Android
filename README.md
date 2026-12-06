@@ -2,3 +2,5 @@
 Independent Android project. Five aspect ratios and five optional badges. Curated public-domain Wikimedia photographs fetched on demand and cached; named personal library stored on the device. Government entries without verified photos are explicitly empty and can be populated by the user. Existing optional Gemini editor retained. No signing secrets included.
 
 1.3.1: explicit local library editor; manual image may be used once or saved with name, category, aliases, rights/source and optional archive label. Rename, replace, delete, confirm duplicates and preserve old records on storage failure. Existing library storage remains compatible.
+
+1.4.0: country/organisation filters, thumbnail search, 148 curated Arabic names, exact Wikidata P18 identity and Commons license validation, offline bundled images when available and persistent native on-demand image cache. No invented photos. No current office titles inferred. Existing user library retained and country tagging added.

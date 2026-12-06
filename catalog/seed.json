@@ -1,0 +1,1334 @@
+[
+  {
+    "id": "p001",
+    "country": "سورية",
+    "name": "أحمد الشرع",
+    "title": "Ahmed al-Sharaa",
+    "category": "person",
+    "aliases": "Ahmed al-Sharaa سورية",
+    "archive": true
+  },
+  {
+    "id": "p002",
+    "country": "سورية",
+    "name": "أسعد الشيباني",
+    "title": "Asaad al-Shaibani",
+    "category": "person",
+    "aliases": "Asaad al-Shaibani سورية",
+    "archive": true
+  },
+  {
+    "id": "p003",
+    "country": "سورية",
+    "name": "مرهف أبو قصرة",
+    "title": "Murhaf Abu Qasra",
+    "category": "person",
+    "aliases": "Murhaf Abu Qasra سورية",
+    "archive": true
+  },
+  {
+    "id": "p004",
+    "country": "سورية",
+    "name": "أنس خطاب",
+    "title": "Anas Khattab",
+    "category": "person",
+    "aliases": "Anas Khattab سورية",
+    "archive": true
+  },
+  {
+    "id": "p005",
+    "country": "سورية",
+    "name": "محمد البشير",
+    "title": "Mohammed al-Bashir",
+    "category": "person",
+    "aliases": "Mohammed al-Bashir سورية",
+    "archive": true
+  },
+  {
+    "id": "p006",
+    "country": "سورية",
+    "name": "هند قبوات",
+    "title": "Hind Kabawat",
+    "category": "person",
+    "aliases": "Hind Kabawat سورية",
+    "archive": true
+  },
+  {
+    "id": "p007",
+    "country": "سورية",
+    "name": "رائد الصالح",
+    "title": "Raed al-Saleh",
+    "category": "person",
+    "aliases": "Raed al-Saleh سورية",
+    "archive": true
+  },
+  {
+    "id": "p008",
+    "country": "سورية",
+    "name": "مظهر الويس",
+    "title": "Mazhar al-Wais",
+    "category": "person",
+    "aliases": "Mazhar al-Wais سورية",
+    "archive": true
+  },
+  {
+    "id": "p009",
+    "country": "قطر",
+    "name": "تميم بن حمد آل ثاني",
+    "title": "Tamim bin Hamad Al Thani",
+    "category": "person",
+    "aliases": "Tamim bin Hamad Al Thani قطر",
+    "archive": true
+  },
+  {
+    "id": "p010",
+    "country": "قطر",
+    "name": "محمد بن عبد الرحمن آل ثاني",
+    "title": "Mohammed bin Abdulrahman bin Jassim Al Thani",
+    "category": "person",
+    "aliases": "Mohammed bin Abdulrahman bin Jassim Al Thani قطر",
+    "archive": true
+  },
+  {
+    "id": "p011",
+    "country": "قطر",
+    "name": "مشعل بن حمد آل ثاني",
+    "title": "Meshal bin Hamad Al Thani",
+    "category": "person",
+    "aliases": "Meshal bin Hamad Al Thani قطر",
+    "archive": true
+  },
+  {
+    "id": "p012",
+    "country": "قطر",
+    "name": "لولوة الخاطر",
+    "title": "Lolwah Al-Khater",
+    "category": "person",
+    "aliases": "Lolwah Al-Khater قطر",
+    "archive": true
+  },
+  {
+    "id": "p013",
+    "country": "السعودية",
+    "name": "سلمان بن عبد العزيز",
+    "title": "Salman of Saudi Arabia",
+    "category": "person",
+    "aliases": "Salman of Saudi Arabia السعودية",
+    "archive": true
+  },
+  {
+    "id": "p014",
+    "country": "السعودية",
+    "name": "محمد بن سلمان",
+    "title": "Mohammed bin Salman",
+    "category": "person",
+    "aliases": "Mohammed bin Salman السعودية",
+    "archive": true
+  },
+  {
+    "id": "p015",
+    "country": "السعودية",
+    "name": "فيصل بن فرحان",
+    "title": "Faisal bin Farhan Al Saud",
+    "category": "person",
+    "aliases": "Faisal bin Farhan Al Saud السعودية",
+    "archive": true
+  },
+  {
+    "id": "p016",
+    "country": "السعودية",
+    "name": "خالد بن سلمان",
+    "title": "Khalid bin Salman Al Saud",
+    "category": "person",
+    "aliases": "Khalid bin Salman Al Saud السعودية",
+    "archive": true
+  },
+  {
+    "id": "p017",
+    "country": "الإمارات",
+    "name": "محمد بن زايد",
+    "title": "Mohamed bin Zayed Al Nahyan",
+    "category": "person",
+    "aliases": "Mohamed bin Zayed Al Nahyan الإمارات",
+    "archive": true
+  },
+  {
+    "id": "p018",
+    "country": "الإمارات",
+    "name": "محمد بن راشد",
+    "title": "Mohammed bin Rashid Al Maktoum",
+    "category": "person",
+    "aliases": "Mohammed bin Rashid Al Maktoum الإمارات",
+    "archive": true
+  },
+  {
+    "id": "p019",
+    "country": "الإمارات",
+    "name": "عبد الله بن زايد",
+    "title": "Abdullah bin Zayed Al Nahyan",
+    "category": "person",
+    "aliases": "Abdullah bin Zayed Al Nahyan الإمارات",
+    "archive": true
+  },
+  {
+    "id": "p020",
+    "country": "الكويت",
+    "name": "مشعل الأحمد الجابر الصباح",
+    "title": "Mishal Al-Ahmad Al-Jaber Al-Sabah",
+    "category": "person",
+    "aliases": "Mishal Al-Ahmad Al-Jaber Al-Sabah الكويت",
+    "archive": true
+  },
+  {
+    "id": "p021",
+    "country": "الكويت",
+    "name": "أحمد عبد الله الأحمد الصباح",
+    "title": "Ahmad Al-Abdullah Al-Ahmad Al-Sabah",
+    "category": "person",
+    "aliases": "Ahmad Al-Abdullah Al-Ahmad Al-Sabah الكويت",
+    "archive": true
+  },
+  {
+    "id": "p022",
+    "country": "البحرين",
+    "name": "حمد بن عيسى آل خليفة",
+    "title": "Hamad bin Isa Al Khalifa",
+    "category": "person",
+    "aliases": "Hamad bin Isa Al Khalifa البحرين",
+    "archive": true
+  },
+  {
+    "id": "p023",
+    "country": "البحرين",
+    "name": "سلمان بن حمد آل خليفة",
+    "title": "Salman bin Hamad Al Khalifa",
+    "category": "person",
+    "aliases": "Salman bin Hamad Al Khalifa البحرين",
+    "archive": true
+  },
+  {
+    "id": "p024",
+    "country": "عُمان",
+    "name": "هيثم بن طارق",
+    "title": "Haitham bin Tariq",
+    "category": "person",
+    "aliases": "Haitham bin Tariq عُمان",
+    "archive": true
+  },
+  {
+    "id": "p025",
+    "country": "عُمان",
+    "name": "بدر البوسعيدي",
+    "title": "Badr bin Hamad Al Busaidi",
+    "category": "person",
+    "aliases": "Badr bin Hamad Al Busaidi عُمان",
+    "archive": true
+  },
+  {
+    "id": "p026",
+    "country": "الأردن",
+    "name": "عبد الله الثاني",
+    "title": "Abdullah II of Jordan",
+    "category": "person",
+    "aliases": "Abdullah II of Jordan الأردن",
+    "archive": true
+  },
+  {
+    "id": "p027",
+    "country": "الأردن",
+    "name": "أيمن الصفدي",
+    "title": "Ayman Safadi",
+    "category": "person",
+    "aliases": "Ayman Safadi الأردن",
+    "archive": true
+  },
+  {
+    "id": "p028",
+    "country": "الأردن",
+    "name": "جعفر حسان",
+    "title": "Jafar Hassan",
+    "category": "person",
+    "aliases": "Jafar Hassan الأردن",
+    "archive": true
+  },
+  {
+    "id": "p029",
+    "country": "الأردن",
+    "name": "الحسين بن عبد الله",
+    "title": "Hussein, Crown Prince of Jordan",
+    "category": "person",
+    "aliases": "Hussein, Crown Prince of Jordan الأردن",
+    "archive": true
+  },
+  {
+    "id": "p030",
+    "country": "العراق",
+    "name": "محمد شياع السوداني",
+    "title": "Mohammed Shia' Al Sudani",
+    "category": "person",
+    "aliases": "Mohammed Shia' Al Sudani العراق",
+    "archive": true
+  },
+  {
+    "id": "p031",
+    "country": "العراق",
+    "name": "عبد اللطيف رشيد",
+    "title": "Abdul Latif Rashid",
+    "category": "person",
+    "aliases": "Abdul Latif Rashid العراق",
+    "archive": true
+  },
+  {
+    "id": "p032",
+    "country": "العراق",
+    "name": "فؤاد حسين",
+    "title": "Fuad Hussein",
+    "category": "person",
+    "aliases": "Fuad Hussein العراق",
+    "archive": true
+  },
+  {
+    "id": "p033",
+    "country": "لبنان",
+    "name": "جوزاف عون",
+    "title": "Joseph Aoun",
+    "category": "person",
+    "aliases": "Joseph Aoun لبنان",
+    "archive": true
+  },
+  {
+    "id": "p034",
+    "country": "لبنان",
+    "name": "نواف سلام",
+    "title": "Nawaf Salam",
+    "category": "person",
+    "aliases": "Nawaf Salam لبنان",
+    "archive": true
+  },
+  {
+    "id": "p035",
+    "country": "لبنان",
+    "name": "نبيه بري",
+    "title": "Nabih Berri",
+    "category": "person",
+    "aliases": "Nabih Berri لبنان",
+    "archive": true
+  },
+  {
+    "id": "p036",
+    "country": "لبنان",
+    "name": "يوسف رجي",
+    "title": "Youssef Rajji",
+    "category": "person",
+    "aliases": "Youssef Rajji لبنان",
+    "archive": true
+  },
+  {
+    "id": "p037",
+    "country": "فلسطين",
+    "name": "محمود عباس",
+    "title": "Mahmoud Abbas",
+    "category": "person",
+    "aliases": "Mahmoud Abbas فلسطين",
+    "archive": true
+  },
+  {
+    "id": "p038",
+    "country": "فلسطين",
+    "name": "محمد مصطفى",
+    "title": "Mohammad Mustafa (politician)",
+    "category": "person",
+    "aliases": "Mohammad Mustafa (politician) فلسطين",
+    "archive": true
+  },
+  {
+    "id": "p039",
+    "country": "فلسطين",
+    "name": "رياض المالكي",
+    "title": "Riyad al-Maliki",
+    "category": "person",
+    "aliases": "Riyad al-Maliki فلسطين",
+    "archive": true
+  },
+  {
+    "id": "p040",
+    "country": "مصر",
+    "name": "عبد الفتاح السيسي",
+    "title": "Abdel Fattah el-Sisi",
+    "category": "person",
+    "aliases": "Abdel Fattah el-Sisi مصر",
+    "archive": true
+  },
+  {
+    "id": "p041",
+    "country": "مصر",
+    "name": "مصطفى مدبولي",
+    "title": "Mostafa Madbouly",
+    "category": "person",
+    "aliases": "Mostafa Madbouly مصر",
+    "archive": true
+  },
+  {
+    "id": "p042",
+    "country": "مصر",
+    "name": "بدر عبد العاطي",
+    "title": "Badr Abdelatty",
+    "category": "person",
+    "aliases": "Badr Abdelatty مصر",
+    "archive": true
+  },
+  {
+    "id": "p043",
+    "country": "الجزائر",
+    "name": "عبد المجيد تبون",
+    "title": "Abdelmadjid Tebboune",
+    "category": "person",
+    "aliases": "Abdelmadjid Tebboune الجزائر",
+    "archive": true
+  },
+  {
+    "id": "p044",
+    "country": "الجزائر",
+    "name": "أحمد عطاف",
+    "title": "Ahmed Attaf",
+    "category": "person",
+    "aliases": "Ahmed Attaf الجزائر",
+    "archive": true
+  },
+  {
+    "id": "p045",
+    "country": "الجزائر",
+    "name": "سيفي غريب",
+    "title": "Sifi Ghrieb",
+    "category": "person",
+    "aliases": "Sifi Ghrieb الجزائر",
+    "archive": true
+  },
+  {
+    "id": "p046",
+    "country": "المغرب",
+    "name": "محمد السادس",
+    "title": "Mohammed VI of Morocco",
+    "category": "person",
+    "aliases": "Mohammed VI of Morocco المغرب",
+    "archive": true
+  },
+  {
+    "id": "p047",
+    "country": "المغرب",
+    "name": "عزيز أخنوش",
+    "title": "Aziz Akhannouch",
+    "category": "person",
+    "aliases": "Aziz Akhannouch المغرب",
+    "archive": true
+  },
+  {
+    "id": "p048",
+    "country": "المغرب",
+    "name": "ناصر بوريطة",
+    "title": "Nasser Bourita",
+    "category": "person",
+    "aliases": "Nasser Bourita المغرب",
+    "archive": true
+  },
+  {
+    "id": "p049",
+    "country": "تونس",
+    "name": "قيس سعيد",
+    "title": "Kais Saied",
+    "category": "person",
+    "aliases": "Kais Saied تونس",
+    "archive": true
+  },
+  {
+    "id": "p050",
+    "country": "تونس",
+    "name": "محمد علي النفطي",
+    "title": "Mohamed Ali Nafti",
+    "category": "person",
+    "aliases": "Mohamed Ali Nafti تونس",
+    "archive": true
+  },
+  {
+    "id": "p051",
+    "country": "ليبيا",
+    "name": "عبد الحميد الدبيبة",
+    "title": "Abdul Hamid Dbeibeh",
+    "category": "person",
+    "aliases": "Abdul Hamid Dbeibeh ليبيا",
+    "archive": true
+  },
+  {
+    "id": "p052",
+    "country": "ليبيا",
+    "name": "محمد المنفي",
+    "title": "Mohamed al-Menfi",
+    "category": "person",
+    "aliases": "Mohamed al-Menfi ليبيا",
+    "archive": true
+  },
+  {
+    "id": "p053",
+    "country": "السودان",
+    "name": "عبد الفتاح البرهان",
+    "title": "Abdel Fattah al-Burhan",
+    "category": "person",
+    "aliases": "Abdel Fattah al-Burhan السودان",
+    "archive": true
+  },
+  {
+    "id": "p054",
+    "country": "السودان",
+    "name": "كامل إدريس",
+    "title": "Kamil Idris",
+    "category": "person",
+    "aliases": "Kamil Idris السودان",
+    "archive": true
+  },
+  {
+    "id": "p055",
+    "country": "اليمن",
+    "name": "رشاد العليمي",
+    "title": "Rashad al-Alimi",
+    "category": "person",
+    "aliases": "Rashad al-Alimi اليمن",
+    "archive": true
+  },
+  {
+    "id": "p056",
+    "country": "اليمن",
+    "name": "شائع الزنداني",
+    "title": "Shaya al-Zindani",
+    "category": "person",
+    "aliases": "Shaya al-Zindani اليمن",
+    "archive": true
+  },
+  {
+    "id": "p057",
+    "country": "موريتانيا",
+    "name": "محمد ولد الغزواني",
+    "title": "Mohamed Ould Ghazouani",
+    "category": "person",
+    "aliases": "Mohamed Ould Ghazouani موريتانيا",
+    "archive": true
+  },
+  {
+    "id": "p058",
+    "country": "موريتانيا",
+    "name": "المختار ولد أجاي",
+    "title": "Mokhtar Ould Djay",
+    "category": "person",
+    "aliases": "Mokhtar Ould Djay موريتانيا",
+    "archive": true
+  },
+  {
+    "id": "p059",
+    "country": "الصومال",
+    "name": "حسن شيخ محمود",
+    "title": "Hassan Sheikh Mohamud",
+    "category": "person",
+    "aliases": "Hassan Sheikh Mohamud الصومال",
+    "archive": true
+  },
+  {
+    "id": "p060",
+    "country": "الصومال",
+    "name": "حمزة عبدي بري",
+    "title": "Hamza Abdi Barre",
+    "category": "person",
+    "aliases": "Hamza Abdi Barre الصومال",
+    "archive": true
+  },
+  {
+    "id": "p061",
+    "country": "جيبوتي",
+    "name": "إسماعيل عمر جيله",
+    "title": "Ismaïl Omar Guelleh",
+    "category": "person",
+    "aliases": "Ismaïl Omar Guelleh جيبوتي",
+    "archive": true
+  },
+  {
+    "id": "p062",
+    "country": "جيبوتي",
+    "name": "عبد القادر كامل محمد",
+    "title": "Abdoulkader Kamil Mohamed",
+    "category": "person",
+    "aliases": "Abdoulkader Kamil Mohamed جيبوتي",
+    "archive": true
+  },
+  {
+    "id": "p063",
+    "country": "جزر القمر",
+    "name": "غزالي عثماني",
+    "title": "Azali Assoumani",
+    "category": "person",
+    "aliases": "Azali Assoumani جزر القمر",
+    "archive": true
+  },
+  {
+    "id": "p064",
+    "country": "تركيا",
+    "name": "رجب طيب أردوغان",
+    "title": "Recep Tayyip Erdoğan",
+    "category": "person",
+    "aliases": "Recep Tayyip Erdoğan تركيا",
+    "archive": true
+  },
+  {
+    "id": "p065",
+    "country": "تركيا",
+    "name": "هاكان فيدان",
+    "title": "Hakan Fidan",
+    "category": "person",
+    "aliases": "Hakan Fidan تركيا",
+    "archive": true
+  },
+  {
+    "id": "p066",
+    "country": "تركيا",
+    "name": "جودت يلماز",
+    "title": "Cevdet Yılmaz",
+    "category": "person",
+    "aliases": "Cevdet Yılmaz تركيا",
+    "archive": true
+  },
+  {
+    "id": "p067",
+    "country": "تركيا",
+    "name": "أوزغور أوزيل",
+    "title": "Özgür Özel",
+    "category": "person",
+    "aliases": "Özgür Özel تركيا",
+    "archive": true
+  },
+  {
+    "id": "p068",
+    "country": "إيران",
+    "name": "مسعود بزشكيان",
+    "title": "Masoud Pezeshkian",
+    "category": "person",
+    "aliases": "Masoud Pezeshkian إيران",
+    "archive": true
+  },
+  {
+    "id": "p069",
+    "country": "إيران",
+    "name": "عباس عراقجي",
+    "title": "Abbas Araghchi",
+    "category": "person",
+    "aliases": "Abbas Araghchi إيران",
+    "archive": true
+  },
+  {
+    "id": "p070",
+    "country": "إسرائيل",
+    "name": "بنيامين نتنياهو",
+    "title": "Benjamin Netanyahu",
+    "category": "person",
+    "aliases": "Benjamin Netanyahu إسرائيل",
+    "archive": true
+  },
+  {
+    "id": "p071",
+    "country": "إسرائيل",
+    "name": "إسحاق هرتسوغ",
+    "title": "Isaac Herzog",
+    "category": "person",
+    "aliases": "Isaac Herzog إسرائيل",
+    "archive": true
+  },
+  {
+    "id": "p072",
+    "country": "إسرائيل",
+    "name": "جدعون ساعر",
+    "title": "Gideon Sa'ar",
+    "category": "person",
+    "aliases": "Gideon Sa'ar إسرائيل",
+    "archive": true
+  },
+  {
+    "id": "p073",
+    "country": "الولايات المتحدة",
+    "name": "دونالد ترامب",
+    "title": "Donald Trump",
+    "category": "person",
+    "aliases": "Donald Trump الولايات المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p074",
+    "country": "الولايات المتحدة",
+    "name": "جيه دي فانس",
+    "title": "JD Vance",
+    "category": "person",
+    "aliases": "JD Vance الولايات المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p075",
+    "country": "الولايات المتحدة",
+    "name": "ماركو روبيو",
+    "title": "Marco Rubio",
+    "category": "person",
+    "aliases": "Marco Rubio الولايات المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p076",
+    "country": "الولايات المتحدة",
+    "name": "بيت هيغسيث",
+    "title": "Pete Hegseth",
+    "category": "person",
+    "aliases": "Pete Hegseth الولايات المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p077",
+    "country": "الولايات المتحدة",
+    "name": "مايك جونسون",
+    "title": "Mike Johnson",
+    "category": "person",
+    "aliases": "Mike Johnson الولايات المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p078",
+    "country": "الولايات المتحدة",
+    "name": "سكوت بيسنت",
+    "title": "Scott Bessent",
+    "category": "person",
+    "aliases": "Scott Bessent الولايات المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p079",
+    "country": "ألمانيا",
+    "name": "فريدريش ميرتس",
+    "title": "Friedrich Merz",
+    "category": "person",
+    "aliases": "Friedrich Merz ألمانيا",
+    "archive": true
+  },
+  {
+    "id": "p080",
+    "country": "ألمانيا",
+    "name": "فرانك فالتر شتاينماير",
+    "title": "Frank-Walter Steinmeier",
+    "category": "person",
+    "aliases": "Frank-Walter Steinmeier ألمانيا",
+    "archive": true
+  },
+  {
+    "id": "p081",
+    "country": "ألمانيا",
+    "name": "يوهان فاديفول",
+    "title": "Johann Wadephul",
+    "category": "person",
+    "aliases": "Johann Wadephul ألمانيا",
+    "archive": true
+  },
+  {
+    "id": "p082",
+    "country": "ألمانيا",
+    "name": "بوريس بيستوريوس",
+    "title": "Boris Pistorius",
+    "category": "person",
+    "aliases": "Boris Pistorius ألمانيا",
+    "archive": true
+  },
+  {
+    "id": "p083",
+    "country": "سويسرا",
+    "name": "غي بارميلان",
+    "title": "Guy Parmelin",
+    "category": "person",
+    "aliases": "Guy Parmelin سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p084",
+    "country": "سويسرا",
+    "name": "إينياتسيو كاسيس",
+    "title": "Ignazio Cassis",
+    "category": "person",
+    "aliases": "Ignazio Cassis سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p085",
+    "country": "سويسرا",
+    "name": "كارين كيلر سوتر",
+    "title": "Karin Keller-Sutter",
+    "category": "person",
+    "aliases": "Karin Keller-Sutter سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p086",
+    "country": "سويسرا",
+    "name": "ألبرت روشتي",
+    "title": "Albert Rösti",
+    "category": "person",
+    "aliases": "Albert Rösti سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p087",
+    "country": "سويسرا",
+    "name": "إليزابيث بوم شنايدر",
+    "title": "Élisabeth Baume-Schneider",
+    "category": "person",
+    "aliases": "Élisabeth Baume-Schneider سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p088",
+    "country": "سويسرا",
+    "name": "بيات يانس",
+    "title": "Beat Jans",
+    "category": "person",
+    "aliases": "Beat Jans سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p089",
+    "country": "سويسرا",
+    "name": "مارتن فيستر",
+    "title": "Martin Pfister (politician)",
+    "category": "person",
+    "aliases": "Martin Pfister (politician) سويسرا",
+    "archive": true
+  },
+  {
+    "id": "p090",
+    "country": "فرنسا",
+    "name": "إيمانويل ماكرون",
+    "title": "Emmanuel Macron",
+    "category": "person",
+    "aliases": "Emmanuel Macron فرنسا",
+    "archive": true
+  },
+  {
+    "id": "p091",
+    "country": "فرنسا",
+    "name": "جان نويل بارو",
+    "title": "Jean-Noël Barrot",
+    "category": "person",
+    "aliases": "Jean-Noël Barrot فرنسا",
+    "archive": true
+  },
+  {
+    "id": "p092",
+    "country": "المملكة المتحدة",
+    "name": "كير ستارمر",
+    "title": "Keir Starmer",
+    "category": "person",
+    "aliases": "Keir Starmer المملكة المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p093",
+    "country": "المملكة المتحدة",
+    "name": "تشارلز الثالث",
+    "title": "Charles III",
+    "category": "person",
+    "aliases": "Charles III المملكة المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p094",
+    "country": "المملكة المتحدة",
+    "name": "إيفيت كوبر",
+    "title": "Yvette Cooper",
+    "category": "person",
+    "aliases": "Yvette Cooper المملكة المتحدة",
+    "archive": true
+  },
+  {
+    "id": "p095",
+    "country": "إيطاليا",
+    "name": "جورجيا ميلوني",
+    "title": "Giorgia Meloni",
+    "category": "person",
+    "aliases": "Giorgia Meloni إيطاليا",
+    "archive": true
+  },
+  {
+    "id": "p096",
+    "country": "إيطاليا",
+    "name": "أنطونيو تاياني",
+    "title": "Antonio Tajani",
+    "category": "person",
+    "aliases": "Antonio Tajani إيطاليا",
+    "archive": true
+  },
+  {
+    "id": "p097",
+    "country": "إيطاليا",
+    "name": "سيرجيو ماتاريلا",
+    "title": "Sergio Mattarella",
+    "category": "person",
+    "aliases": "Sergio Mattarella إيطاليا",
+    "archive": true
+  },
+  {
+    "id": "p098",
+    "country": "إسبانيا",
+    "name": "بيدرو سانشيز",
+    "title": "Pedro Sánchez",
+    "category": "person",
+    "aliases": "Pedro Sánchez إسبانيا",
+    "archive": true
+  },
+  {
+    "id": "p099",
+    "country": "إسبانيا",
+    "name": "فيليبي السادس",
+    "title": "Felipe VI",
+    "category": "person",
+    "aliases": "Felipe VI إسبانيا",
+    "archive": true
+  },
+  {
+    "id": "p100",
+    "country": "هولندا",
+    "name": "فيلم ألكسندر",
+    "title": "Willem-Alexander of the Netherlands",
+    "category": "person",
+    "aliases": "Willem-Alexander of the Netherlands هولندا",
+    "archive": true
+  },
+  {
+    "id": "p101",
+    "country": "هولندا",
+    "name": "روب ييتن",
+    "title": "Rob Jetten",
+    "category": "person",
+    "aliases": "Rob Jetten هولندا",
+    "archive": true
+  },
+  {
+    "id": "p102",
+    "country": "بلجيكا",
+    "name": "بارت دي ويفر",
+    "title": "Bart De Wever",
+    "category": "person",
+    "aliases": "Bart De Wever بلجيكا",
+    "archive": true
+  },
+  {
+    "id": "p103",
+    "country": "بلجيكا",
+    "name": "فيليب",
+    "title": "Philippe of Belgium",
+    "category": "person",
+    "aliases": "Philippe of Belgium بلجيكا",
+    "archive": true
+  },
+  {
+    "id": "p104",
+    "country": "النمسا",
+    "name": "ألكسندر فان دير بيلين",
+    "title": "Alexander Van der Bellen",
+    "category": "person",
+    "aliases": "Alexander Van der Bellen النمسا",
+    "archive": true
+  },
+  {
+    "id": "p105",
+    "country": "النمسا",
+    "name": "كريستيان شتوكر",
+    "title": "Christian Stocker",
+    "category": "person",
+    "aliases": "Christian Stocker النمسا",
+    "archive": true
+  },
+  {
+    "id": "p106",
+    "country": "السويد",
+    "name": "أولف كريسترسون",
+    "title": "Ulf Kristersson",
+    "category": "person",
+    "aliases": "Ulf Kristersson السويد",
+    "archive": true
+  },
+  {
+    "id": "p107",
+    "country": "النرويج",
+    "name": "يوناس غار ستوره",
+    "title": "Jonas Gahr Støre",
+    "category": "person",
+    "aliases": "Jonas Gahr Støre النرويج",
+    "archive": true
+  },
+  {
+    "id": "p108",
+    "country": "الدنمارك",
+    "name": "ميته فريدريكسن",
+    "title": "Mette Frederiksen",
+    "category": "person",
+    "aliases": "Mette Frederiksen الدنمارك",
+    "archive": true
+  },
+  {
+    "id": "p109",
+    "country": "فنلندا",
+    "name": "ألكسندر ستوب",
+    "title": "Alexander Stubb",
+    "category": "person",
+    "aliases": "Alexander Stubb فنلندا",
+    "archive": true
+  },
+  {
+    "id": "p110",
+    "country": "فنلندا",
+    "name": "بيتيري أوربو",
+    "title": "Petteri Orpo",
+    "category": "person",
+    "aliases": "Petteri Orpo فنلندا",
+    "archive": true
+  },
+  {
+    "id": "p111",
+    "country": "بولندا",
+    "name": "كارول نافروتسكي",
+    "title": "Karol Nawrocki",
+    "category": "person",
+    "aliases": "Karol Nawrocki بولندا",
+    "archive": true
+  },
+  {
+    "id": "p112",
+    "country": "بولندا",
+    "name": "دونالد توسك",
+    "title": "Donald Tusk",
+    "category": "person",
+    "aliases": "Donald Tusk بولندا",
+    "archive": true
+  },
+  {
+    "id": "p113",
+    "country": "اليونان",
+    "name": "كيرياكوس ميتسوتاكيس",
+    "title": "Kyriakos Mitsotakis",
+    "category": "person",
+    "aliases": "Kyriakos Mitsotakis اليونان",
+    "archive": true
+  },
+  {
+    "id": "p114",
+    "country": "أوكرانيا",
+    "name": "فولوديمير زيلينسكي",
+    "title": "Volodymyr Zelenskyy",
+    "category": "person",
+    "aliases": "Volodymyr Zelenskyy أوكرانيا",
+    "archive": true
+  },
+  {
+    "id": "p115",
+    "country": "أوكرانيا",
+    "name": "أندريه سيبيها",
+    "title": "Andrii Sybiha",
+    "category": "person",
+    "aliases": "Andrii Sybiha أوكرانيا",
+    "archive": true
+  },
+  {
+    "id": "p116",
+    "country": "روسيا",
+    "name": "فلاديمير بوتين",
+    "title": "Vladimir Putin",
+    "category": "person",
+    "aliases": "Vladimir Putin روسيا",
+    "archive": true
+  },
+  {
+    "id": "p117",
+    "country": "روسيا",
+    "name": "سيرغي لافروف",
+    "title": "Sergey Lavrov",
+    "category": "person",
+    "aliases": "Sergey Lavrov روسيا",
+    "archive": true
+  },
+  {
+    "id": "p118",
+    "country": "روسيا",
+    "name": "ميخائيل ميشوستين",
+    "title": "Mikhail Mishustin",
+    "category": "person",
+    "aliases": "Mikhail Mishustin روسيا",
+    "archive": true
+  },
+  {
+    "id": "p119",
+    "country": "الصين",
+    "name": "شي جين بينغ",
+    "title": "Xi Jinping",
+    "category": "person",
+    "aliases": "Xi Jinping الصين",
+    "archive": true
+  },
+  {
+    "id": "p120",
+    "country": "الصين",
+    "name": "لي تشيانغ",
+    "title": "Li Qiang",
+    "category": "person",
+    "aliases": "Li Qiang الصين",
+    "archive": true
+  },
+  {
+    "id": "p121",
+    "country": "الصين",
+    "name": "وانغ يي",
+    "title": "Wang Yi (politician)",
+    "category": "person",
+    "aliases": "Wang Yi (politician) الصين",
+    "archive": true
+  },
+  {
+    "id": "p122",
+    "country": "الهند",
+    "name": "ناريندرا مودي",
+    "title": "Narendra Modi",
+    "category": "person",
+    "aliases": "Narendra Modi الهند",
+    "archive": true
+  },
+  {
+    "id": "p123",
+    "country": "الهند",
+    "name": "دروبادي مورمو",
+    "title": "Droupadi Murmu",
+    "category": "person",
+    "aliases": "Droupadi Murmu الهند",
+    "archive": true
+  },
+  {
+    "id": "p124",
+    "country": "الهند",
+    "name": "سوبرامانيام جايشانكار",
+    "title": "S. Jaishankar",
+    "category": "person",
+    "aliases": "S. Jaishankar الهند",
+    "archive": true
+  },
+  {
+    "id": "p125",
+    "country": "باكستان",
+    "name": "شهباز شريف",
+    "title": "Shehbaz Sharif",
+    "category": "person",
+    "aliases": "Shehbaz Sharif باكستان",
+    "archive": true
+  },
+  {
+    "id": "p126",
+    "country": "باكستان",
+    "name": "آصف علي زرداري",
+    "title": "Asif Ali Zardari",
+    "category": "person",
+    "aliases": "Asif Ali Zardari باكستان",
+    "archive": true
+  },
+  {
+    "id": "p127",
+    "country": "باكستان",
+    "name": "إسحاق دار",
+    "title": "Ishaq Dar",
+    "category": "person",
+    "aliases": "Ishaq Dar باكستان",
+    "archive": true
+  },
+  {
+    "id": "p128",
+    "country": "إندونيسيا",
+    "name": "برابوو سوبيانتو",
+    "title": "Prabowo Subianto",
+    "category": "person",
+    "aliases": "Prabowo Subianto إندونيسيا",
+    "archive": true
+  },
+  {
+    "id": "p129",
+    "country": "إندونيسيا",
+    "name": "سوجيونو",
+    "title": "Sugiono (politician)",
+    "category": "person",
+    "aliases": "Sugiono (politician) إندونيسيا",
+    "archive": true
+  },
+  {
+    "id": "p130",
+    "country": "ماليزيا",
+    "name": "أنور إبراهيم",
+    "title": "Anwar Ibrahim",
+    "category": "person",
+    "aliases": "Anwar Ibrahim ماليزيا",
+    "archive": true
+  },
+  {
+    "id": "p131",
+    "country": "اليابان",
+    "name": "ساناي تاكايشي",
+    "title": "Sanae Takaichi",
+    "category": "person",
+    "aliases": "Sanae Takaichi اليابان",
+    "archive": true
+  },
+  {
+    "id": "p132",
+    "country": "كوريا الجنوبية",
+    "name": "لي جاي ميونغ",
+    "title": "Lee Jae-myung",
+    "category": "person",
+    "aliases": "Lee Jae-myung كوريا الجنوبية",
+    "archive": true
+  },
+  {
+    "id": "p133",
+    "country": "كوريا الشمالية",
+    "name": "كيم جونغ أون",
+    "title": "Kim Jong Un",
+    "category": "person",
+    "aliases": "Kim Jong Un كوريا الشمالية",
+    "archive": true
+  },
+  {
+    "id": "p134",
+    "country": "أستراليا",
+    "name": "أنتوني ألبانيزي",
+    "title": "Anthony Albanese",
+    "category": "person",
+    "aliases": "Anthony Albanese أستراليا",
+    "archive": true
+  },
+  {
+    "id": "p135",
+    "country": "أستراليا",
+    "name": "بيني وونغ",
+    "title": "Penny Wong",
+    "category": "person",
+    "aliases": "Penny Wong أستراليا",
+    "archive": true
+  },
+  {
+    "id": "p136",
+    "country": "كندا",
+    "name": "مارك كارني",
+    "title": "Mark Carney",
+    "category": "person",
+    "aliases": "Mark Carney كندا",
+    "archive": true
+  },
+  {
+    "id": "p137",
+    "country": "كندا",
+    "name": "أنيتا أناند",
+    "title": "Anita Anand",
+    "category": "person",
+    "aliases": "Anita Anand كندا",
+    "archive": true
+  },
+  {
+    "id": "p138",
+    "country": "البرازيل",
+    "name": "لولا دا سيلفا",
+    "title": "Luiz Inácio Lula da Silva",
+    "category": "person",
+    "aliases": "Luiz Inácio Lula da Silva البرازيل",
+    "archive": true
+  },
+  {
+    "id": "p139",
+    "country": "الأرجنتين",
+    "name": "خافيير ميلي",
+    "title": "Javier Milei",
+    "category": "person",
+    "aliases": "Javier Milei الأرجنتين",
+    "archive": true
+  },
+  {
+    "id": "p140",
+    "country": "المكسيك",
+    "name": "كلوديا شينباوم",
+    "title": "Claudia Sheinbaum",
+    "category": "person",
+    "aliases": "Claudia Sheinbaum المكسيك",
+    "archive": true
+  },
+  {
+    "id": "p141",
+    "country": "جنوب إفريقيا",
+    "name": "سيريل رامافوزا",
+    "title": "Cyril Ramaphosa",
+    "category": "person",
+    "aliases": "Cyril Ramaphosa جنوب إفريقيا",
+    "archive": true
+  },
+  {
+    "id": "p142",
+    "country": "إثيوبيا",
+    "name": "آبي أحمد",
+    "title": "Abiy Ahmed",
+    "category": "person",
+    "aliases": "Abiy Ahmed إثيوبيا",
+    "archive": true
+  },
+  {
+    "id": "p143",
+    "country": "كينيا",
+    "name": "ويليام روتو",
+    "title": "William Ruto",
+    "category": "person",
+    "aliases": "William Ruto كينيا",
+    "archive": true
+  },
+  {
+    "id": "p144",
+    "country": "نيجيريا",
+    "name": "بولا تينوبو",
+    "title": "Bola Tinubu",
+    "category": "person",
+    "aliases": "Bola Tinubu نيجيريا",
+    "archive": true
+  },
+  {
+    "id": "p145",
+    "country": "الاتحاد الأوروبي",
+    "name": "أورسولا فون دير لاين",
+    "title": "Ursula von der Leyen",
+    "category": "person",
+    "aliases": "Ursula von der Leyen الاتحاد الأوروبي",
+    "archive": true
+  },
+  {
+    "id": "p146",
+    "country": "الاتحاد الأوروبي",
+    "name": "أنطونيو كوستا",
+    "title": "António Costa",
+    "category": "person",
+    "aliases": "António Costa الاتحاد الأوروبي",
+    "archive": true
+  },
+  {
+    "id": "p147",
+    "country": "الاتحاد الأوروبي",
+    "name": "كايا كالاس",
+    "title": "Kaja Kallas",
+    "category": "person",
+    "aliases": "Kaja Kallas الاتحاد الأوروبي",
+    "archive": true
+  },
+  {
+    "id": "p148",
+    "country": "الأمم المتحدة",
+    "name": "أنطونيو غوتيريش",
+    "title": "António Guterres",
+    "category": "person",
+    "aliases": "António Guterres الأمم المتحدة",
+    "archive": true
+  }
+]
