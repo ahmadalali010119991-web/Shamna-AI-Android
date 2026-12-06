@@ -20,3 +20,5 @@ Support explicit attribution-only licenses and the documented OGL, GODL-India, O
 1.4.5: targeted final portrait recovery using exact individually researched Commons files. Preserve 142 previously bundled portraits. Missing records remain explicitly unillustrated; no fabricated image or identity.
 
 1.5.0: uniform zoom 50–300%, contain default, opt-in cover, no archive banner, separate gallery with per-person multiple manual images. Legacy photos retained separately and never used by default. New candidate gate verifies source/license, real pixel dimensions, blur heuristic and face framing (no identity recognition). Bounded source retrieval; no claim of five images per person until actual count and review. User can add images manually.
+
+1.5.1: review and isolate five repetitive shots from the first batch; recover original file versions, exact-name source lookup, round-robin prioritization of uncovered names, exclude non-photographic media and distant faces, reject similar-image and same-event candidates, retain low-quality legacy as marked thumbnails only. No identity recognition or guarantees; candidates retain source and license for editorial review.
