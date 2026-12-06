@@ -20,4 +20,59 @@ class DepictsTest(unittest.TestCase):
   self.assertEqual(depicts_ids({'statements':{'P180':[None,{'mainsnak':None},{'mainsnak':{'datavalue':None}}]}}),set())
  def test_unknown_snak(self):
   self.assertFalse(exact_depiction({'statements':{'P180':[{'mainsnak':{'snaktype':'somevalue'}}]}},'Q123'))
+
+# Test the actual production functions without launching network retrieval.
+import ast, pathlib, io, types, urllib.parse
+from collections import Counter
+from unittest.mock import Mock
+def isolated_function(name, namespace):
+ source=pathlib.Path(__file__).with_name('editorial_depicts.py').read_text()
+ tree=ast.parse(source)
+ node=next(n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name==name)
+ exec(compile(ast.Module(body=[node],type_ignores=[]),'<production function>','exec'),namespace)
+ return namespace[name]
+class CatalogRetryTest(unittest.TestCase):
+ def search(self, structured_error=False, text_error=False, category_error=False):
+  e={'id':'p001','title':'Example Person','name':'Example Person'}
+  structured={'source':'structured','kind':'formal','sourceEvidence':'commons-depicts-statement'}
+  named={'source':'named','kind':'meeting'}
+  def getpages(**kw):
+   if kw['generator']=='categorymembers':
+    if category_error:raise OSError('category unavailable')
+    return []
+   if text_error:raise OSError('search unavailable')
+   return [named]
+  lookup=Mock(side_effect=OSError('structured unavailable')) if structured_error else Mock(return_value=[structured])
+  env=dict(groups={'p001':{'variants':[]}},canonical_labels={},categories={'p001':'Example Person'},structured_candidates=lookup,stop=lambda:False,getpages=getpages,evidence_for=lambda p,n:('exact','Example Person'),metadata=lambda p:dict(p),attempted=set())
+  return isolated_function('candidates',env)(e,0)
+ def test_partial_text_preserves_structured(self):
+  rows,complete=self.search(text_error=True)
+  self.assertEqual([x['source'] for x in rows],['structured'])
+  self.assertFalse(complete)
+ def test_partial_structured_preserves_text(self):
+  rows,complete=self.search(structured_error=True)
+  self.assertEqual([x['source'] for x in rows],['named'])
+  self.assertFalse(complete)
+ def test_partial_category_keeps_other_results(self):
+  rows,complete=self.search(category_error=True)
+  self.assertEqual({x['source'] for x in rows},{'structured','named'})
+  self.assertFalse(complete)
+ def test_complete_search(self):
+  rows,complete=self.search()
+  self.assertEqual(len(rows),2)
+  self.assertTrue(complete)
+ def fallback(self, original_error):
+  im=Mock(width=640,height=480)
+  im.convert.return_value=im
+  get=Mock(side_effect=[b'thumbnail',OSError('temporary connection')] if original_error else [b'thumbnail',b'original'])
+  env=dict(download_count=0,limited=False,time=types.SimpleNamespace(monotonic=lambda:0),deadline=100,max_downloads=300,groups={'p001':{'variants':[]}},attempted=set(),stats=Counter(),details=[],urllib=urllib,io=io,get=get,Image=types.SimpleNamespace(open=lambda raw:im),ImageOps=types.SimpleNamespace(exif_transpose=lambda x:x),quality=lambda x,k:'resolution')
+  isolated_function('add',env)({'id':'p001'},{'source':'exact-source','kind':'formal','urls':['https://upload.wikimedia.org/thumb','https://upload.wikimedia.org/original']})
+  self.assertEqual(get.call_count,2)
+  return [x['reason'] for x in env['details']]
+ def test_thumbnail_failure_does_not_poison_transient_original(self):
+  self.assertNotIn('resolution',self.fallback(True))
+ def test_original_low_resolution_is_definitive(self):
+  self.assertEqual(self.fallback(False),['resolution'])
+
 if __name__=='__main__':unittest.main()
+
