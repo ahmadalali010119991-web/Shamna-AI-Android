@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "artifactRun": 47713298226,
+  "artifactName": "Midan-Studio-solo-crop-review-1.7.2",
+  "reviewScope": "Visual composition only; no facial identity verification. Source context and rights must still be checked.",
+  "compositionPass": [
+    "p038-v4",
+    "p044-v3",
+    "p070-v1",
+    "p084-v2",
+    "p137-v1",
+    "p138-v3"
+  ],
+  "compositionReject": [
+    {
+      "id": "p012-v1",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p042-v2",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p042-v4",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p071-v2",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p071-v6",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p075-v1",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p080-v1",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p081-v3",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p082-v2",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p109-v3",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p113-v1",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    },
+    {
+      "id": "p141-v1",
+      "reason": "Additional person or part of another person remains visible; not suitable for strict solo use."
+    }
+  ],
+  "automaticApproval": false
+}
