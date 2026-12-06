@@ -1,4 +1,4 @@
-name: Midan Studio 1.6.3 release build
+name: Midan Studio 1.6.4 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -29,21 +29,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-      - name: Recover latest expanded portrait catalog if available
-        id: expanded
-        continue-on-error: true
+      - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
           name: Midan-Studio-v1.6.1-release-input
           run-id: 47685289028
-          github-token: ${{ github.token }}
-          path: previous
-      - name: Recover previous released catalog if expansion is not ready
-        if: steps.expanded.outcome != 'success'
-        uses: actions/download-artifact@v4
-        with:
-          name: Midan-Studio-v1.6.2-release-input
-          run-id: 47686028925
           github-token: ${{ github.token }}
           path: previous
       - name: Recover catalog without repeating retrieval
@@ -62,14 +52,14 @@ jobs:
           cp catalog-report.json output/catalog-report.json
           cp -r special-test-output output/
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.3-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.3-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.6.3-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.4-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.4-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.6.4-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.6.3-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.6.4-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.6.3-release-input
+          name: Midan-Studio-v1.6.4-release-input
           path: output/
           if-no-files-found: error
           retention-days: 30
@@ -113,7 +103,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Midan-Studio-v1.6.3-native-test
+          name: Midan-Studio-v1.6.4-native-test
           path: native-test.txt
           if-no-files-found: warn
           retention-days: 30

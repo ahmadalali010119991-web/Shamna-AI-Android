@@ -30,3 +30,5 @@ Support explicit attribution-only licenses and the documented OGL, GODL-India, O
 1.6.2: visual redesign based on user feedback; large adaptive pictures, separated decorative blur, compact quote/statement paper panels, enlarged branding and footer, reset inherited zoom when changing templates, independent controls. Recover latest completed catalog without restarting retrieval. Browser portrait/landscape geometry regression tests.
 
 1.6.3: second visual refinement after inspecting generated previews; fill vertical space with larger picture frames and proportionate text, blend portrait edges, test with actual bundled source photos and clearly marked non-news copy.
+
+1.6.4: merge completed 1.6.1 expanded catalog (61 screened photos, 58 people) with tested 1.6.3 visual renderer. Build fails rather than falling back to an older catalog. Actual-photo preview restores both social switches after toggle tests. No new retrieval in this build.
