@@ -64,6 +64,14 @@ def candidate_url(release_id):
   raise RuntimeError('public_url_not_configured')
  return PUBLIC_BASE+'/download-candidate/'+str(release_id)
 
+def verified_apk_path(row):
+ try:
+  p=Path(row['file_path']).resolve()
+  if STORE in p.parents and p.is_file() and p.stat().st_size==row['size'] and hashlib.sha256(p.read_bytes()).hexdigest()==row['digest']:
+   return p
+ except OSError:pass
+ return None
+
 def external(url,data,headers,timeout=20):
  req=urllib.request.Request(url,data=data,headers=headers,method='POST')
  with urllib.request.urlopen(req,timeout=timeout) as r:return r.status,r.read(1024*1024)
@@ -82,29 +90,57 @@ def google_token():
 
 def delivery(release_id,kind):
  with connect() as c:
-  row=c.execute('SELECT o.*,r.app,r.version,r.code,r.digest,r.file_path FROM operations o JOIN releases r ON r.id=o.release_id WHERE o.release_id=? AND o.kind=?',(release_id,kind)).fetchone()
+  c.execute('BEGIN IMMEDIATE')
+  row=c.execute('SELECT o.*,r.app,r.version,r.code,r.digest,r.size,r.file_path,r.state AS release_state FROM operations o JOIN releases r ON r.id=o.release_id WHERE o.release_id=? AND o.kind=?',(release_id,kind)).fetchone()
   if not row:return
   # Claim the operation atomically; concurrent clicks or workers cannot send it twice.
-  if row['state'] not in ('pending','failed'):return
+  if row['state'] not in ('pending','failed') or row['release_state']!='verified_pending_delivery':return
+  active=c.execute('SELECT r.id,r.code FROM active a JOIN releases r ON r.id=a.release_id WHERE a.app=?',(row['app'],)).fetchone()
+  if active and active['id']!=release_id and active['code']>=row['code']:return
+  p=verified_apk_path(row)
+  if p is None:
+   c.execute("UPDATE operations SET state='failed',details='apk_unavailable',updated=? WHERE id=?",(int(time.time()),row['id']))
+   return
+  if kind=='firebase':
+   telegram=c.execute("SELECT state,details FROM operations WHERE release_id=? AND kind='telegram'",(release_id,)).fetchone()
+   if not telegram or telegram['state']!='sent' or not re.fullmatch(r'message_id=[1-9][0-9]*',telegram['details']):return
+   try:public_url(row['app'])
+   except RuntimeError:
+    c.execute("UPDATE operations SET state='failed',details='public_url_not_configured',updated=? WHERE id=?",(int(time.time()),row['id']))
+    return
   claim=c.execute("UPDATE operations SET state='sending',attempts=attempts+1,updated=? WHERE id=? AND state=?",(int(time.time()),row['id'],row['state']))
   if claim.rowcount!=1:return
+  if kind=='firebase':
+   # Commit this pointer before contacting FCM: a phone can fetch the manifest as soon as it receives a push.
+   c.execute('INSERT INTO active VALUES(?,?) ON CONFLICT(app) DO UPDATE SET release_id=excluded.release_id',(row['app'],release_id))
  try:
   if kind=='telegram':
    token=os.environ.get('TELEGRAM_BOT_TOKEN','');chat=os.environ.get('TELEGRAM_CHANNEL','@maydan_alkhabar')
    if not token:raise RuntimeError('telegram_not_configured')
    cap=f"تحديث تطبيق {APPS[row['app']]['name']}\nالإصدار {row['version']} (بناء {row['code']})\n{candidate_url(release_id)}"
-   boundary='----ReleaseCenter'+secrets.token_hex(16);data=Path(row['file_path']).read_bytes();parts=[]
+   boundary='----ReleaseCenter'+secrets.token_hex(16);data=p.read_bytes();parts=[]
    for name,val in [('chat_id',chat),('caption',cap)]:parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{val}\r\n'.encode())
    parts.append(f'--{boundary}\r\nContent-Disposition: form-data; name="document"; filename="{row["app"]}-{row["version"]}.apk"\r\nContent-Type: application/vnd.android.package-archive\r\n\r\n'.encode()+data+b'\r\n');parts.append(f'--{boundary}--\r\n'.encode());payload=b''.join(parts)
-   status,out=external('https://api.telegram.org/bot'+token+'/sendDocument',payload,{'Content-Type':'multipart/form-data; boundary='+boundary},45);res=json.loads(out)
-   if status!=200 or res.get('ok') is not True:raise RuntimeError('telegram_api_rejected')
-   detail='message_id='+str(res['result']['message_id'])
+   status,out=external('https://api.telegram.org/bot'+token+'/sendDocument',payload,{'Content-Type':'multipart/form-data; boundary='+boundary},45)
+   try:res=json.loads(out)
+   except ValueError:raise TimeoutError('telegram_receipt_missing')
+   if not isinstance(res,dict) or not isinstance(res.get('result'),dict):
+    if isinstance(res,dict) and res.get('ok') is False:raise RuntimeError('telegram_api_rejected')
+    raise TimeoutError('telegram_receipt_missing')
+   message_id=res['result'].get('message_id')
+   if status!=200 or res.get('ok') is not True:raise TimeoutError('telegram_receipt_missing')
+   if type(message_id) is not int or message_id<1:raise TimeoutError('telegram_receipt_missing')
+   detail='message_id='+str(message_id)
   else:
    auth=google_token()
    if not auth:raise RuntimeError('firebase_not_configured')
    access,project=auth;topic='release_'+row['app'];payload=json.dumps({'message':{'topic':topic,'notification':{'title':'يتوفر تحديث جديد','body':f"{APPS[row['app']]['name']} {row['version']}"},'data':{'app':row['app'],'version':row['version'],'versionCode':str(row['code']),'downloadUrl':candidate_url(release_id)}}},ensure_ascii=False).encode()
    status,out=external(f'https://fcm.googleapis.com/v1/projects/{project}/messages:send',payload,{'Authorization':'Bearer '+access,'Content-Type':'application/json'},30)
    if status not in (200,201):raise RuntimeError('firebase_api_rejected')
+   try:receipt=json.loads(out)
+   except ValueError:raise TimeoutError('firebase_receipt_missing')
+   if not isinstance(receipt,dict) or not re.fullmatch(r'projects/'+re.escape(project)+r'/messages/[^/]+',str(receipt.get('name',''))):
+    raise TimeoutError('firebase_receipt_missing')
    detail='firebase_message_accepted'
   state='sent'
  except (urllib.error.HTTPError,urllib.error.URLError,TimeoutError):state='uncertain';detail='delivery_outcome_uncertain'
@@ -115,8 +151,6 @@ def delivery(release_id,kind):
   both=c.execute("SELECT COUNT(*) AS n FROM operations WHERE release_id=? AND state='sent'",(release_id,)).fetchone()['n']
   total=c.execute('SELECT COUNT(*) AS n FROM operations WHERE release_id=?',(release_id,)).fetchone()['n']
   if total==2 and both==2:
-   rel=c.execute('SELECT app FROM releases WHERE id=?',(release_id,)).fetchone()
-   c.execute('INSERT INTO active VALUES(?,?) ON CONFLICT(app) DO UPDATE SET release_id=excluded.release_id',(rel['app'],release_id))
    c.execute("UPDATE releases SET state='published' WHERE id=?",(release_id,))
 
 def page_dashboard():
@@ -124,7 +158,7 @@ def page_dashboard():
  cards=[]
  with connect() as c:ops=[dict(x) for x in c.execute('SELECT o.*,r.app,r.version,r.code FROM operations o JOIN releases r ON r.id=o.release_id ORDER BY o.updated DESC LIMIT 50')]
  for key,a in APPS.items():
-  rel=current(key);status={'published':'منشور','reference':'مرجع محفوظ دون إعلان','baseline_unavailable':'الإصدار المرجعي معروف؛ ملفه غير مرفوع إلى الأرشيف بعد','verified':'تم التحقق','queued':'قيد التسليم'} .get(rel['state'],rel['state']);link=f'<p><a href="/download/{key}">تحميل الإصدار الحالي</a></p>' if rel.get('digest') else ''
+  rel=current(key);status={'published':'منشور','reference':'مرجع محفوظ دون إعلان','baseline_unavailable':'الإصدار المرجعي معروف؛ ملفه غير مرفوع إلى الأرشيف بعد','verified':'تم التحقق','queued':'قيد التسليم','verified_pending_delivery':'متاح للتحميل؛ تأكيد الإشعار قيد المتابعة'} .get(rel['state'],rel['state']);link=f'<p><a href="/download/{key}">تحميل الإصدار الحالي</a></p>' if rel.get('digest') else ''
   form='' if a.get('fixed') else f'<form method="post" action="/upload/{key}" enctype="multipart/form-data"><input type="hidden" name="csrf" value="{csrf()}"><label>رفع APK جديد — حتى 20 MiB</label><input type="file" name="apk" accept=".apk,application/vnd.android.package-archive" required><button>تحقق ثم نشر</button></form>'
   seed_form=''
   if not rel.get('digest'):
@@ -263,8 +297,7 @@ def upload(appid):
    c.execute('BEGIN IMMEDIATE');c.execute("INSERT INTO releases(app,version,code,digest,size,signer,file_path,state,created) VALUES(?,?,?,?,?,?,?,?,?)",(appid,info['version'],info['code'],digest,len(data),info['certificate_sha256'][0],str(target),'verified_pending_delivery',int(time.time())));rid=c.execute('SELECT id FROM releases WHERE digest=?',(digest,)).fetchone()['id'];c.execute("INSERT INTO operations(release_id,kind,state,updated) VALUES(?,?,'pending',?)",(rid,'telegram',int(time.time())));c.execute("INSERT INTO operations(release_id,kind,state,updated) VALUES(?,?,'pending',?)",(rid,'firebase',int(time.time())));c.commit()
   except sqlite3.IntegrityError:c.rollback();target.unlink(missing_ok=True);flash('رقم البناء أو الملف مكرر؛ لم يُنشر.');return redirect('/')
   except Exception:c.rollback();target.unlink(missing_ok=True);raise
- # Keep the new version out of the public manifest until both deliveries are recorded.
- delivery(rid,'telegram');delivery(rid,'firebase');flash('اجتاز الملف الفحوص وحُفظ بأمان. سيصبح الإصدار الحالي بعد توثيق إرسال Telegram وFirebase.');return redirect('/')
+ delivery(rid,'telegram');delivery(rid,'firebase');flash('اجتاز الملف الفحوص وحُفظ. يُتاح الإصدار للتطبيق بعد تأكيد نشره على Telegram وقبل إرسال إشعار Firebase. راجع سجل العمليات لمعرفة النتيجة.');return redirect('/')
 
 @app.post('/retry/<int:rid>/<kind>')
 def retry(rid,kind):
@@ -274,22 +307,24 @@ def retry(rid,kind):
  with connect() as c:r=c.execute('SELECT state FROM operations WHERE release_id=? AND kind=?',(rid,kind)).fetchone()
  if not r or r['state']=='sent':abort(404)
  if r['state']=='uncertain':flash('النتيجة غير مؤكدة؛ راجع القناة/سجل FCM يدوياً قبل الإعادة لتجنب التكرار.');return redirect('/')
- delivery(rid,kind);return redirect('/')
+ delivery(rid,kind)
+ if kind=='telegram':delivery(rid,'firebase')
+ return redirect('/')
 
 @app.get('/download-candidate/<int:rid>')
 def download_candidate(rid):
  with connect() as c:r=c.execute('SELECT * FROM releases WHERE id=? AND state IN (\'verified_pending_delivery\',\'published\')',(rid,)).fetchone()
  if not r:abort(404)
- p=Path(r['file_path']).resolve()
- if STORE not in p.parents or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=r['digest']:abort(404)
+ p=verified_apk_path(r)
+ if p is None:abort(404)
  return send_file(p,as_attachment=True,download_name=f"{r['app']}-{r['version']}.apk",mimetype='application/vnd.android.package-archive',conditional=True,max_age=0)
 @app.get('/download/<appid>')
 def download(appid):
  if appid not in APPS:abort(404)
  rel=current(appid)
  if not rel.get('digest'):abort(404)
- p=Path(rel['file_path']).resolve()
- if STORE not in p.parents or not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=rel['digest']:abort(404)
+ p=verified_apk_path(rel)
+ if p is None:abort(404)
  return send_file(p,as_attachment=True,download_name=f'{appid}-{rel["version"]}.apk',mimetype='application/vnd.android.package-archive',conditional=True,max_age=0)
 @app.get('/api/releases/<appid>')
 def manifest(appid):
