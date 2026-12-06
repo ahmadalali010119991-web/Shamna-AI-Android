@@ -293,6 +293,57 @@ def lookup_categories():
   except Exception as ex:print('Commons category lookup',str(ex)[:140],flush=True)
  return cat,labels,human_qids
 categories,canonical_labels,person_qids=lookup_categories()
+def primary_portraits():
+ # Retrieve exact P18 filenames from already validated human QIDs in small batches.
+ # P18 supplies textual source attribution, not proof of the isolated subject's identity.
+ targets=[e for e in ranked() if person_qids.get(e['id']) and len(groups[e['id']]['variants'])<5]
+ for off in range(0,len(targets),20):
+  if stop():break
+  batch=targets[off:off+20]
+  try:
+   entities=api('www.wikidata.org',action='wbgetentities',ids='|'.join(person_qids[e['id']] for e in batch),props='claims').get('entities',{})
+  except Exception as ex:
+   print('P18 batch lookup',str(ex)[:140],flush=True);continue
+  rows=[]
+  for e in batch:
+   qid=person_qids[e['id']]
+   for title in primary_image_titles(entities.get(qid,{})):
+    rows.append((e,qid,title))
+  for pos in range(0,len(rows),20):
+   if stop():break
+   part=rows[pos:pos+20]
+   try:
+    pages=getpages(titles='|'.join('File:'+title for _,_,title in part))
+   except Exception as ex:
+    print('P18 exact file lookup',str(ex)[:140],flush=True);continue
+   exact={norm(p.get('title','').removeprefix('File:')):p for p in pages}
+   for e,qid,title in part:
+    if stop():break
+    page=exact.get(norm(title))
+    if not page or not eligible_caption(page):continue
+    m=metadata(page)
+    if not m or (e['id'],m['source']) in attempted:continue
+    m.update(kind='formal',sourceEvidence='wikidata-primary-image-P18',sourceName=e['name'],sourceQid=qid,reviewRequired=True)
+    add(e,m)
+def primary_image_titles(entity):
+ if not isinstance(entity,dict):return []
+ claims=entity.get('claims',{})
+ if not isinstance(claims,dict):return []
+ entries=claims.get('P18',[])
+ if not isinstance(entries,list):return []
+ result=[]
+ for entry in entries:
+  if not isinstance(entry,dict) or entry.get('rank')=='deprecated':continue
+  snak=entry.get('mainsnak')
+  if not isinstance(snak,dict) or snak.get('snaktype','value')!='value':continue
+  dv=snak.get('datavalue')
+  if not isinstance(dv,dict):continue
+  name=dv.get('value')
+  if not isinstance(name,str):continue
+  name=name.strip().removeprefix('File:')
+  if not re.fullmatch(r'[^|\r\n/\\]+\.(?:jpe?g|png|webp)',name,re.I):continue
+  if name not in result:result.append(name)
+ return result[:5]
 def candidates(e,phase):
  name=e['title'].split(' (')[0]
  ar=e['name']
@@ -337,6 +388,7 @@ def candidates(e,phase):
    m['sourceEvidence']=ev[0];m['sourceName']=ev[1];m['qidCategory']=categories.get(e['id'],'');found.append(m);seen.add(m['source'])
  found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting',m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement'))
  return found,complete and not stop()
+primary_portraits()
 # Named source pages researched separately. Exact titles are required, and
 # the same quality, license, similarity and event gates still apply.
 target_path=root/'catalog/targeted_sources.json'
