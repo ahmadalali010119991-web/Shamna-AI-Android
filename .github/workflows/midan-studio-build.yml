@@ -1,4 +1,4 @@
-name: Midan Studio 1.4.0 release build
+name: Midan Studio 1.4.1 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -32,13 +32,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Midan-Studio-v1.4.0-release-input
-          run-id: 47658373988
+          run-id: 47658728953
           github-token: ${{ github.token }}
           path: previous
       - name: Download verified, licensed portrait library
         run: |
           python3 -c 'import PIL' || python3 -m pip install Pillow
-          python3 catalog/priority_catalog.py
+          python3 catalog/extend_catalog.py
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
@@ -46,14 +46,14 @@ jobs:
           mkdir -p output
           cp catalog-report.json output/catalog-report.json
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.4.0-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.4.0-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.4.0-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.4.1-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.4.1-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.4.1-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.4.0-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.4.1-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.4.0-release-input
+          name: Midan-Studio-v1.4.1-release-input
           path: output/
           if-no-files-found: error
           retention-days: 7

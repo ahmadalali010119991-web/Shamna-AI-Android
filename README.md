@@ -6,3 +6,5 @@ Independent Android project. Five aspect ratios and five optional badges. Curate
 1.4.0: country/organisation filters, thumbnail search, 148 curated Arabic names, exact Wikidata P18 identity and Commons license validation, offline bundled images when available and persistent native on-demand image cache. No invented photos. No current office titles inferred. Existing user library retained and country tagging added.
 
 Priority refresh preserves existing verified assets, requests a small named batch, and stops on HTTP 429; device resolver has a rate-limit cooldown.
+
+1.4.1: separate local photo files and thumbnails, atomic metadata index, migrate the old JSON library without deleting backup, no 100-image cap. Preserve previous bundled portraits and extend with paced Wikidata/Commons requests; stop on HTTP 429.

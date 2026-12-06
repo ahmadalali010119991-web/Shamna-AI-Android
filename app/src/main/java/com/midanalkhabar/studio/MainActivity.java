@@ -83,7 +83,42 @@ private JSONObject resolvePortrait(String title,boolean thumb)throws Exception{
  }
  JSONObject m=new JSONObject(new String(readSmall(metadata,100000),StandardCharsets.UTF_8));m.put("data","data:image/jpeg;base64,"+Base64.encodeToString(readSmall(thumb?small:large,10000000),Base64.NO_WRAP));return m;
 }
+
+private final Object localLibraryLock=new Object();
+private File localLibraryDir()throws IOException{File d=new File(getFilesDir(),"midan-library-v2");if(!d.exists()&&!d.mkdirs())throw new IOException("storage");return d;}
+private boolean validLocalAsset(String id){return id!=null&&id.matches("[a-f0-9]{32}");}
+private byte[] atomicRead(File file,int max)throws Exception{android.util.AtomicFile a=new android.util.AtomicFile(file);try(FileInputStream in=a.openRead()){ByteArrayOutputStream out=new ByteArrayOutputStream();byte[] b=new byte[8192];int n;while((n=in.read(b))!=-1){if(out.size()+n>max)throw new IOException("index too large");out.write(b,0,n);}return out.toByteArray();}}
+private String saveLocalIndex(String json,boolean migrating)throws Exception{
+ File dir=localLibraryDir(),index=new File(dir,"index.json");org.json.JSONArray input=new org.json.JSONArray(json),out=new org.json.JSONArray();java.util.HashSet<String> ids=new java.util.HashSet<>(),keep=new java.util.HashSet<>();java.util.ArrayList<File> created=new java.util.ArrayList<>();
+ try{
+ for(int i=0;i<input.length();i++){
+ JSONObject e=new JSONObject(input.getJSONObject(i).toString());String id=e.getString("id"),name=e.getString("name");if(id.length()>160||id.isEmpty()||!ids.add(id)||name.trim().isEmpty()||name.length()>120)throw new IOException("record");
+ String key=e.optString("localAsset");String data=e.optString("data");
+ if(!data.isEmpty()){
+ String prefix="data:image/jpeg;base64,";if(!data.startsWith(prefix)||data.length()>8000000)throw new IOException("image size");
+ byte[] raw=Base64.decode(data.substring(prefix.length()),Base64.DEFAULT);if(raw.length>6000000)throw new IOException("image size");
+ byte[] full=jpgResize(raw,1200),thumb=jpgResize(raw,160);key=java.util.UUID.randomUUID().toString().replace("-","");
+ File original=new File(dir,key+".jpg"),small=new File(dir,key+"-thumb.jpg");created.add(original);created.add(small);writeAtomic(original,full);writeAtomic(small,thumb);
+ }else if(!validLocalAsset(key)||!new File(dir,key+".jpg").isFile()||!new File(dir,key+"-thumb.jpg").isFile())throw new IOException("missing photo");
+ e.remove("data");e.put("localAsset",key);keep.add(key);out.put(e);
+ }
+ byte[] bytes=out.toString().getBytes(StandardCharsets.UTF_8);if(bytes.length>25000000)throw new IOException("metadata size");writeAtomic(index,bytes);
+ File[] old=dir.listFiles();if(old!=null)for(File file:old){String n=file.getName();if(n.matches("[a-f0-9]{32}(-thumb)?\\.jpg")&&!keep.contains(n.substring(0,32)))file.delete();}
+ return out.toString();
+ }catch(Exception ex){for(File file:created)file.delete();throw ex;}
+}
+private String loadLocalIndex()throws Exception{
+ File dir=localLibraryDir(),idx=new File(dir,"index.json");
+ if(idx.exists()||new File(dir,"index.json.bak").exists())return new org.json.JSONArray(new String(atomicRead(idx,25000000),StandardCharsets.UTF_8)).toString();
+ File legacy=new File(getFilesDir(),"midan-library.json");
+ if(legacy.exists()||new File(getFilesDir(),"midan-library.json.bak").exists())return saveLocalIndex(new String(atomicRead(legacy,25000000),StandardCharsets.UTF_8),true);
+ return "[]";
+}
 private class Native {
+@JavascriptInterface public String libraryLoadV2(){synchronized(localLibraryLock){try{return loadLocalIndex();}catch(Exception e){return null;}}}
+@JavascriptInterface public String libraryStoreV2(String json){synchronized(localLibraryLock){try{if(json==null||json.length()>33000000)return null;loadLocalIndex();return saveLocalIndex(json,false);}catch(Exception e){return null;}}}
+@JavascriptInterface public String libraryReadPhoto(String key,boolean thumb){synchronized(localLibraryLock){try{if(!validLocalAsset(key))return "";File f=new File(localLibraryDir(),key+(thumb?"-thumb":"")+".jpg");return "data:image/jpeg;base64,"+Base64.encodeToString(readSmall(f,6000000),Base64.NO_WRAP);}catch(Exception e){return "";}}}
+
 @JavascriptInterface public String catalogAsset(String id,boolean thumb){if(id==null||!id.matches("p[0-9]{3,5}"))return "";try(InputStream in=getAssets().open("portraits/"+id+(thumb?"-thumb":"")+".jpg")){return "data:image/jpeg;base64,"+Base64.encodeToString(readImage(in),Base64.NO_WRAP);}catch(Exception e){return "";}}
 @JavascriptInterface public void catalogPhoto(String req,String id,String title,boolean thumb){if(req==null||!req.matches("[0-9]{1,16}")||id==null||!id.matches("p[0-9]{3,5}")||title==null||title.isEmpty()||title.length()>200)return;catalogWorker.execute(()->{JSONObject result=new JSONObject();try{result.put("ok",true).put("data",resolvePortrait(title,thumb));}catch(Exception e){try{result.put("ok",false).put("error","photo unavailable");}catch(Exception ignored){}}libraryResult(req,result);});}
 
