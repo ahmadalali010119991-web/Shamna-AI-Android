@@ -53,7 +53,9 @@ def classify(s):
  if re.search(r'portrait|official photo',s):return 'formal'
  return 'general'
 def metadata(page):
- if not re.search(r'\.(jpe?g|png|webp)(page.get('imageinfo') or [{}])[0];m=i.get('extmetadata',{})
+ if not re.search(r'\.(jpe?g|png|webp)$',page.get('title',''),re.I):return None
+ if re.search(r'\b(poster|reward|map|flag|signature|logo|stamp|coin|caricature|headshot|crop(?:ped)?\d*)\b',page.get('title',''),re.I):return None
+ i=(page.get('imageinfo') or [{}])[0];m=i.get('extmetadata',{})
  lic=val(m,'LicenseShortName');author=val(m,'Attribution') or val(m,'Artist');licurl=val(m,'LicenseUrl');restr=val(m,'Restrictions')
  src=safeurl(i.get('descriptionurl',''),'commons.wikimedia.org')
  if not src and page.get('title','').startswith('File:'):src='https://commons.wikimedia.org/wiki/'+urllib.parse.quote(page['title'].replace(' ','_'),safe=':')

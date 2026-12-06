@@ -1,4 +1,4 @@
-name: Midan Studio 1.5.1 release build
+name: Midan Studio 1.6.0 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -36,12 +36,14 @@ jobs:
           run-id: 47679020025
           github-token: ${{ github.token }}
           path: previous
-      - name: Download verified, licensed portrait library
+      - name: Recover reviewed catalog without network dependency
         run: |
-          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
-          python3 catalog/editorial_diverse.py
+          python3 -m py_compile catalog/editorial_diverse.py
+          python3 catalog/preserve_catalog.py
       - name: Test uniform scale geometry and gallery script
-        run: node catalog/test_geometry.cjs
+        run: |
+          node catalog/test_geometry.cjs
+          node catalog/test_special.cjs
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
@@ -49,14 +51,14 @@ jobs:
           mkdir -p output
           cp catalog-report.json output/catalog-report.json
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.5.1-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.5.1-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.5.1-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.0-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.0-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.6.0-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.5.1-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.6.0-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.5.1-release-input
+          name: Midan-Studio-v1.6.0-release-input
           path: output/
           if-no-files-found: error
           retention-days: 30
@@ -100,7 +102,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Midan-Studio-v1.5.1-native-test
+          name: Midan-Studio-v1.6.0-native-test
           path: native-test.txt
           if-no-files-found: warn
           retention-days: 30
