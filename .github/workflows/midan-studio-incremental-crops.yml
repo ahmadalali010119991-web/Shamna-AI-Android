@@ -1,0 +1,62 @@
+name: Midan Studio incremental source-preserving portrait recovery
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: contains(github.event.head_commit.message, '[incremental-crop]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.7.3
+          run-id: 47715243330
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Recover newly reviewed originals without repeating the first 37
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          printf '%s\n' '{"originalIds":["p012-v1","p016-v3","p018-v2","p025-v1","p025-v3","p037-v1","p038-v4","p042-v2","p042-v4","p044-v3","p066-v2","p068-v2","p070-v1","p071-v2","p071-v6","p073-v3","p075-v1","p076-v5","p080-v1","p081-v1","p081-v3","p082-v1","p082-v2","p082-v5","p084-v2","p091-v2","p098-v2","p105-v2","p109-v3","p113-v1","p121-v5","p132-v4","p137-v1","p141-v1","p141-v2","p132-v2","p138-v3"]}' > reviewed-originals.json
+          python3 catalog/propose_solo_crops.py --catalog previous/catalog-report.json --photos previous/portraits --out incremental-crops --skip-reviewed reviewed-originals.json
+      - name: Prepare visual review sheets for excluded official portraits
+        run: |
+          PYTHONPATH=catalog python3 - <<'PY'
+          import json,pathlib,re
+          from PIL import Image,ImageOps,ImageDraw
+          from solo_catalog import VISUAL_MULTI,VISUAL_UNCERTAIN
+          root=pathlib.Path('previous')
+          report=json.loads((root/'catalog-report.json').read_text())
+          blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN+['p028-v1','p074-v1','p092-v3'])
+          candidates=[]
+          for group in report['groups']:
+              for v in group['legacy']:
+                  if v.get('quarantined') or v['id'] in blocked or not v.get('soloExcluded'):continue
+                  if not v.get('source') or not v.get('license'):continue
+                  if v.get('kind')=='formal' or re.search(r'portrait|headshot|official.photo',v['source'],re.I):
+                      candidates.append(dict(v,personId=group['id']))
+          out=pathlib.Path('incremental-crops')
+          (out/'official-review-index.json').write_text(json.dumps(candidates,ensure_ascii=False,indent=2))
+          for off in range(0,len(candidates),16):
+              batch=candidates[off:off+16];board=Image.new('RGB',(1120,((len(batch)+3)//4)*240),'white');draw=ImageDraw.Draw(board)
+              for i,v in enumerate(batch):
+                  x,y=(i%4)*280,(i//4)*240
+                  with Image.open(root/'portraits'/(v['id']+'-thumb.jpg')) as im:
+                      t=ImageOps.contain(im.convert('RGB'),(264,210))
+                      board.paste(t,(x+(280-t.width)//2,y+4))
+                  draw.text((x+8,y+220),v['id'],fill='black')
+              board.save(out/f'official-review-{off//16+1:02}.jpg',quality=92)
+          print('Additional official original candidates for visual review:',len(candidates))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-incremental-crop-review-1.7.3
+          path: incremental-crops/
+          if-no-files-found: error
+          retention-days: 30
