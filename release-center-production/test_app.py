@@ -1,4 +1,4 @@
-import hashlib, os, re, sys, tempfile, unittest, importlib.util
+import hashlib, json, os, re, sys, tempfile, unittest, importlib.util
 from unittest.mock import patch
 sys.path.insert(0,os.path.dirname(__file__))
 ROOT=tempfile.TemporaryDirectory(prefix='release-center-tests-')
@@ -86,5 +86,72 @@ class ProductionPanelTests(unittest.TestCase):
   self.assertEqual(r.status_code,403)
  def test_unknown_app_rejected(self):
   self.assertEqual(self.client.get('/api/releases/not-an-app').status_code,404)
+
+ def fixture_release(self,code,active=False,telegram=False):
+  data=('fake-test-only-apk-'+str(code)).encode()*80
+  digest=hashlib.sha256(data).hexdigest()
+  path=mod.STORE/(digest+'.apk')
+  path.write_bytes(data)
+  with mod.connect() as c:
+   rid=c.execute("INSERT INTO releases(app,version,code,digest,size,signer,file_path,state,created) VALUES('midan',?,?,?,?,?,?,?,1)",(str(code),code,digest,len(data),mod.APPS['midan']['signer'],str(path),'reference' if active else 'verified_pending_delivery')).lastrowid
+   if active:c.execute("INSERT INTO active VALUES('midan',?)",(rid,))
+   else:
+    c.execute("INSERT INTO operations(release_id,kind,state,details,updated) VALUES(?,'telegram',?,?,1)",(rid,'sent' if telegram else 'pending','message_id=1234' if telegram else ''))
+    c.execute("INSERT INTO operations(release_id,kind,state,updated) VALUES(?,'firebase','pending',1)",(rid,))
+  return rid,path,data
+
+ def test_firebase_never_runs_before_telegram_receipt(self):
+  self.fixture_release(16,active=True)
+  rid,_,_=self.fixture_release(17)
+  with patch.object(mod,'external') as external:
+   mod.delivery(rid,'firebase')
+   external.assert_not_called()
+  self.assertEqual(self.client.get('/api/releases/midan').json['versionCode'],16)
+
+ def test_manifest_and_exact_download_are_available_at_fcm_send(self):
+  self.fixture_release(16,active=True)
+  rid,_,wanted=self.fixture_release(17,telegram=True)
+  calls=[]
+  def send(url,data,headers,timeout):
+   calls.append(url)
+   self.assertEqual(json.loads(data)['message']['topic'],'release_midan')
+   self.assertEqual(self.client.get('/api/releases/midan').json['versionCode'],17)
+   resp=self.client.get('/download/midan')
+   self.assertEqual(resp.data,wanted)
+   resp.close()
+   return 200,b'{"name":"projects/test/messages/123"}'
+  with patch.object(mod,'google_token',return_value=('fake','test')),patch.object(mod,'external',side_effect=send):
+   mod.delivery(rid,'firebase')
+   mod.delivery(rid,'firebase')
+  self.assertEqual(len(calls),1)
+  self.assertEqual(mod.current('midan')['state'],'published')
+
+ def test_corrupt_apk_neither_activated_nor_notified(self):
+  self.fixture_release(16,active=True)
+  rid,path,_=self.fixture_release(17,telegram=True)
+  path.write_bytes(b'wrong')
+  with patch.object(mod,'external') as external:
+   mod.delivery(rid,'firebase')
+   external.assert_not_called()
+  self.assertEqual(self.client.get('/api/releases/midan').json['versionCode'],16)
+  self.assertEqual(self.client.get('/download-candidate/'+str(rid)).status_code,404)
+
+ def test_missing_fcm_receipt_is_not_retried_or_represented_as_sent(self):
+  rid,_,_=self.fixture_release(17,telegram=True)
+  with patch.object(mod,'google_token',return_value=('fake','test')),patch.object(mod,'external',return_value=(200,b'{}')) as external:
+   mod.delivery(rid,'firebase')
+   mod.delivery(rid,'firebase')
+   external.assert_called_once()
+  with mod.connect() as c:
+   self.assertEqual(c.execute("SELECT state FROM operations WHERE release_id=? AND kind='firebase'",(rid,)).fetchone()[0],'uncertain')
+  self.assertEqual(self.client.get('/api/releases/midan').json['versionCode'],17)
+
+ def test_older_candidate_cannot_replace_the_active_newer_release(self):
+  self.fixture_release(18,active=True)
+  rid,_,_=self.fixture_release(17,telegram=True)
+  with patch.object(mod,'external') as external:
+   mod.delivery(rid,'firebase')
+   external.assert_not_called()
+  self.assertEqual(self.client.get('/api/releases/midan').json['versionCode'],18)
 
 if __name__=='__main__':unittest.main(verbosity=2)
