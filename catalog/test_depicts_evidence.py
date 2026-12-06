@@ -114,5 +114,20 @@ class PortraitSearchTest(unittest.TestCase):
   classify=isolated_function('classify',dict(re=re))
   self.assertEqual(classify('Example Person headshot.jpg'),'formal')
 
+
+class PrimaryPortraitTest(unittest.TestCase):
+ def test_primary_image_titles_reject_bad_and_deprecated_values(self):
+  import re
+  parse=isolated_function('primary_image_titles',dict(re=re))
+  def entry(name,rank='normal',snaktype='value'):
+   return dict(rank=rank,mainsnak=dict(snaktype=snaktype,datavalue=dict(value=name)))
+  entity={'claims':{'P18':[entry('Official portrait.jpg'),entry('File:Official portrait.jpg'),entry('Old.jpg','deprecated'),entry('Missing.jpg',snaktype='novalue'),entry('Bad|title.jpg'),entry('Invalid.svg'),entry(None),None,entry('Other portrait.png')]}}
+  self.assertEqual(parse(entity),['Official portrait.jpg','Other portrait.png'])
+ def test_primary_image_titles_handle_empty_claims(self):
+  import re
+  parse=isolated_function('primary_image_titles',dict(re=re))
+  for entity in ({},None,{'claims':[]},{'claims':{'P18':{}}}):
+   self.assertEqual(parse(entity),[])
+
 if __name__=='__main__':unittest.main()
 
