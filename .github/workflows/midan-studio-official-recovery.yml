@@ -1,0 +1,38 @@
+name: Midan Studio official solo portrait recovery
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  recover:
+    if: contains(github.event.head_commit.message, '[recover-official]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-preflight-report
+          run-id: 47716318509
+          github-token: ${{ github.token }}
+          path: strict-report
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.7.2
+          run-id: 47712135128
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Review exact official portrait sources and preserve original pixels
+        run: |
+          python3 -m pip install 'Pillow>=11,<14'
+          python3 catalog/recover_official_solo.py --catalog strict-report/catalog-report.json --photos previous/portraits --out official-recovery
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-official-solo-recovery
+          path: official-recovery/
+          if-no-files-found: error
+          retention-days: 30
