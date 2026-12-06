@@ -1,7 +1,7 @@
 {
-  "version": 2,
-  "baseline": "1.6.8",
-  "notes": "Visual review of actual thumbnails assesses composition only, not facial identity. Source-role conflicts require further confirmation. Keep files intact. Review of the 74 newly retrieved thumbnails and attached source descriptions: source mentions do not prove presence; seven further quarantines and nineteen legacy demotions.",
+  "version": 3,
+  "baseline": "1.6.9 expansion",
+  "notes": "Visual review of actual thumbnails assesses composition only, not facial identity. Source-role conflicts require further confirmation. Keep files intact. Review of the 74 newly retrieved thumbnails and attached source descriptions: source mentions do not prove presence; seven further quarantines and nineteen legacy demotions. Reviewed 53 additional photo thumbnails for composition and source captions. 14 demotions including three source-ambiguous quarantines, plus corrected contextual categories. No visual identity verification.",
   "decisions": [
     {
       "photoId": "p016-v1",
@@ -284,6 +284,90 @@
       "reason": "same-event",
       "note": "لقطة من التصريح نفسه الذي تغطيه p147-v4؛ الصورة الثانية أوضح.",
       "decision": "legacy"
+    },
+    {
+      "photoId": "p073-v2",
+      "reason": "source-name-conflict",
+      "note": "عنوان الملف ووصف المصدر يذكران Donald Trump, Jr.، وليس الاسم الكامل للشخصية المسجلة.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p115-v1",
+      "reason": "single-subject-ambiguous",
+      "note": "المصدر يصف مؤتمراً مشتركاً بين مسؤولين؛ اللقطة تعرض متحدثاً واحداً ولا يحدد وصف الملف صاحب هذه اللقطة تحديداً.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p042-v5",
+      "reason": "single-subject-ambiguous",
+      "note": "وصف المصدر يتناول لقاء مسؤولين، واللقطة تعرض شخصاً واحداً بعيداً عند مكتب؛ لا يحدد الوصف صاحب اللقطة.",
+      "decision": "quarantine"
+    },
+    {
+      "photoId": "p032-v2",
+      "reason": "distant-subject",
+      "note": "لقطة واسعة في الشارع أمام سيارة؛ الأشخاص صغار والوجوه غير واضحة للاستخدام الصحفي.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p038-v3",
+      "reason": "same-event",
+      "note": "لقطة من اجتماع مجموعة المانحين في 13 يوليو 2026 نفسه؛ p038-v4 أوضح وأقرب.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p048-v2",
+      "reason": "masked-context",
+      "note": "لقطة افتتاح قديمة بأقنعة وأشخاص متداخلين؛ غير ملائمة لصورة شخصية عامة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p082-v4",
+      "reason": "same-event",
+      "note": "لقطة واسعة لطاولة من الزيارة نفسها بتاريخ 23 يونيو 2025؛ تبقى اللقطة الأقرب p082-v3.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p111-v3",
+      "reason": "distant-subject",
+      "note": "لقطة قاعة ومحاضرة من 2020، والشخصية صغيرة جداً.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p119-v4",
+      "reason": "distant-subject",
+      "note": "لقطة واسعة لطاولة اجتماع جماعي؛ لا توفر تأطيراً مناسباً للشخصية.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p130-v4",
+      "reason": "obstructed-framing",
+      "note": "ظهر شخص في المقدمة يحجب معظم المشهد ويضعف التكوين.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p130-v5",
+      "reason": "distant-subject",
+      "note": "لقطة منصة واسعة مع جمهور وشاشة؛ الشخصية بعيدة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p137-v4",
+      "reason": "obstructed-framing",
+      "note": "لقطة مراسم بوجوه صغيرة وحجب جزئي من الحضور في المقدمة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p142-v4",
+      "reason": "ambiguous-composition",
+      "note": "لقطة جانبية لمجموعة متداخلة أثناء لقاء؛ لا تناسب صورة شخصية مستقلة.",
+      "decision": "legacy"
+    },
+    {
+      "photoId": "p142-v5",
+      "reason": "distant-subject",
+      "note": "لقطة مراسم واسعة جداً مع صف من الحضور.",
+      "decision": "legacy"
     }
   ],
   "aliases": [
@@ -301,6 +385,88 @@
       "photoId": "p117-v1",
       "sourceName": "Сергей Лавров",
       "note": "Russian name in source description; textual evidence only."
+    }
+  ],
+  "kindOverrides": [
+    {
+      "photoId": "p002-v4",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p014-v2",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p025-v2",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p025-v3",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p027-v8",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p042-v4",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p044-v3",
+      "kind": "statement"
+    },
+    {
+      "photoId": "p067-v2",
+      "kind": "statement"
+    },
+    {
+      "photoId": "p068-v1",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p071-v5",
+      "kind": "formal"
+    },
+    {
+      "photoId": "p077-v3",
+      "kind": "statement"
+    },
+    {
+      "photoId": "p082-v3",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p087-v1",
+      "kind": "statement"
+    },
+    {
+      "photoId": "p094-v3",
+      "kind": "formal"
+    },
+    {
+      "photoId": "p113-v1",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p113-v2",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p121-v6",
+      "kind": "meeting"
+    },
+    {
+      "photoId": "p128-v1",
+      "kind": "formal"
+    },
+    {
+      "photoId": "p138-v3",
+      "kind": "formal"
+    },
+    {
+      "photoId": "p147-v5",
+      "kind": "meeting"
     }
   ]
 }

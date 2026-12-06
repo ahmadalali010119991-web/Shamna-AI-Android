@@ -5,9 +5,11 @@ def apply_review(report,ledger_path=None):
  ledger=json.loads((ledger_path or ROOT/'catalog/editorial_review_167.json').read_text())
  decisions={x['photoId']:x for x in ledger['decisions']}
  aliases={x['photoId']:x for x in ledger['aliases']}
+ kinds={x['photoId']:x['kind'] for x in ledger.get('kindOverrides',[])}
  moved=0;quarantined=0
  for group in report['groups']:
   for v in group['variants']+group['legacy']:
+   if v['id'] in kinds:v['kind']=kinds[v['id']]
    if v['id'] in aliases:
     x=aliases[v['id']];v['sourceName']=x['sourceName'];v['sourceEvidence']='source-name-variant';v['reviewRequired']=True
   for v in list(group['variants']):

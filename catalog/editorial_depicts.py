@@ -27,7 +27,7 @@ for group in old['groups']:
 assert sum(len(g['variants']) for g in groups.values())>=141,'previous reviewed catalog missing'
 from apply_editorial_review import apply_review
 reviewed=apply_review(dict(groups=list(groups.values())))
-assert reviewed['editorialReview']['quarantined']==9
+assert reviewed['editorialReview']['quarantined']==12
 print('Reviewed baseline',reviewed['newPhotos'],reviewed['editorialReview'],flush=True)
 # Persist only definitive content/quality failures. Transient errors are retryable.
 quality_failures={'resolution','tight framing','no reliable face framing','crowd','subject too distant','blur','soft face','post-resize resolution','near duplicate','same event','duplicate'}
@@ -107,6 +107,9 @@ def save(im,path,size,q):
  im=im.copy();im.thumbnail((size,size),Image.Resampling.LANCZOS);im.save(path,'JPEG',quality=q,optimize=True)
 def event_key(source):
  t=urllib.parse.unquote(source).split('File:')[-1].casefold()
+ # European Commission event identifiers share the event number; frame serial is not a new event.
+ ec=re.search(r'p[-_ ]?(\d{6})[-_ ]\d{2}[-_ ]\d{2}',t)
+ if ec:return 'ec-event-'+ec.group(1)
  t=re.sub(r'\.(jpg|jpeg|png|webp)$','',t)
  t=re.sub(r'[_ ]*\([0-9]{1,14}\)$','',t)
  t=re.sub(r'[_ ]+\d{1,14}$','',t)
@@ -218,6 +221,8 @@ def evidence_for(page,names):
   if len(n.strip())<5:continue
   key=normalized_name(n);pat=r'(?<!\w)'+re.escape(key)+r'(?!\w)'
   dm=re.search(pat,desc);tm=re.search(pat,title)
+  # Reject a different same-name person explicitly distinguished by a suffix.
+  if re.search(pat+r'[, ._-]+(?:jr\.?|junior)\b',desc+' '+title,re.I):continue
   # A name mentioned only late in a caption can be a person discussed, not depicted.
   if dm:
    before=desc[max(0,dm.start()-100):dm.start()]

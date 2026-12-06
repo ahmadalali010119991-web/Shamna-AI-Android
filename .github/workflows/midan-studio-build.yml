@@ -1,4 +1,4 @@
-name: Midan Studio 1.6.8 release build
+name: Midan Studio 1.6.9 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -32,8 +32,8 @@ jobs:
       - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.6.7
-          run-id: 47696734070
+          name: Midan-Studio-expanded-catalog-1.6.9
+          run-id: 47703363774
           github-token: ${{ github.token }}
           path: previous
       - name: Recover completed institution catalog
@@ -58,6 +58,7 @@ jobs:
           node catalog/test_geometry.cjs
           node catalog/test_special.cjs
           node catalog/test_no_ai.cjs
+          python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
       - name: Browser render tests for both special templates
         run: python3 catalog/test_special_browser.py
       - name: Build release
@@ -69,14 +70,14 @@ jobs:
           cp institution-input/institution-report.json output/institution-report.json
           cp -r special-test-output output/
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.8-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.8-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.6.8-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.6.9-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.6.9-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.6.9-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.6.8-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.6.9-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.6.8-release-input
+          name: Midan-Studio-v1.6.9-release-input
           path: output/
           if-no-files-found: error
           retention-days: 30
