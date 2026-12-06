@@ -32,3 +32,5 @@ Support explicit attribution-only licenses and the documented OGL, GODL-India, O
 1.6.3: second visual refinement after inspecting generated previews; fill vertical space with larger picture frames and proportionate text, blend portrait edges, test with actual bundled source photos and clearly marked non-news copy.
 
 1.6.4: merge completed 1.6.1 expanded catalog (61 screened photos, 58 people) with tested 1.6.3 visual renderer. Build fails rather than falling back to an older catalog. Actual-photo preview restores both social switches after toggle tests. No new retrieval in this build.
+
+1.6.5: resume the 61-photo high-resolution catalog; retain all previous files, persist definitive quality rejection ledger, prioritize uncovered people, search exact Arabic/English names and explicit transliterations, rotate contexts and search result pages, cap attempts per person per pass. Single-person formal/general framing, no relaxation of resolution/sharpness requirements. No identity guarantee; source-linked review candidates. Preserve all corrected templates.
