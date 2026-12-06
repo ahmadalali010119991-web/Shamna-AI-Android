@@ -21,6 +21,13 @@ jobs:
           run-id: 47712135128
           github-token: ${{ github.token }}
           path: previous
+      - name: Recover source-audited official portrait ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-official-solo-recovery
+          run-id: 47717644497
+          github-token: ${{ github.token }}
+          path: official-recovery
       - name: Expand and audit source-linked photo groups
         run: |
           python3 -m py_compile catalog/editorial_depicts.py
