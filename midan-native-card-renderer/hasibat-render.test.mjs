@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {renderApprovedPrice,validate,slotKinds} from './hasibat-render.mjs';
+const stamp=Date.parse('2026-12-06T07:00:00+03:00'), t=new Date(stamp-60000).toISOString();
+const fixture={kind:'currency',source:'https://sp-today.com/currencies',provider:'SP Today',market:'damascus',publishable:true,sourceUnit:'SYP_NEW',oldPerNew:100,sourceUpdatedAt:t,rows:[
+ {code:'USD',buyNew:154,sellNew:155,sourceUpdatedAt:t},{code:'EUR',buyNew:170,sellNew:171,sourceUpdatedAt:t},{code:'TRY',buyNew:3,sellNew:3.1,sourceUpdatedAt:t}]};
+test('only exact canonical sources allowed into card rendering',()=>{
+ assert.equal(validate(fixture,'currency',stamp).asOf,Date.parse(t));
+ assert.throws(()=>validate({...fixture,source:'https://not-the-operator.example/currencies'},'currency',stamp),/canonical-contract/);
+ assert.throws(()=>validate({...fixture,sourceUnit:'SYP_OLD'},'currency',stamp),/canonical-contract/);
+ assert.throws(()=>validate(fixture,'currency',stamp+15*60000),/stale-or-future/);
+});
+test('stale source returns safely before touching asset providers',async()=>{
+ const urls=[];
+ const f=async url=>{urls.push(url);return Response.json({publishable:false},{status:503});};
+ assert.equal(await renderApprovedPrice('fx',{fetcher:f,clock:()=>stamp}),null);
+ assert.deepEqual(urls,['https://hasibat-web-pilot.hasibat-al-lira-services.workers.dev/api/original-prices/currency']);
+});
+test('existing Damascus windows include 07:00 currencies; avoid off-schedule',()=>{
+ assert.deepEqual(slotKinds(stamp,stamp),['fx']);
+ assert.deepEqual(slotKinds(stamp+120000,stamp+120000),[]);
+ assert.deepEqual(slotKinds(stamp+7200000,stamp+7200000),['gold','fuel']);
+});
