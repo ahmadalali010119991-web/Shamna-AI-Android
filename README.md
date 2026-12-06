@@ -46,3 +46,5 @@ Institution preparation: independent exact-source photo catalog job; 23 new name
 Editorial audit: independent read-only audit of current actual 1.6.7 photos, full-name source metadata checks and exact source license checks, duplicate/near-duplicate screening, explicit per-person deficits. Source evidence does not establish facial identity or editorial appropriateness; all uncertain records remain for review. Does not rebuild the APK or interfere with the expansion job.
 
 Editorial review ledger for the 1.6.7 baseline: 21 specific photo IDs reviewed for composition, source-role conflict, obsolete context and duplicate event. Preserve bytes, demote weak images, quarantine two source-ambiguous entries; three transliteration/source-name variants retained as textual evidence only. Apply to next merged catalog, not to the existing signed release.
+
+Quarantine enforcement: exclude source-ambiguous entries from all gallery/thumbnail selections and block direct selection. Preserve files for audit. Show screened count out of five separately from manually added photos. No release triggered until the expansion artifact is complete.
