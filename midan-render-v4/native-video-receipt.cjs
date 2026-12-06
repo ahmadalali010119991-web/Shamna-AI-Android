@@ -30,6 +30,20 @@ async function findVideoReceipt(client,raw,clock=Date.now){
  const m=await client.getMessages(entity,{ids:Array.from({length:48},(_,n)=>req.after+n+1)});
  if(!Array.isArray(m)||m.length>48)throw Error('invalid_response');
  const hits=m.map(x=>observe(x,req)).filter(Boolean);
- return hits.length===0?{state:'not_observed'}:hits.length!==1?{state:'ambiguous'}:{state:'matched',receipt:hits[0]};
+ const stats={returned:0,inWindow:0,matchingLink:0,matchingContent:0,matchingSize:0,freshVideos:0};
+ for(const x of m){
+  if(!x||String(x.peerId?.channelId??'')!==peerId||!Number.isSafeInteger(x.id))continue;
+  stats.returned++;
+  const date=x.date instanceof Date?Math.floor(x.date.getTime()/1000):x.date;
+  if(!Number.isSafeInteger(date)||date*1000<req.observedAt-30000||date*1000>req.observedAt+600000)continue;
+  stats.inWindow++;
+  const d=x.media?.document,v=d?.attributes?.some(y=>y.className==='DocumentAttributeVideo');
+  if(!v)continue;
+  stats.freshVideos++;
+  if(typeof x.message==='string'&&x.message.length<=30000&&sha(normalize(x.message))===req.captionSha256)stats.matchingContent++;
+  if(Number(d.size?.toString())===req.videoBytes)stats.matchingSize++;
+  if(x.replyMarkup?.rows?.some(row=>row.buttons?.some(b=>b.url===origin+req.articleId)))stats.matchingLink++;
+ }
+ return hits.length===0?{state:'not_observed',stats}:hits.length!==1?{state:'ambiguous',stats}:{state:'matched',receipt:hits[0]};
 }
 module.exports={validate,observe,findVideoReceipt};
