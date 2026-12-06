@@ -1,0 +1,22 @@
+name: Midan Studio offline Cairo typography verification
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: contains(github.event.head_commit.message, '[font-test]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Bundle licensed fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends fonts-vazirmatn fonts-noto-core fonts-hosny-amiri
+          python3 catalog/embed_fonts.py
+      - name: Verify Cairo ExtraBold default and font selection
+        run: python3 catalog/test_cairo_browser.py
