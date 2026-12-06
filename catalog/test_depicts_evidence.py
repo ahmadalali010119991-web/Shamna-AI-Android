@@ -14,4 +14,10 @@ class DepictsTest(unittest.TestCase):
   self.assertEqual(depicts_ids({'statements':{'P180':[{'mainsnak':{'datavalue':{'value':{'numeric-id':123,'entity-type':'item'}}}}]}}),{'Q123'})
  def test_missing(self):
   self.assertEqual(depicts_ids({}),set())
+ def test_empty_statements_array(self):
+  self.assertEqual(depicts_ids({'statements':[]}),set())
+ def test_bad_values(self):
+  self.assertEqual(depicts_ids({'statements':{'P180':[None,{'mainsnak':None},{'mainsnak':{'datavalue':None}}]}}),set())
+ def test_unknown_snak(self):
+  self.assertFalse(exact_depiction({'statements':{'P180':[{'mainsnak':{'snaktype':'somevalue'}}]}},'Q123'))
 if __name__=='__main__':unittest.main()

@@ -38,6 +38,9 @@ for gid,group in groups.items():
  for v in group['variants']+group['legacy']:
   if v.get('source'):attempted.add((gid,v['source']))
 initial_attempts=len(attempted)
+# Only record searches whose returned candidate list was fully consumed.
+search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<5}
+initial_searches=len(search_ledger)
 def get(host,path,maxsize=8_000_000):
  global limited,requests
  if limited:raise ValueError('rate limit cooldown')
@@ -227,9 +230,13 @@ def lookup_categories():
  # Resolve canonical English Wikipedia pages in batches, then exact Commons
  # category properties. A category is a discovery source, not identity proof.
  mapped={};cat={};labels={};human_qids={}
- for offset in range(0,len(seed),20):
+ for gid,v in old.get('canonicalPeople',{}).items():
+  if gid in byid and isinstance(v,dict) and v.get('title')==byid[gid]['title'] and re.fullmatch(r'Q[1-9]\d*',str(v.get('qid',''))):
+   human_qids[gid]=v['qid'];cat[gid]=v.get('category','');labels[gid]=v.get('labels',[])
+ unresolved=[e for e in seed if e['id'] not in human_qids]
+ for offset in range(0,len(unresolved),20):
   if stop():break
-  batch=seed[offset:offset+20]
+  batch=unresolved[offset:offset+20]
   try:
    data=api('en.wikipedia.org',action='query',titles='|'.join(e['title'] for e in batch),prop='pageprops',ppprop='wikibase_item',redirects=1)['query']
    by={normalized_name(x['title']):x for x in data.get('pages',{}).values()}
@@ -333,14 +340,20 @@ for phase in range(5):
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
+  if (e['id'],phase) in search_ledger:continue
   try:
-   count=0
-   for m in candidates(e,phase):
-    if stop() or count>=3:break
+   count=0; exhausted=True
+   options=candidates(e,phase)
+   for m in options:
+    if stop() or count>=3:
+     exhausted=False;break
     if (e['id'],m['source']) in attempted:continue
     before=download_count;n=len(groups[e['id']]['variants'])
     add(e,m);count+=download_count-before
     if len(groups[e['id']]['variants'])>=5:break
+   # Empty results can reflect a transient search/index problem. Keep retryable.
+   # Do not mark any search exhausted after a partial network operation.
+   if exhausted and options and not stop() and len(groups[e['id']]['variants'])>=5:search_ledger.add((e['id'],phase))
   except Exception as ex:
    details.append({'id':e['id'],'reason':str(ex)[:180]});print('Candidate lookup',e['id'],str(ex)[:140],flush=True)
  if stop():break
@@ -348,6 +361,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage')},flush=True)
+print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)

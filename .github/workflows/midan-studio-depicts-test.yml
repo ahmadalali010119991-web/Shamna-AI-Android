@@ -1,0 +1,19 @@
+name: Midan Studio catalog metadata regression tests
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: contains(github.event.head_commit.message, '[depicts-test]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Validate source and metadata edge cases
+        run: |
+          python3 -m py_compile catalog/editorial_depicts.py catalog/depicts_evidence.py catalog/recover_reviewed_expansion.py
+          python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
