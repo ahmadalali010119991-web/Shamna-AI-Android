@@ -26,3 +26,5 @@ Support explicit attribution-only licenses and the documented OGL, GODL-India, O
 1.6.0: independent quote and two-photo official editorial templates, shared local PNG/share pipeline, separate zoom/pan, swap, heading, speaker, role, five ratios and social footer. Own brand, not official government branding. Preserve catalog and demote five repetitive images; fixed syntax of the separate high-quality image collection program. Additional collection remains independent of release.
 
 1.6.1: large bounded source-based catalog expansion; batched recovery of attributed originals, round-robin exact-name searches, high-resolution/blur/framing and duplicate checks, stop on HTTP 429 or time budget, preserve previous image bytes and templates. New auto-screened candidates explicitly require editorial identity/source review.
+
+1.6.2: visual redesign based on user feedback; large adaptive pictures, separated decorative blur, compact quote/statement paper panels, enlarged branding and footer, reset inherited zoom when changing templates, independent controls. Recover latest completed catalog without restarting retrieval. Browser portrait/landscape geometry regression tests.

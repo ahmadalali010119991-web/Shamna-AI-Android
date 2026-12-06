@@ -9,21 +9,22 @@ script=r"""
 (async()=>{
 const results=[],check=(v,n)=>{if(!v)throw Error(n);results.push(n)};
 function fixture(c){const x=document.createElement('canvas');x.width=1920;x.height=1080;const b=x.getContext('2d');b.fillStyle=c;b.fillRect(0,0,x.width,x.height);b.fillStyle='#edc280';b.fillRect(700,110,520,860);return x;}
+function sample(w,h,c){const x=document.createElement('canvas');x.width=w;x.height=h;const b=x.getContext('2d');const gr=b.createLinearGradient(0,0,w,h);gr.addColorStop(0,c);gr.addColorStop(1,'#a58a61');b.fillStyle=gr;b.fillRect(0,0,w,h);b.fillStyle='#35455d';b.beginPath();b.ellipse(w*.5,h*.78,w*.32,h*.42,0,0,Math.PI*2);b.fill();b.fillStyle='#c7a781';b.beginPath();b.ellipse(w*.5,h*.30,w*.17,h*.16,0,0,Math.PI*2);b.fill();return x;}
 function put(name){const x=document.createElement('pre');x.id=name;x.textContent=C.toDataURL('image/png').split(',')[1];document.body.append(x);}
 try{
  check(templateMode==='news','default news');
- photo=fixture('#26465f');firstName='صورة اختبار';$('news').value='هذا نص توضيحي لا يمثل تصريحاً حقيقياً.';
+ photo=sample(1080,1440,'#26465f');firstName='صورة اختبار';$('news').value='هذا نص توضيحي لا يمثل تصريحاً حقيقياً.';
  switchTemplate('quote');$('speakerName').value='اسم الشخصية';$('speakerRole').value='الصفة الرسمية';$('badgeType').value='تنويه';
- check(render(),'quote renders');check(C.width===1200&&C.height===1500,'quote default 4:5');put('quotePNG');
+ check(render(),'quote renders');check($('photoFit').value==='auto'&&$('zoom').value==='100','special auto framing resets');const r=editorialGeometry(1080,1440,790,1350,'auto',1,.5,.5);check(r.dw>=790*.90&&Math.abs(r.dw/r.dh-.75)<1e-8,'portrait fills width without distortion');check(C.width===1200&&C.height===1500,'quote default 4:5');put('quotePNG');
  for(const ratio of Object.keys(formats)){ $('ratio').value=ratio;check(render(),'quote '+ratio);check(C.width===formats[ratio][0]&&C.height===formats[ratio][1],'quote dimensions '+ratio); }
  $('news').value='';check(!render()&&$('save').disabled,'empty quote blocks export');$('news').value='نص تجريبي للبيان؛ لا يمثل خبراً حقيقياً.';
- switchTemplate('official');$('officialTitle').value='عنوان البيان التجريبي';$('officialOrg').value='الجهة الناشرة';secondPhoto=fixture('#566955');secondName='صورة ثانية';$('thumb').src=photo.toDataURL();$('thumb2').src=secondPhoto.toDataURL();
- check(render(),'official with two pictures');put('officialPNG');const first=photo,second=secondPhoto;$('swapPhotos').click();check(photo===second&&secondPhoto===first,'swap preserves both images');
+ switchTemplate('official');$('officialTitle').value='عنوان البيان التجريبي';$('officialOrg').value='الجهة الناشرة';secondPhoto=sample(1920,1080,'#566955');secondName='صورة ثانية';$('thumb').src=photo.toDataURL();$('thumb2').src=secondPhoto.toDataURL();
+ check(render(),'official with two pictures');put('officialPNG');const auto=editorialGeometry(1920,1080,550,550,'auto',1,.5,.5);check(auto.dw>=550&&auto.dh>400&&Math.abs(auto.dw/auto.dh-1920/1080)<1e-8,'landscape large in statement frame');const first=photo,second=secondPhoto;$('swapPhotos').click();check(photo===second&&secondPhoto===first,'swap preserves both images');
  $('zoom2').value=60;check(render(),'second zoom 60 percent');check($('zoomValue2').textContent==='60%','second zoom label');
  for(const ratio of Object.keys(formats)){ $('ratio').value=ratio;check(render(),'official '+ratio); }
  $('specialFB').checked=false;check(render(),'facebook toggle');$('specialTG').checked=false;check(render(),'telegram toggle');
  $('officialTitle').value='';check(!render(),'missing title blocks export');$('officialTitle').value='عنوان البيان التجريبي';$('news').value='طويل '.repeat(4500);check(!render(),'overflow blocks export');
- $('news').value='خبر عادي تجريبي';switchTemplate('news');check(render(),'ordinary template still works');check(!document.getElementById('specialFields').getBoundingClientRect().height,'special fields hidden');
+ $('news').value='خبر عادي تجريبي';switchTemplate('news');check($('photoFit').value==='contain','news contain unchanged');check(render(),'ordinary template still works');check(!document.getElementById('specialFields').getBoundingClientRect().height,'special fields hidden');
  const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:true,results});document.body.append(el);
 }catch(e){const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:false,results,error:String(e.stack||e)});document.body.append(el);}
 })();
