@@ -1,0 +1,66 @@
+name: Midan Studio strict catalog release preflight
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: contains(github.event.head_commit.message, '[solo-preflight]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.7.2
+          run-id: 47712135128
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-institution-catalog
+          run-id: 47689926875
+          github-token: ${{ github.token }}
+          path: institution-input
+      - name: Recover reviewed catalog without building or signing an APK
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 catalog/recover_reviewed_expansion.py
+          python3 catalog/merge_institutions.py
+          node catalog/test_institutions.cjs
+          node catalog/test_geometry.cjs
+          node catalog/test_special.cjs
+          node catalog/test_no_ai.cjs
+          python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
+      - name: Verify the embedded catalog and all selected assets
+        run: |
+          PYTHONPATH=catalog python3 - <<'PY'
+          import json,pathlib,hashlib
+          from solo_catalog import VISUAL_MULTI,VISUAL_UNCERTAIN
+          root=pathlib.Path('.');a=root/'app/src/main/assets'
+          r=json.loads((root/'catalog-report.json').read_text());h=(a/'index.html').read_text()
+          catalog=json.loads(h.split('const bundledCatalog=',1)[1].split('; /* CI_CATALOG */',1)[0])
+          assert catalog==r['groups']
+          blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN);count=0
+          for g in catalog:
+              assert len(g['variants'])<=5
+              for v in g['variants']:
+                  assert v['id'] not in blocked and not v.get('quarantined') and not v.get('soloExcluded')
+                  assert v.get('soloScreen')=='single-frontal-no-separate-profile'
+                  for suf in ('.jpg','-thumb.jpg'):
+                      n=v['id']+suf
+                      assert (a/'portraits'/n).read_bytes()==(root/'previous/portraits'/n).read_bytes(),n
+                  count+=1
+          assert count==r['newPhotos'] and count>0
+          print('Preflight: selectable candidates',count,'missing to 740',740-count,'groups',len(catalog),'blocked',len(blocked))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-strict-preflight-report
+          path: catalog-report.json
+          if-no-files-found: error
+          retention-days: 30
