@@ -16,18 +16,51 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-v1.6.7-release-input
-          run-id: 47696733983
+          name: Midan-Studio-expanded-catalog-1.7.0
+          run-id: 47706196877
           github-token: ${{ github.token }}
           path: previous
-      - name: Audit existing photographs and source metadata
+      - name: Audit existing photographs and stored source evidence offline
         run: |
           python3 -m py_compile catalog/audit_editorial.py
           python3 -m pip install 'Pillow>=11,<14'
-          python3 catalog/audit_editorial.py --catalog previous/catalog-report.json --apk previous/Midan-Studio-v1.6.7-unsigned.apk --out photo-audit
+          python3 catalog/audit_editorial.py --catalog previous/catalog-report.json --photos previous/portraits --out photo-audit --offline
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-v1.6.9-release-input
+          run-id: 47706196883
+          github-token: ${{ github.token }}
+          path: baseline
+      - name: Produce contact sheets of 56 new portraits and source index
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          from PIL import Image, ImageOps, ImageDraw
+          root=pathlib.Path('.')
+          current=json.loads((root/'previous/catalog-report.json').read_text())
+          baseline=json.loads((root/'baseline/catalog-report.json').read_text())
+          known={v['id'] for g in baseline['groups'] for v in g['variants']+g['legacy']}
+          seed={e['id']:e for e in json.loads((root/'catalog/seed.json').read_text())}
+          photos=[dict(v,person=seed[g['id']]['name'],personId=g['id']) for g in current['groups'] for v in g['variants'] if v['id'] not in known and not v.get('quarantined')]
+          assert len(photos)==56, len(photos)
+          out=root/'photo-audit'
+          (out/'new-source-index.json').write_text(json.dumps(photos,ensure_ascii=False,indent=2))
+          for offset in range(0,len(photos),16):
+              batch=photos[offset:offset+16]
+              board=Image.new('RGB',(1120,((len(batch)+3)//4)*240),'white')
+              draw=ImageDraw.Draw(board)
+              for i,v in enumerate(batch):
+                  x,y=(i%4)*280,(i//4)*240
+                  with Image.open(root/'previous/portraits'/(v['id']+'-thumb.jpg')) as im:
+                      thumb=ImageOps.contain(im.convert('RGB'),(264,210))
+                      board.paste(thumb,(x+(280-thumb.width)//2,y+4))
+                  draw.text((x+8,y+220),v['id']+' '+str(v.get('kind','')),fill='black')
+              board.save(out/f'new-{offset//16+1:02}.jpg',quality=92)
+          print('New portrait candidates:',len(photos))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-audit-1.6.7
+          name: Midan-Studio-editorial-audit-1.7.0
           path: photo-audit/
           if-no-files-found: error
           retention-days: 30
