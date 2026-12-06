@@ -1,4 +1,4 @@
-name: Midan Studio 1.4.1 release build
+name: Midan Studio 1.4.2 release build
 on:
   push:
     branches: [midan-studio-v1.2-apk-build]
@@ -9,7 +9,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -31,14 +31,14 @@ jobs:
       - name: Recover previously downloaded portraits
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-v1.4.0-release-input
-          run-id: 47658728953
+          name: Midan-Studio-v1.4.1-release-input
+          run-id: 47659194976
           github-token: ${{ github.token }}
           path: previous
       - name: Download verified, licensed portrait library
         run: |
           python3 -c 'import PIL' || python3 -m pip install Pillow
-          python3 catalog/extend_catalog.py
+          python3 catalog/complete_catalog.py
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
@@ -46,14 +46,57 @@ jobs:
           mkdir -p output
           cp catalog-report.json output/catalog-report.json
           B="$ANDROID_HOME/build-tools/35.0.0"
-          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.4.1-unsigned.apk
-          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.4.1-unsigned.apk
-          "$B/aapt" dump badging output/Midan-Studio-v1.4.1-unsigned.apk | tee output/package.txt
+          "$B/zipalign" -f -p 4 app/build/outputs/apk/release/app-release-unsigned.apk output/Midan-Studio-v1.4.2-unsigned.apk
+          "$B/zipalign" -c -v 4 output/Midan-Studio-v1.4.2-unsigned.apk
+          "$B/aapt" dump badging output/Midan-Studio-v1.4.2-unsigned.apk | tee output/package.txt
           cp "$B/lib/apksigner.jar" output/apksigner.jar
-          (cd output && sha256sum Midan-Studio-v1.4.1-unsigned.apk apksigner.jar > SHA256SUMS.txt)
+          (cd output && sha256sum Midan-Studio-v1.4.2-unsigned.apk apksigner.jar > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-v1.4.1-release-input
+          name: Midan-Studio-v1.4.2-release-input
           path: output/
           if-no-files-found: error
-          retention-days: 7
+          retention-days: 30
+
+  native-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build debug and instrumentation test APKs
+        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android 14 actual library migration test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb install app/build/outputs/apk/debug/app-debug.apk
+            adb install app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
+            adb shell am instrument -w -r -e class com.midanalkhabar.studio.LibraryMigrationTest com.midanalkhabar.studio.test/android.test.InstrumentationTestRunner | tee native-test.txt
+            grep -F 'OK (1 test)' native-test.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Midan-Studio-v1.4.2-native-test
+          path: native-test.txt
+          if-no-files-found: warn
+          retention-days: 30

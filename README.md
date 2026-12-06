@@ -8,3 +8,5 @@ Independent Android project. Five aspect ratios and five optional badges. Curate
 Priority refresh preserves existing verified assets, requests a small named batch, and stops on HTTP 429; device resolver has a rate-limit cooldown.
 
 1.4.1: separate local photo files and thumbnails, atomic metadata index, migrate the old JSON library without deleting backup, no 100-image cap. Preserve previous bundled portraits and extend with paced Wikidata/Commons requests; stop on HTTP 429.
+
+1.4.2: preserve earlier assets, inspect alternative P18 images and report missing records; paced requests stop at HTTP 429. Add Android instrumentation regression test for legacy migration, >100 photos, valid JPEG, failed writes and deletion. No production signing material in CI.
