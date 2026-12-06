@@ -38,6 +38,8 @@ for gid,group in groups.items():
  for v in group['variants']+group['legacy']:
   if v.get('source'):attempted.add((gid,v['source']))
 initial_attempts=len(attempted)
+# Only accepted files and definitive failures survive across batches.
+durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
 search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<5}
 initial_searches=len(search_ledger)
@@ -134,8 +136,8 @@ def add(e,m):
    if im.width*im.height>60_000_000:raise ValueError('pixel count')
    im=ImageOps.exif_transpose(im).convert('RGB');reason=quality(im,m['kind'])
    if reason:
-    stats['rejected '+reason]+=1;details.append({'id':e['id'],'source':m['source'],'reason':reason})
     if reason=='resolution' and url!=m['urls'][-1]:continue
+    stats['rejected '+reason]+=1;details.append({'id':e['id'],'source':m['source'],'reason':reason})
     return
    digest=hashlib.sha256(im.resize((128,128)).tobytes()).hexdigest()
    if digest in hashes:stats['duplicate']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'duplicate'});return
@@ -292,16 +294,22 @@ def candidates(e,phase):
  desired=next((x for x in [('statement','press conference'),('meeting','meeting'),('field','visit'),('formal','portrait')] if x[0] not in have),('statement','speech'))
  queries=[(name,desired[1],0),(ar,'',0),(name,'',20),(names[min(2,len(names)-1)],'',0),(name,contexts[phase%len(contexts)],0)]
  q,term,offset=queries[phase%len(queries)]
- if len(q.strip())<3:return []
+ if len(q.strip())<3:return [],False
  search='"'+q.replace('"','')+'" '+term+' filetype:bitmap'
- structured=[]
+ structured=[];complete=True
  try:structured=structured_candidates(e,phase)
- except Exception as ex:print('Structured source search',e['id'],str(ex)[:140],flush=True)
+ except Exception as ex:
+  complete=False;print('Structured source search',e['id'],str(ex)[:140],flush=True)
  result=[]
  if phase==0 and categories.get(e['id']):
   try:result.extend(getpages(generator='categorymembers',gcmtitle='Category:'+categories[e['id']],gcmtype='file',gcmlimit=40))
-  except Exception as ex:print('Category files',e['id'],str(ex)[:100],flush=True)
- if not stop():result.extend(getpages(generator='search',gsrnamespace=6,gsrsearch=search,gsrlimit=30,gsroffset=offset))
+  except Exception as ex:
+   complete=False;print('Category files',e['id'],str(ex)[:100],flush=True)
+ if not stop():
+  try:result.extend(getpages(generator='search',gsrnamespace=6,gsrsearch=search,gsrlimit=30,gsroffset=offset))
+  except Exception as ex:
+   complete=False;print('Text source search',e['id'],str(ex)[:140],flush=True)
+ else:complete=False
  found=list(structured)
  seen={m['source'] for m in found}
  for page in result:
@@ -311,7 +319,7 @@ def candidates(e,phase):
   if m and (e['id'],m['source']) not in attempted and m['source'] not in seen:
    m['sourceEvidence']=ev[0];m['sourceName']=ev[1];m['qidCategory']=categories.get(e['id'],'');found.append(m);seen.add(m['source'])
  found.sort(key=lambda m:(m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement',m['kind']=='general',m['kind']=='formal'))
- return found
+ return found,complete and not stop()
 # Named source pages researched separately. Exact titles are required, and
 # the same quality, license, similarity and event gates still apply.
 target_path=root/'catalog/targeted_sources.json'
@@ -348,17 +356,22 @@ for phase in range(5):
   if (e['id'],phase) in search_ledger:continue
   try:
    count=0; exhausted=True
-   options=candidates(e,phase)
+   options,complete=candidates(e,phase)
    for m in options:
     if stop() or count>=3:
      exhausted=False;break
     if (e['id'],m['source']) in attempted:continue
-    before=download_count;n=len(groups[e['id']]['variants'])
+    before=download_count;n=len(groups[e['id']]['variants']);detail_start=len(details)
     add(e,m);count+=download_count-before
+    marker=(e['id'],m['source'])
+    if len(groups[e['id']]['variants'])>n or any(d.get('reason') in quality_failures for d in details[detail_start:] if (d.get('id'),d.get('source'))==marker):
+     durable_attempts.add(marker)
     if len(groups[e['id']]['variants'])>=5:break
-   # Empty results can reflect a transient search/index problem. Keep retryable.
-   # Do not mark any search exhausted after a partial network operation.
-   if exhausted and options and not stop() and len(groups[e['id']]['variants'])>=5:search_ledger.add((e['id'],phase))
+   # Keep empty, partial, transient-failure and adaptive phase-zero searches retryable.
+   # Static nonempty phases may be saved even for a person still below five,
+   # but only after every returned candidate has a durable outcome.
+   if phase!=0 and complete and exhausted and options and not stop() and all((e['id'],m['source']) in durable_attempts for m in options):
+    search_ledger.add((e['id'],phase))
   except Exception as ex:
    details.append({'id':e['id'],'reason':str(ex)[:180]});print('Candidate lookup',e['id'],str(ex)[:140],flush=True)
  if stop():break
