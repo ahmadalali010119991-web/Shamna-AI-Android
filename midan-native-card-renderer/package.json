@@ -8,10 +8,11 @@
   },
   "scripts": {
     "start": "node server.mjs",
-    "check": "node --check server.mjs && node --check template.mjs && node --check asset-fetch.mjs && node --test template.test.mjs asset-fetch.test.mjs"
+    "check": "node --check server.mjs && node --check template.mjs && node --check asset-fetch.mjs && node --test template.test.mjs asset-fetch.test.mjs && node --test hasibat-render.test.mjs"
   },
   "dependencies": {
     "skia-canvas": "3.0.8",
-    "sharp": "0.34.5"
+    "sharp": "0.34.5",
+    "@napi-rs/canvas": "0.1.80"
   }
 }
