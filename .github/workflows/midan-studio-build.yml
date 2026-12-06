@@ -32,8 +32,8 @@ jobs:
       - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.7.2
-          run-id: 47712135128
+          name: Midan-Studio-expanded-catalog-1.7.3
+          run-id: 47715243330
           github-token: ${{ github.token }}
           path: previous
       - name: Recover completed institution catalog
@@ -50,6 +50,13 @@ jobs:
           run-id: 47717644497
           github-token: ${{ github.token }}
           path: official-recovery
+      - name: Recover completed live source review
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-live-source-review-1.7.2
+          run-id: 47717331566
+          github-token: ${{ github.token }}
+          path: strict-source-review
       - name: Recover both completed catalogs
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
