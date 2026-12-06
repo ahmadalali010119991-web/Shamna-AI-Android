@@ -1,0 +1,39 @@
+name: Midan Studio editorial catalog expansion
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  expand:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[expand-catalog]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-v1.6.6-release-input
+          run-id: 47695698204
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Expand and audit source-linked photo groups
+        run: |
+          python3 -m py_compile catalog/editorial_five.py
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 catalog/editorial_five.py
+      - name: Package verified catalog data and images
+        run: |
+          mkdir -p expansion-output
+          cp catalog-report.json expansion-output/
+          cp -r app/src/main/assets/portraits expansion-output/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.6.7
+          path: expansion-output/
+          if-no-files-found: error
+          retention-days: 30
