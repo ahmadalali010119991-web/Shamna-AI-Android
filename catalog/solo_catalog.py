@@ -1,0 +1,69 @@
+"""Conservative offline screening; never infer the identity of a detected face."""
+import argparse, ast, collections, json, pathlib
+from PIL import Image, ImageOps, ImageDraw, ImageEnhance
+import cv2,numpy as np
+ROOT=pathlib.Path(__file__).resolve().parents[1]
+def load_screen():
+    source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
+    names={'face','profile','distinct_profile','quality'}
+    nodes=[n for n in source.body if (isinstance(n,ast.FunctionDef) and n.name in names) or (isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id in names for t in n.targets))]
+    env=dict(cv2=cv2,np=np)
+    exec(compile(ast.Module(body=nodes,type_ignores=[]),'<catalog screen>','exec'),env)
+    return env['quality']
+def rescreen(report,photos,screen):
+    reasons=collections.Counter()
+    removed=[]
+    for group in report['groups']:
+        for v in list(group['variants']):
+            try:
+                with Image.open(photos/(v['id']+'.jpg')) as im:
+                    reason=screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general'))
+            except Exception as e:
+                reason='unreadable image'
+            v['editorialSoloVerified']=False
+            if reason:
+                group['variants'].remove(v);group['legacy'].append(v)
+                v.update(soloExcluded=True,soloScreen=reason,reviewRequired=True,reviewReason='Solo screening: '+reason)
+                removed.append(dict(id=v['id'],personId=group['id'],reason=reason,source=v.get('source')))
+                reasons[reason]+=1
+            else:
+                v.update(soloScreen='single-frontal-no-separate-profile',reviewRequired=True)
+                reasons['initial single-face pass']+=1
+    coverage={g['id']:len(g['variants']) for g in report['groups']}
+    report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
+    return report
+def prepare_derivative(original,destination,box):
+    # Crop only when editorially confirmed coordinates are supplied explicitly.
+    # No face replacement, no invented details, no upscaling.
+    with Image.open(original) as im:
+        im=ImageOps.exif_transpose(im).convert('RGB')
+        x0,y0,x1,y1=box
+        if not (0<=x0<x1<=im.width and 0<=y0<y1<=im.height):raise ValueError('invalid crop')
+        im=im.crop(box)
+        if min(im.size)<1080 or max(im.size)<1920:raise ValueError('crop resolution')
+        im=ImageEnhance.Contrast(im).enhance(1.03)
+        im=ImageEnhance.Sharpness(im).enhance(1.08)
+        if load_screen()(im):raise ValueError('derivative does not pass solo screen')
+        im.save(destination,'JPEG',quality=95)
+    return dict(derivative=True,synthetic=False,editDescription='Editorially selected crop; modest contrast and sharpness; no generative alteration',crop=list(box),reviewRequired=True,editorialSoloVerified=False)
+def main():
+    p=argparse.ArgumentParser();p.add_argument('--catalog',type=pathlib.Path,required=True);p.add_argument('--photos',type=pathlib.Path,required=True);p.add_argument('--out',type=pathlib.Path,required=True);a=p.parse_args()
+    a.out.mkdir(parents=True,exist_ok=True)
+    data=rescreen(json.loads(a.catalog.read_text()),a.photos,load_screen())
+    (a.out/'catalog-report.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
+    seed={x['id']:x for x in json.loads((ROOT/'catalog/seed.json').read_text())}
+    rows=[dict(id=g['id'],name=seed[g['id']]['name'],screened=len(g['variants']),missing=5-len(g['variants'])) for g in data['groups']]
+    (a.out/'coverage.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+    for label,photos in [('pass',[v for g in data['groups'] for v in g['variants']]),('excluded',[v for g in data['groups'] for v in g['legacy'] if v.get('soloExcluded')])]:
+        for off in range(0,len(photos),16):
+            batch=photos[off:off+16];board=Image.new('RGB',(1120,((len(batch)+3)//4)*240),'white');draw=ImageDraw.Draw(board)
+            for i,v in enumerate(batch):
+                x,y=i%4*280,i//4*240
+                try:
+                    with Image.open(a.photos/(v['id']+'-thumb.jpg')) as im:
+                        t=ImageOps.contain(im.convert('RGB'),(264,210));board.paste(t,(x+(280-t.width)//2,y+4))
+                except OSError:pass
+                draw.text((x+8,y+220),v['id'],fill='black')
+            board.save(a.out/f'{label}-{off//16+1:02}.jpg',quality=90)
+    print(dict(screened=data['newPhotos'],missing=740-data['newPhotos'],peopleAtFive=data['peopleWithFive'],reasons=data['soloAudit']['reasons']),flush=True)
+if __name__=='__main__':main()
