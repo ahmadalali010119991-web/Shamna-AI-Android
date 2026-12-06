@@ -49,6 +49,26 @@ def recover_reviewed_originals(report,photos):
         v.update(soloExcluded=False,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='official source audit',reviewRequired=True)
     return accepted
 
+def merge_source_reviews(report):
+    # These are source metadata decisions only, never facial identity approvals.
+    rows={}
+    for rel,kind in [('strict-source-review/source-review-index.json','live source metadata audit'),('official-recovery/recovery-source-review.json','targeted official source audit')]:
+        p=ROOT/rel
+        if not p.is_file():continue
+        for row in json.loads(p.read_text()):
+            key=(row.get('photoId'),row.get('personId'),row.get('source'))
+            if row.get('sourceMetadataPassed') is True:
+                rows[key]=kind
+    for g in report['groups']:
+        for v in g['variants']+g['legacy']:
+            kind=rows.get((v['id'],g['id'],v.get('source')))
+            if kind:
+                v.update(sourceMetadataPassed=True,sourceReview=kind,editorialIdentityConfirmed=False,reviewRequired=True)
+    active=[v for g in report['groups'] for v in g['variants']]
+    report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
+    report['perPersonReviewCoverage']={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=max(0,5-len(g['variants']))) for g in report['groups']}
+    return report
+
 def rescreen(report,photos,screen):
     recovered=recover_reviewed_originals(report,photos)
     reasons=collections.Counter()
@@ -74,7 +94,7 @@ def rescreen(report,photos,screen):
                 else:reasons['initial single-face pass']+=1
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
-    return report
+    return merge_source_reviews(report)
 def prepare_derivative(original,destination,box):
     # Crop only when editorially confirmed coordinates are supplied explicitly.
     # No face replacement, no invented details, no upscaling.
