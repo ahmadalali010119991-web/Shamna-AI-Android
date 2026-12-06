@@ -28,3 +28,5 @@ Support explicit attribution-only licenses and the documented OGL, GODL-India, O
 1.6.1: large bounded source-based catalog expansion; batched recovery of attributed originals, round-robin exact-name searches, high-resolution/blur/framing and duplicate checks, stop on HTTP 429 or time budget, preserve previous image bytes and templates. New auto-screened candidates explicitly require editorial identity/source review.
 
 1.6.2: visual redesign based on user feedback; large adaptive pictures, separated decorative blur, compact quote/statement paper panels, enlarged branding and footer, reset inherited zoom when changing templates, independent controls. Recover latest completed catalog without restarting retrieval. Browser portrait/landscape geometry regression tests.
+
+1.6.3: second visual refinement after inspecting generated previews; fill vertical space with larger picture frames and proportionate text, blend portrait edges, test with actual bundled source photos and clearly marked non-news copy.

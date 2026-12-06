@@ -25,6 +25,11 @@ try{
  $('specialFB').checked=false;check(render(),'facebook toggle');$('specialTG').checked=false;check(render(),'telegram toggle');
  $('officialTitle').value='';check(!render(),'missing title blocks export');$('officialTitle').value='عنوان البيان التجريبي';$('news').value='طويل '.repeat(4500);check(!render(),'overflow blocks export');
  $('news').value='خبر عادي تجريبي';switchTemplate('news');check($('photoFit').value==='contain','news contain unchanged');check(render(),'ordinary template still works');check(!document.getElementById('specialFields').getBoundingClientRect().height,'special fields hidden');
+ // Real source photos from the bundled gallery, with conspicuous test-only copy.
+ photo=await decodeData('portraits/p066-v2.jpg');switchTemplate('quote');$('speakerName').value='معاينة تصميم';$('speakerRole').value='اختبار بصري — ليس تصريحاً';$('badgeType').value='';$('news').value='هذه معاينة تجريبية لتوزيع النص والصورة في القالب الجديد.\nيُختبر هنا وضوح الخط وتوازن المساحات، ولا تُنسب هذه الكلمات إلى الشخصية الظاهرة.';
+ check(render(),'actual portrait quote preview');put('quoteRealPNG');
+ switchTemplate('official');secondPhoto=await decodeData('portraits/p027-v1.jpg');$('officialTitle').value='معاينة تجريبية لقالب البيان الرسمي';$('officialOrg').value='اختبار بصري — ليس بياناً حقيقياً';$('news').value='يختبر هذا النص توزيع العنوان والمتن والصورتين داخل القالب. صُممت البطاقة لتستوعب الفقرات القصيرة والمتوسطة دون فراغات مبالغ فيها.\n\nهذه معاينة للتصميم فقط، ولا تتضمن معلومات عن حدث حقيقي أو تصريح صادر عن أي شخصية.';
+ check(render(),'actual two-photo statement preview');put('officialRealPNG');
  const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:true,results});document.body.append(el);
 }catch(e){const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:false,results,error:String(e.stack||e)});document.body.append(el);}
 })();
@@ -36,13 +41,13 @@ server=http.server.ThreadingHTTPServer(('127.0.0.1',0),lambda *args,**kw:Quiet(*
 threading.Thread(target=server.serve_forever,daemon=True).start()
 try:
  with tempfile.TemporaryDirectory() as profile:
-  proc=subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--virtual-time-budget=12000','--dump-dom','http://127.0.0.1:'+str(server.server_port)+'/special-test.html'],capture_output=True,text=True,timeout=60)
+  proc=subprocess.run([chrome,'--headless','--disable-gpu','--no-first-run','--no-default-browser-check','--user-data-dir='+profile,'--virtual-time-budget=25000','--dump-dom','http://127.0.0.1:'+str(server.server_port)+'/special-test.html'],capture_output=True,text=True,timeout=60)
   match=re.search(r'<pre id="testResults">(.*?)</pre>',proc.stdout,re.S)
   if not match:raise RuntimeError('Browser result unavailable '+proc.stderr[-1500:])
   import html
   data=json.loads(html.unescape(match.group(1)))
   (out/'results.json').write_text(json.dumps(data,ensure_ascii=False,indent=2))
-  for id,n in [('quotePNG','quote.png'),('officialPNG','official.png')]:
+  for id,n in [('quotePNG','quote.png'),('officialPNG','official.png'),('quoteRealPNG','quote-real.png'),('officialRealPNG','official-real.png')]:
    m=re.search(r'<pre id="'+id+r'">([A-Za-z0-9+/=]+)</pre>',proc.stdout)
    if m:(out/n).write_bytes(base64.b64decode(m.group(1)))
   print(data)
