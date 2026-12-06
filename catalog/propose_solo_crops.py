@@ -33,14 +33,19 @@ def main():
     p.add_argument('--catalog',type=pathlib.Path,required=True)
     p.add_argument('--photos',type=pathlib.Path,required=True)
     p.add_argument('--out',type=pathlib.Path,required=True)
+    p.add_argument('--skip-reviewed',type=pathlib.Path)
     a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     data=json.loads(a.catalog.read_text())
     screen=load_screen();detector=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
     ids=set(VISUAL_MULTI+VISUAL_UNCERTAIN);results=[];stats=collections.Counter()
+    if a.skip_reviewed:
+        previous=json.loads(a.skip_reviewed.read_text())
+        ids.difference_update(previous['originalIds'])
+    considered_ids=[]
     for g in data['groups']:
         for v in g['variants']+g['legacy']:
             if v['id'] not in ids or v.get('quarantined'):continue
-            stats['considered']+=1
+            stats['considered']+=1;considered_ids.append(v['id'])
             if not v.get('source') or not v.get('license'):stats['missing source']+=1;continue
             original=a.photos/(v['id']+'.jpg')
             try:
@@ -66,6 +71,6 @@ def main():
                     t=ImageOps.contain(im.convert('RGB'),(264,210));board.paste(t,(x+j*280+(280-t.width)//2,y+4))
             draw.text((x+8,y+220),v['originalId']+' original / proposed crop',fill='black')
         board.save(a.out/f'comparison-{off//8+1:02}.jpg',quality=92)
-    (a.out/'crop-review.json').write_text(json.dumps(dict(stats=dict(stats),candidates=results,automaticApproval=False),ensure_ascii=False,indent=2))
+    (a.out/'crop-review.json').write_text(json.dumps(dict(stats=dict(stats),originalIds=considered_ids,candidates=results,automaticApproval=False),ensure_ascii=False,indent=2))
     print(dict(stats),flush=True)
 if __name__=='__main__':main()
