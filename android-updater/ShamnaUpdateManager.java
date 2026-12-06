@@ -44,6 +44,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
  * Updates must be signed by the SAME key. Never uninstall the original application.
  */
 public final class ShamnaUpdateManager {
+    private static final String QA_PACKAGE = "com.shamna.qa";
+    private static final String QA_RELEASE_ORIGIN = "https://release-center-production.up.railway.app";
     private static final String MANIFEST_URL =
         "https://raw.githubusercontent.com/ahmadalali010119991-web/Shamna-AI-Android/main/shamna-update.json";
     private static final String DALLALNA_RELEASE_URL =
@@ -149,31 +151,21 @@ public final class ShamnaUpdateManager {
     }
 
     private void checkForUpdates() {
+        final boolean qa = QA_PACKAGE.equals(activity.getPackageName());
         long now = System.currentTimeMillis();
-        if (now - lastCheck < 30_000 || !IN_FLIGHT.compareAndSet(false, true)) return;
+        if (now - lastCheck < (qa ? 300_000 : 30_000) || !IN_FLIGHT.compareAndSet(false, true)) return;
         lastCheck = now;
         new Thread(() -> {
             try {
-                // Fast path: read the Dallalna public published APK entry directly.
-                // GitHub remains the verified metadata fallback; its scheduled
-                // tasks can be delayed by GitHub and must not block discovery.
-                Release release = null;
-                try { release = queryPublishedRelease(); } catch (Exception ignored) {}
-                if (release == null) {
-                HttpURLConnection c = (HttpURLConnection) new URL(MANIFEST_URL).openConnection();
-                c.setConnectTimeout(12000);
-                c.setReadTimeout(12000);
-                c.setRequestProperty("Cache-Control", "no-cache");
-                c.setRequestProperty("Accept", "application/json");
-                c.setInstanceFollowRedirects(false);
-                int status = c.getResponseCode();
-                if (status != 200) throw new IllegalStateException("metadata HTTP " + status);
-                byte[] bytes;
-                try (InputStream input = c.getInputStream()) {
-                    bytes = readLimited(input, 12000);
-                } finally { c.disconnect(); }
-                JSONObject json = new JSONObject(new String(bytes, "UTF-8"));
-                release = parseRelease(json);
+                Release release;
+                if (qa) {
+                    // QA's only authority is the owner-approved release center. No fallback to scheduled writers.
+                    release = parseQaCenterRelease(readManifest(QA_RELEASE_ORIGIN + "/api/releases/shamna"), installedCode());
+                } else {
+                    // Leave the distinct historical package's existing behavior unchanged.
+                    release = null;
+                    try { release = queryPublishedRelease(); } catch (Exception ignored) {}
+                    if (release == null) release = parseRelease(readManifest(MANIFEST_URL));
                 }
                 if (release == null || !isNewerRelease(release)) return;
                 final Release ready = release;
@@ -190,6 +182,41 @@ public final class ShamnaUpdateManager {
         }, "ShamnaUpdateCheck").start();
     }
 
+    private static JSONObject readManifest(String metadata) throws Exception {
+        HttpURLConnection c = (HttpURLConnection) new URL(metadata).openConnection();
+        try {
+            c.setConnectTimeout(12000);
+            c.setReadTimeout(12000);
+            c.setRequestProperty("Cache-Control", "no-cache");
+            c.setRequestProperty("Accept", "application/json");
+            c.setInstanceFollowRedirects(false);
+            if (c.getResponseCode() != 200) return new JSONObject();
+            try (InputStream input = c.getInputStream()) {
+                return new JSONObject(new String(readLimited(input, 12000), "UTF-8"));
+            }
+        } finally { c.disconnect(); }
+    }
+
+    private static Release parseQaCenterRelease(JSONObject metadata, long installed) {
+        if (!Boolean.TRUE.equals(metadata.opt("available"))
+                || !"shamna".equals(metadata.opt("app"))
+                || !QA_PACKAGE.equals(metadata.opt("package"))
+                || !((QA_RELEASE_ORIGIN + "/download/shamna").equals(metadata.opt("url")))) return null;
+        Object rawCode = metadata.opt("versionCode"), rawSize = metadata.opt("size");
+        if (!(rawCode instanceof Number) || !(rawSize instanceof Number)) return null;
+        String code = rawCode.toString(), size = rawSize.toString();
+        if (!code.matches("[1-9][0-9]{0,6}") || !size.matches("[1-9][0-9]{0,7}")) return null;
+        long releaseCode=Long.parseLong(code), bytes=Long.parseLong(size);
+        String name=metadata.optString("version",""), digest=metadata.optString("sha256","");
+        if (installed<1 || releaseCode<=installed || releaseCode>1_000_000
+                || bytes<10000 || bytes>20L*1024*1024
+                || !name.matches("[0-9A-Za-z._-]{1,24}") || !digest.matches("[a-f0-9]{64}")) return null;
+        Release r=new Release();
+        r.code=releaseCode; r.size=bytes; r.version=name; r.sha256=digest;
+        r.apkUrl=QA_RELEASE_ORIGIN + "/download/shamna";
+        r.message="يتوفر إصدار أحدث من شامنا AI عبر مركز الإصدارات.";
+        return r;
+    }
 
     /** Compare dotted numeric release names by component, never lexicographically. */
     private static int compareVersions(String a, String b) {
