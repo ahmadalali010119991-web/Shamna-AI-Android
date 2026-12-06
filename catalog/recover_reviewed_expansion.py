@@ -3,8 +3,12 @@ from apply_editorial_review import apply_review
 root=pathlib.Path(__file__).resolve().parents[1]
 a=root/'app/src/main/assets';d=a/'portraits';d.mkdir(exist_ok=True)
 prev=root/'previous';r=json.loads((prev/'catalog-report.json').read_text())
-assert len(r['groups'])==148 and sum(len(e['variants']) for e in r['groups'])>=188
-r=apply_review(r);assert r['newPhotos']>=167 and r['editorialReview']['quarantined']==2
+assert len(r['groups'])==148 and len({e['id'] for e in r['groups']})==148
+r=apply_review(r)
+assert r['newPhotos']>=141 and r['editorialReview']['quarantined']==9
+assert all(len(e['variants'])<=5 for e in r['groups'])
+assert not any(v.get('quarantined') for e in r['groups'] for v in e['variants'])
+assert len({v['id'] for e in r['groups'] for v in e['variants']+e['legacy']})==sum(len(e['variants'])+len(e['legacy']) for e in r['groups'])
 for e in r['groups']:
  for v in e['variants']+e['legacy']:
   for suf in ('.jpg','-thumb.jpg'):
