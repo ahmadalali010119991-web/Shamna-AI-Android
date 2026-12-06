@@ -89,7 +89,10 @@ def add(e,m):
    im=Image.open(io.BytesIO(raw))
    if im.width*im.height>60_000_000:raise ValueError('pixel count')
    im=ImageOps.exif_transpose(im).convert('RGB');reason=quality(im)
-   if reason:stats['rejected '+reason]+=1;details.append({'id':e['id'],'source':m['source'],'reason':reason});return
+   if reason:
+    stats['rejected '+reason]+=1;details.append({'id':e['id'],'source':m['source'],'reason':reason})
+    if reason=='resolution' and url!=m['urls'][-1]:continue
+    return
    digest=hashlib.sha256(im.resize((128,128)).tobytes()).hexdigest()
    if digest in hashes:stats['duplicate']+=1;return
    hashes.add(digest);ident=e['id']+'-v'+str(len(groups[e['id']]['variants'])+1)
