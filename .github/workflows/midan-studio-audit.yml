@@ -1,0 +1,33 @@
+name: Midan Studio existing editorial source audit
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    if: contains(github.event.head_commit.message, '[photo-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-v1.6.7-release-input
+          run-id: 47696733983
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Audit existing photographs and source metadata
+        run: |
+          python3 -m py_compile catalog/audit_editorial.py
+          python3 -m pip install 'Pillow>=11,<14'
+          python3 catalog/audit_editorial.py --catalog previous/catalog-report.json --apk previous/Midan-Studio-v1.6.7-unsigned.apk --out photo-audit
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-editorial-audit-1.6.7
+          path: photo-audit/
+          if-no-files-found: error
+          retention-days: 30
