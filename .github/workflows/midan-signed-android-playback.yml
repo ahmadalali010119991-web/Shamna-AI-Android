@@ -8,7 +8,7 @@ permissions:
   contents: read
 jobs:
   playback:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 18
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -29,9 +29,17 @@ jobs:
       - name: Test release through its own Android Activity
         run: |
           export PATH="$ANDROID_HOME/platform-tools:$PATH"
-          "$ANDROID_HOME/emulator/emulator" -avd midan -no-window -no-audio -no-snapshot -no-boot-anim -gpu swiftshader_indirect -memory 3072 >/tmp/midan-emulator.log 2>&1 &
-          trap 'adb emu kill >/dev/null 2>&1 || true' EXIT
-          timeout 240 adb wait-for-device
+          adb start-server
+          "$ANDROID_HOME/emulator/emulator" -accel-check
+          "$ANDROID_HOME/emulator/emulator" -avd midan -no-window -no-audio -no-snapshot -no-boot-anim -gpu software -no-metrics -memory 3072 >/tmp/midan-emulator.log 2>&1 &
+          emulator_pid=$!
+          trap 'tail -35 /tmp/midan-emulator.log; adb emu kill >/dev/null 2>&1 || true' EXIT
+          for i in {1..100}; do
+            kill -0 "$emulator_pid" || exit 1
+            if adb devices | grep -Eq '^emulator-[0-9]+[[:space:]]+device$'; then break; fi
+            sleep 2
+          done
+          timeout 15 adb wait-for-device
           for i in {1..100}; do
             if [[ "$(adb shell getprop sys.boot_completed | tr -d '\r')" == 1 ]]; then break; fi
             sleep 2
