@@ -65,7 +65,7 @@ class CatalogRetryTest(unittest.TestCase):
   im=Mock(width=640,height=480)
   im.convert.return_value=im
   get=Mock(side_effect=[b'thumbnail',OSError('temporary connection')] if original_error else [b'thumbnail',b'original'])
-  env=dict(download_count=0,limited=False,time=types.SimpleNamespace(monotonic=lambda:0),deadline=100,max_downloads=300,groups={'p001':{'variants':[]}},attempted=set(),stats=Counter(),details=[],urllib=urllib,io=io,get=get,Image=types.SimpleNamespace(open=lambda raw:im),ImageOps=types.SimpleNamespace(exif_transpose=lambda x:x),quality=lambda x,k:'resolution')
+  env=dict(download_count=0,limited=False,time=types.SimpleNamespace(monotonic=lambda:0),deadline=100,max_downloads=300,groups={'p001':{'variants':[]}},attempted=set(),stats=Counter(),details=[],urllib=urllib,io=io,get=get,Image=types.SimpleNamespace(open=lambda raw:im),ImageOps=types.SimpleNamespace(exif_transpose=lambda x:x),quality=lambda x,k:'resolution',source_conflict=lambda *a:False)
   isolated_function('add',env)({'id':'p001'},{'source':'exact-source','kind':'formal','urls':['https://upload.wikimedia.org/thumb','https://upload.wikimedia.org/original']})
   self.assertEqual(get.call_count,2)
   return [x['reason'] for x in env['details']]
