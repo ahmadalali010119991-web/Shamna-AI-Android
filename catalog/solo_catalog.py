@@ -33,6 +33,9 @@ SOURCE_EXCLUDED.update({"p033-v3":"Source title centers on a visit by a differen
 VISUAL_MULTI += ["p104-v7","p114-v11","p132-v6","p147-v10"]
 VISUAL_UNCERTAIN += ["p128-v4"]
 
+# 1.7.8: five of six newly discovered photos show additional people.
+VISUAL_MULTI += ['p027-v11','p095-v4','p114-v12','p115-v4','p138-v4']
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
