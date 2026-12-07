@@ -1,0 +1,26 @@
+name: Midan Studio linked original crop recovery
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+jobs:
+  recover:
+    if: contains(github.event.head_commit.message, '[linked-original-recovery]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover source-linked Syrian portrait originals
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 -m py_compile catalog/recover_linked_original_crops.py
+          python3 catalog/recover_linked_original_crops.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-linked-original-crop-review
+          path: linked-crop-recovery/
+          if-no-files-found: error
+          retention-days: 30
