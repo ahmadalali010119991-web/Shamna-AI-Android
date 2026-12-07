@@ -1,0 +1,100 @@
+name: Midan Studio full current portrait provenance audit
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    if: contains(github.event.head_commit.message, '[full-source-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.7.9
+          run-id: 47797313836
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-institution-catalog
+          run-id: 47689926875
+          github-token: ${{ github.token }}
+          path: institution-input
+      - name: Recover source-audited official portrait ledger
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-official-solo-recovery
+          run-id: 47717644497
+          github-token: ${{ github.token }}
+          path: official-recovery
+      - name: Recover completed live source review
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-live-source-review-1.7.2
+          run-id: 47717331566
+          github-token: ${{ github.token }}
+          path: strict-source-review
+      - name: Recover reviewed source-preserving crops
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-crop-source-audit-1.7.2
+          run-id: 47715228678
+          github-token: ${{ github.token }}
+          path: reviewed-crops
+      - name: Recover reviewed linked original crop
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-linked-original-crop-review
+          run-id: 47778858628
+          github-token: ${{ github.token }}
+          path: linked-reviewed-crops
+      - name: Recover reviewed source crops from 1.7.8
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-crop-source-audit-1.7.8
+          run-id: 47798344490
+          github-token: ${{ github.token }}
+          path: reviewed-crops-178
+      - name: Recover reviewed native HD originals
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-reviewed-medium-full-native-recovery
+          run-id: 47801828173
+          github-token: ${{ github.token }}
+          path: reviewed-native-hd
+      - name: Recover exact current strict catalog and audit every selected file
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 catalog/recover_reviewed_expansion.py
+          python3 catalog/audit_editorial.py --catalog catalog-report.json --photos app/src/main/assets/portraits --out full-source-audit
+      - name: Prepare exact source evidence ledger without approving unresolved entries
+        run: |
+          python3 - <<'PY'
+          import json, pathlib, hashlib, collections
+          p=pathlib.Path('full-source-audit')
+          r=json.loads((p/'audit.json').read_text())
+          catalog=json.loads(pathlib.Path('catalog-report.json').read_text())
+          active={v['id']:(g['id'],v) for g in catalog['groups'] for v in g['variants']}
+          assert len(active)==len(r['records'])==catalog['newPhotos']
+          assets=pathlib.Path('app/src/main/assets/portraits')
+          results=[]
+          for x in r['records']:
+              gid,v=active[x['photoId']]
+              assert gid==x['personId'] and v['source']==x['source']
+              results.append(dict(photoId=x['photoId'],personId=gid,source=x['source'],sha256=hashlib.sha256((assets/(x['photoId']+'.jpg')).read_bytes()).hexdigest(),sourceStatus=x['sourceStatus'],storedEvidence=v.get('sourceEvidence'),problems=x['problems'],sourceMetadataPassed=x['sourceStatus']=='name-in-source-metadata' and not x['problems'],editorialIdentityConfirmed=False,reviewRequired=True))
+          (p/'source-review-index.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          print('Full audit:',len(results),'candidates;',sum(x['sourceMetadataPassed'] for x in results),'live source name and rights passes;',sum(bool(x['problems']) for x in results),'flagged; no automatic gallery approval')
+          print('Remaining source review:',dict(collections.Counter(x['sourceStatus'] for x in results if not x['sourceMetadataPassed'])))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-full-source-audit-1.7.9
+          path: full-source-audit/
+          if-no-files-found: error
+          retention-days: 30
