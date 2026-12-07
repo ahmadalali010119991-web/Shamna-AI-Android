@@ -19,6 +19,11 @@ VISUAL_MULTI += ["p080-v3","p091-v5","p110-v3","p111-v4","p128-v3"]
 VISUAL_UNCERTAIN += ["p071-v7","p077-v6","p108-v3","p109-v4"]
 SOURCE_EXCLUDED={"p092-v5":"File title explicitly names Yvette Cooper, not the assigned person", "p068-v4":"Named source title centers on Vyacheslav Volodin; isolated subject attribution unresolved", "p077-v5":"Visually near-identical official portrait to p077-v1; review source edition before use", "p116-v2":"Undated historical-looking portrait; capture date requires source confirmation"}
 
+# 1.7.5: manual review of all 38 new contact-sheet entries.
+VISUAL_MULTI += ["p092-v6","p106-v5","p107-v2","p116-v5","p124-v2","p124-v3","p134-v8","p145-v7","p121-v8"]
+VISUAL_UNCERTAIN += ["p094-v8","p114-v8"]
+SOURCE_EXCLUDED.update({"p080-v4":"Source title identifies a visit involving Crown Princess Victoria; assignment to the named German president is unresolved","p076-v9":"Duplicate photographic portrait of p076-v8","p076-v10":"Cropped duplicate of p076-v8","p077-v9":"Duplicate photographic portrait of p077-v8","p123-v3":"Cropped duplicate of p123-v2","p123-v5":"Cropped duplicate of p123-v4","p116-v4":"Undated archival portrait; actual capture date unresolved","p070-v6":"Actual capture date requires verification before archival use"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
