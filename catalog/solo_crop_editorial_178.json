@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "artifactRun": 47797207164,
+  "artifactName": "Midan-Studio-incremental-crop-review-1.7.8",
+  "reviewScope": "Composition only; source names of meeting participants do not resolve cropped subject attribution. p148-v4 remains explicitly pending because caption names two people without specifying position.",
+  "compositionPass": [
+    "p071-v7",
+    "p109-v4",
+    "p114-v8",
+    "p114-v9",
+    "p124-v2",
+    "p128-v4",
+    "p148-v4"
+  ],
+  "compositionReject": [
+    {
+      "id": "p090-v6",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p091-v5",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p092-v6",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p106-v5",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p106-v6",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p110-v3",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p115-v4",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p116-v5",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p121-v8",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p124-v3",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    },
+    {
+      "id": "p147-v10",
+      "reason": "Visible additional person/body part or ambiguous edge content"
+    }
+  ],
+  "automaticApproval": false
+}
