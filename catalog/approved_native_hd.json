@@ -1,0 +1,34 @@
+{
+  "version": 1,
+  "artifactRun": 47801828173,
+  "reviewScope": "Composition and distinct source photograph review; no facial identity inference.",
+  "approved": [
+    {
+      "id": "p073-native-hd",
+      "personId": "p073",
+      "source": "https://commons.wikimedia.org/wiki/File:Official_Presidential_Portrait_of_President_Donald_J._Trump_(2025)_(3x4).jpg",
+      "sha256": "3572350d2404e6af08d4a7b5f6a8d4364a47c16619a6a3cb478261805cb30e6b",
+      "thumbSha256": "cd40340323b6fc2824508ec14ce513d0aac2298d5230021290d721eea995f427"
+    },
+    {
+      "id": "p134-native-hd",
+      "personId": "p134",
+      "source": "https://commons.wikimedia.org/wiki/File:Anthony_Albanese_portrait_(re-crop).jpg",
+      "sha256": "36a727a5171f9d7952ecdb169048d9a86de85df785c4796192353811b5fbb84e",
+      "thumbSha256": "f86609a0681147f9cfa95bf9c2e1799159575576ae9709fedba4414e3ab516a4"
+    },
+    {
+      "id": "p140-native-hd",
+      "personId": "p140",
+      "source": "https://commons.wikimedia.org/wiki/File:Claudia_Sheinbaum_in_2025_(3x4_cropped).jpg",
+      "sha256": "dcde63bf9674b5a2bb30e4d7918f0aeee07aa02a399aaf25e16845e59f127f7c",
+      "thumbSha256": "6ab4a30a102cd6b5a99fe82d662d86bbb00e376bad6c06a1d7e1949b19f5da2f"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "p133-native-hd",
+      "reason": "Same source photograph as p133-v2, different crop"
+    }
+  ]
+}
