@@ -40,6 +40,13 @@ jobs:
           run-id: 47717331566
           github-token: ${{ github.token }}
           path: strict-source-review
+      - name: Recover reviewed source-preserving crops
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-crop-source-audit-1.7.2
+          run-id: 47715228678
+          github-token: ${{ github.token }}
+          path: reviewed-crops
       - name: Recover reviewed catalog without building or signing an APK
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
