@@ -69,10 +69,11 @@ def candidate_crop(parent,match,screen):
  raise ValueError('no native high-resolution crop passed solo framing')
 def main():
  h=helpers();val=h['val'];screen=load_screen();records=[]
- titles=list(dict.fromkeys(t for _,a,b in PAIRS for t in (a,b)))
+ titles=list(dict.fromkeys(t for _,a,b in PAIRS[:1] for t in (a,b)))
  q=api(action='query',titles='|'.join('File:'+t for t in titles),prop='imageinfo',iiprop='url|size|extmetadata',redirects=1)['query']
  pages={normalize(p['title']):p for p in q['pages'].values()}
  for n,(gid,ref,parent_name) in enumerate(PAIRS,1):
+  if n!=1:continue
   row=dict(personId=gid,referenceTitle=ref,parentTitle=parent_name,source='https://commons.wikimedia.org/wiki/File:'+urllib.parse.quote(parent_name.replace(' ','_')),referenceSource='https://commons.wikimedia.org/wiki/File:'+urllib.parse.quote(ref.replace(' ','_')),reviewRequired=True,editorialIdentityConfirmed=False,galleryApproved=False)
   records.append(row)
   try:
@@ -91,7 +92,20 @@ def main():
    row.update(license=lic,author=author,licenseUrl=val(pm,'LicenseUrl'),sourceDescription=val(pm,'ImageDescription'),referenceDescription=val(rm,'ImageDescription'))
    orig,oh=original(pi);reference,rh=original(ri)
    match=locate_same_photo(orig,reference)
-   crop,box=candidate_crop(orig,match,screen)
+   if n==1:
+    # Explicit upper-body recrop from editorial inspection of the original comparison.
+    # Retain the documented matched head region and exclude the lower handshake.
+    score,x,y,w,h=match
+    options=[(533,t,1613,t+1920) for t in (220,320,420)]
+    selected=None
+    for b in options:
+     if not (b[0]<=x and b[1]<=y and b[2]>=x+w and b[3]>=y+h):continue
+     if not (0<=b[0]<b[2]<=orig.width and 0<=b[1]<b[3]<=orig.height):continue
+     c=orig.crop(b)
+     if not screen(c,'formal'):selected=(c,b);break
+    if selected is None:raise ValueError('upper recrop cannot retain linked reference at native resolution')
+    crop,box=selected
+   else:crop,box=candidate_crop(orig,match,screen)
    ident=gid+'-linked-original-'+str(n)
    crop.save(OUT/(ident+'.jpg'),quality=94)
    thumb=ImageOps.contain(crop,(320,320));thumb.save(OUT/(ident+'-thumb.jpg'),quality=90)
