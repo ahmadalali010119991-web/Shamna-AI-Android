@@ -105,9 +105,9 @@ def distinct_profile(a,front):
    ix=max(0,min(x+fw,px+pw)-max(x,px));iy=max(0,min(y+fh,py+ph)-max(y,py))
    if ix*iy < .35*min(fw*fh,pw*ph):return True
  return False
-def quality(im,kind='general'):
+def quality(im,kind='general',min_short=1080,min_long=1920):
  w,h=im.size
- if min(w,h)<1080 or max(w,h)<1920:return 'resolution'
+ if min(w,h)<min_short or max(w,h)<min_long:return 'resolution'
  a=np.array(im.convert('L').resize((max(1,round(w*1000/max(w,h))),max(1,round(h*1000/max(w,h))))))
  ah,aw=a.shape
  if cv2.Laplacian(a,cv2.CV_64F).var()<45:return 'blur'
