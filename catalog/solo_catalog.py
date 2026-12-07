@@ -74,6 +74,42 @@ def merge_source_reviews(report):
     report['perPersonReviewCoverage']={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=max(0,5-len(g['variants']))) for g in report['groups']}
     return report
 
+def merge_reviewed_crops(report,photos,screen):
+    # A crop enters the selectable pool only with the exact source audit,
+    # explicit single-subject caption decision and byte-level provenance.
+    import shutil
+    ledger=ROOT/'catalog/approved_source_crops.json'
+    audit=ROOT/'reviewed-crops/crop-source-review.json'
+    if not ledger.is_file() or not audit.is_file():return 0
+    rows={r['id']:r for r in json.loads(audit.read_text())}
+    def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+    added=0
+    for decision in json.loads(ledger.read_text())['approved']:
+        ident=decision['id'];row=rows.get(ident)
+        if not row or row.get('originalId')!=decision['originalId'] or row.get('personId')!=decision['personId']:continue
+        if row.get('source')!=decision['source'] or row.get('liveDescription')!=decision['description']:continue
+        if row.get('liveLicense')!=row.get('license') or not row.get('sourceCheck','').startswith('license and source name confirmed'):continue
+        group=next((g for g in report['groups'] if g['id']==decision['personId']),None)
+        if not group:continue
+        original=next((v for v in group['legacy']+group['variants'] if v['id']==decision['originalId']),None)
+        if not original or original.get('quarantined') or original.get('source')!=decision['source']:continue
+        if original.get('license')!=row['license']:continue
+        if row.get('originalSha256')!=decision['originalSha256'] or sha(photos/(original['id']+'.jpg'))!=decision['originalSha256']:continue
+        full=ROOT/'reviewed-crops'/(ident+'.jpg');thumb=ROOT/'reviewed-crops'/(ident+'-thumb.jpg')
+        if not full.is_file() or not thumb.is_file() or sha(full)!=decision['sha256'] or sha(thumb)!=decision['thumbSha256']:continue
+        with Image.open(full) as im:
+            if im.size!=(row['width'],row['height']) or screen(im.convert('RGB'),'formal'):continue
+        existing=next((v for v in group['variants'] if v['id']==ident),None)
+        if not existing and len(group['variants'])>=5:continue
+        if any(v.get('source')==decision['source'] for g in report['groups'] for v in g['variants'] if v['id']!=ident):continue
+        for p in (full,thumb):shutil.copyfile(p,photos/p.name)
+        v=dict(id=ident,asset=True,source=row['source'],license=row['license'],licenseUrl=row['licenseUrl'],author=row.get('liveAuthor') or row.get('author'),width=row['width'],height=row['height'],kind='formal',description=row['liveDescription'],originalId=original['id'],originalSha256=row['originalSha256'],crop=row['crop'],derivative=True,synthetic=False,editDescription=row['editDescription'],soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='single-name source caption and reviewed crop',sourceEvidence='source-single-subject-caption',reviewRequired=True)
+        if existing:existing.update(v)
+        else:
+            group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
+            group['variants'].append(v);added+=1
+    return added
+
 def rescreen(report,photos,screen):
     recovered=recover_reviewed_originals(report,photos)
     reasons=collections.Counter()
@@ -97,6 +133,8 @@ def rescreen(report,photos,screen):
                     v.update(soloScreen='editorial-original-single-person',editorialSoloVerified=True)
                     reasons['source-linked reviewed original recovery']+=1
                 else:reasons['initial single-face pass']+=1
+    added_crops=merge_reviewed_crops(report,photos,screen)
+    if added_crops:reasons['source-linked reviewed crop recovery']+=added_crops
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
     return merge_source_reviews(report)
