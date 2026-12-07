@@ -399,6 +399,50 @@ def candidates(e,phase):
    m['sourceEvidence']=ev[0];m['sourceName']=ev[1];m['qidCategory']=categories.get(e['id'],'');found.append(m);seen.add(m['source'])
  found.sort(key=lambda m:(m['kind']!='formal',not m.get('singleStructuredSubject',False),m['kind']=='meeting',m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement'))
  return found,complete and not stop()
+def retry_formal_framing():
+ # Retry only previously rejected formal sources, not all failed group photos.
+ # Each file is revalidated against live metadata and the revised framing rule.
+ if old.get('framingRetryVersion')==1:return
+ rows={}
+ for d in old.get('rejectionLedger',[])+prior_details:
+  gid=d.get('id');source=d.get('source','')
+  if gid not in byid or d.get('reason')!='tight framing':continue
+  if len(groups[gid]['variants'])>=5:continue
+  u=urllib.parse.urlsplit(source)
+  if u.hostname!='commons.wikimedia.org' or not u.path.startswith('/wiki/File:'):continue
+  title=urllib.parse.unquote(u.path[len('/wiki/'):])
+  if '|' in title or '\n' in title or classify(title)!='formal':continue
+  if any(v.get('source')==source for v in groups[gid]['variants']+groups[gid]['legacy']):continue
+  rows[(gid,source)]=title
+ ordered=sorted(rows.items(),key=lambda x:(byid[x[0][0]]['country']!='سورية',len(groups[x[0][0]]['variants'])))
+ print('Previously rejected formal close-ups eligible for retry:',len(ordered),flush=True)
+ for off in range(0,len(ordered),15):
+  if stop():break
+  part=ordered[off:off+15]
+  try:
+   pages=getpages(titles='|'.join(dict.fromkeys(t for _,t in part)))
+   exact={norm(p['title']):p for p in pages}
+   ids=['M'+str(p['pageid']) for p in pages if isinstance(p.get('pageid'),int)]
+   entities=api('commons.wikimedia.org',action='wbgetentities',ids='|'.join(ids),props='claims').get('entities',{}) if ids else {}
+   for (gid,source),title in part:
+    if stop():break
+    e=byid[gid];page=exact.get(norm(title))
+    if not page or not eligible_caption(page):continue
+    m=metadata(page)
+    if not m or m['kind']!='formal' or source_key(m['source'])!=source_key(source):continue
+    qid=person_qids.get(gid)
+    structured=bool(qid and exact_depiction(entities.get('M'+str(page['pageid']),{}),qid))
+    ev=evidence_for(page,[e['title'].split(' (')[0],e['name']]+canonical_labels.get(gid,[]))
+    if not structured and not ev:continue
+    m.update(sourceEvidence='commons-depicts-statement' if structured else ev[0],sourceName=e['name'] if structured else ev[1],sourceQid=qid,reviewRequired=True)
+    attempted.discard((gid,source));attempted.discard((gid,m['source']))
+    before=len(groups[gid]['variants'])
+    add(e,m)
+    if len(groups[gid]['variants'])>before:stats['formal framing recovered']+=1
+  except Exception as ex:
+   print('Formal framing retry batch',str(ex)[:140],flush=True)
+
+retry_formal_framing()
 primary_portraits()
 # Named source pages researched separately. Exact titles are required, and
 # the same quality, license, similarity and event gates still apply.
@@ -460,6 +504,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(soloPolicyVersion=1,portraitSearchVersion=3,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,portraitSearchVersion=3,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
