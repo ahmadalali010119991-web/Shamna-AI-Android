@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "auditRun": 47715228678,
+  "scope": "Visual single-person composition and unambiguous single-name source caption; not facial identity verification. Other crops remain pending or excluded.",
+  "approved": [
+    {
+      "originalId": "p038-v4",
+      "id": "p038-v4-crop-review",
+      "personId": "p038",
+      "source": "https://commons.wikimedia.org/wiki/File:2nd_Palestine_Donor_Group_(PDG)_meeting_(P-070237-00-13).jpg",
+      "description": "Mohammad Mustafa",
+      "sha256": "0762bb0edd3a80494a06fab7ea052b2552d35ecf382928298637eb84b99f0d5b",
+      "thumbSha256": "be3f6d36d1be108433f4167104d2963a71ec94325f1f6720421880f1716bc44a",
+      "originalSha256": "6536ae945d39ea628e3250cc36bda8b869b7b3d8ecbf8d1b0611f79a54cb3315"
+    },
+    {
+      "originalId": "p137-v1",
+      "id": "p137-v1-crop-review",
+      "personId": "p137",
+      "source": "https://commons.wikimedia.org/wiki/File:Anita_Anand,_December_2025_(P-068488_00-05).jpg",
+      "description": "Anita Anand",
+      "sha256": "b4df8bad323d03f92e1531739b2d25eb76fa33e013e90396f06690b0bb732b57",
+      "thumbSha256": "4f0c79733d02e89a6b5a2e509b3be2ef1681d2264dd0f4e37231e7dbdf62d0df",
+      "originalSha256": "81e021a6a9734703af54d2fc63930d69760042bc78229fea51116ed2344c9ae9"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "p138-v3-crop-review",
+      "reason": "Same photographic portrait already represented by p138-v1; no distinct additional photo"
+    }
+  ]
+}
