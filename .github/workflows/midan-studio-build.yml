@@ -71,6 +71,13 @@ jobs:
           run-id: 47778858628
           github-token: ${{ github.token }}
           path: linked-reviewed-crops
+      - name: Recover reviewed source crops from 1.7.8
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-crop-source-audit-1.7.8
+          run-id: 47798344490
+          github-token: ${{ github.token }}
+          path: reviewed-crops-178
       - name: Recover both completed catalogs
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
