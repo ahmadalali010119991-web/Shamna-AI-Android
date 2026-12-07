@@ -128,7 +128,7 @@ from solo_catalog import rescreen
 solo_baseline=rescreen(reviewed,out,quality)
 print('Strict solo baseline',solo_baseline['newPhotos'],solo_baseline['soloAudit']['reasons'],flush=True)
 # A changed acceptance rule invalidates the previously completed phase ledger.
-if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=5:search_ledger.clear()
+if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=6:search_ledger.clear()
 def save(im,path,size,q):
  im=im.copy();im.thumbnail((size,size),Image.Resampling.LANCZOS);im.save(path,'JPEG',quality=q,optimize=True)
 def event_key(source):
@@ -225,8 +225,10 @@ def structured_candidates(e,phase):
  qid=person_qids.get(e['id'])
  if not qid or stop():return []
  query='haswbstatement:P180='+qid+' filetype:bitmap'
- if phase==3:query+=' crop'
- result=getpages(generator='search',gsrnamespace=6,gsrsearch=query,gsrlimit=40,gsroffset=0 if phase==3 else phase*40)
+ # Discover distinctly named portrait files rather than repeatedly downloading group events.
+ terms=['intitle:portrait','intitle:headshot','intitle:official','intitle:crop','intitle:speech']
+ query+=' '+terms[phase]
+ result=getpages(generator='search',gsrnamespace=6,gsrsearch=query,gsrlimit=40,gsroffset=0)
  possible=[]
  for page in result:
   m=metadata(page,allow_source_crop=True)
@@ -381,6 +383,7 @@ def candidates(e,phase):
  q,term,offset=queries[phase%len(queries)]
  if len(q.strip())<3:return [],False
  search='"'+q.replace('"','')+'" '+term+' filetype:bitmap'
+ if phase in (0,2,3):search+=' intitle:"'+q.replace('"','')+'"'
  structured=[];complete=True
  try:structured=structured_candidates(e,phase)
  except Exception as ex:
@@ -516,6 +519,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(soloPolicyVersion=1,portraitSearchVersion=5,nextSearchPhase=(start_phase+1)%5,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,portraitSearchVersion=6,nextSearchPhase=(start_phase+1)%5,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
