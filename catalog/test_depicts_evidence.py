@@ -76,14 +76,14 @@ class CatalogRetryTest(unittest.TestCase):
 
 
 class SoloScreenTest(unittest.TestCase):
- def screen(self, count, profile=False, kind='meeting'):
+ def screen(self, count, profile=False, kind='meeting', bounds=(250,150,200,200)):
   class FakeArray:
    shape=(1000,1000)
    def __getitem__(self,k):return self
   arr=FakeArray()
   im=Mock(size=(2000,2000))
   cv=types.SimpleNamespace(Laplacian=lambda *a:types.SimpleNamespace(var=lambda:100),CV_64F=0)
-  faces=[(250,150,200,200)]*count
+  faces=[bounds]*count
   env=dict(np=types.SimpleNamespace(array=lambda x:arr),cv2=cv,face=types.SimpleNamespace(detectMultiScale=lambda *a,**k:faces),distinct_profile=lambda *a:profile)
   return isolated_function('quality',env)(im,kind)
  def test_two_faces_rejected_in_all_contexts(self):
@@ -93,6 +93,11 @@ class SoloScreenTest(unittest.TestCase):
   self.assertEqual(self.screen(1,profile=True),'multiple people')
  def test_single_frontal_passes_initial_screen(self):
   self.assertEqual(self.screen(1),'')
+ def test_formal_close_up_not_mistaken_for_bad_framing(self):
+  self.assertEqual(self.screen(1,kind='formal',bounds=(250,120,450,450)),'')
+  self.assertEqual(self.screen(1,kind='meeting',bounds=(250,120,450,450)),'tight framing')
+  self.assertEqual(self.screen(1,kind='formal',bounds=(0,120,450,450)),'tight framing')
+  self.assertEqual(self.screen(2,kind='formal',bounds=(250,120,450,450)),'multiple people')
  def test_no_frontal_face_requires_review(self):
   self.assertEqual(self.screen(0),'no reliable face framing')
 
@@ -113,6 +118,7 @@ class PortraitSearchTest(unittest.TestCase):
   import re
   classify=isolated_function('classify',dict(re=re))
   self.assertEqual(classify('Example Person headshot.jpg'),'formal')
+  self.assertEqual(classify('Example_Person_official_photo.jpg'),'formal')
 
 
 class PrimaryPortraitTest(unittest.TestCase):
