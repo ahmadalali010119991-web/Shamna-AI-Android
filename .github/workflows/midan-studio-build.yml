@@ -105,6 +105,8 @@ jobs:
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
       - name: Browser render tests for both special templates
         run: python3 catalog/test_special_browser.py
+      - name: Require complete and reviewed portrait catalog before final APK
+        run: python3 catalog/check_final_release.py
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
