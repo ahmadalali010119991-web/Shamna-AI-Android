@@ -36,6 +36,10 @@ VISUAL_UNCERTAIN += ["p128-v4"]
 # 1.7.8: five of six newly discovered photos show additional people.
 VISUAL_MULTI += ['p027-v11','p095-v4','p114-v12','p115-v4','p138-v4']
 
+# 1.7.9: review of 19 new entries against previous sheets and source titles.
+VISUAL_MULTI += ["p114-v13","p140-v3"]
+SOURCE_EXCLUDED.update({"p064-v3":"Source title names a telephone conversation between Salome Zourabichvili and Recep Tayyip Erdogan, not sole photographic attribution to assigned subject","p070-v7":"Same photographic portrait as p070-v8; keep wider framing","p071-v8":"Same photographic portrait as p071-v5","p073-v9":"Event title identifies Trump Accounts remarks but does not establish isolated speaker attribution","p076-v13":"Same official photograph as p076-v8","p076-v14":"Same official photograph as p076-v8","p116-v7":"Undated archival portrait; actual capture date unresolved","p117-v5":"Visible satirical graphic alterations and inserted speech bubble; not documentary portrait","p122-v5":"Same photographic portrait as p122-v4"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
