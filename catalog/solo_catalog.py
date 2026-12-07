@@ -91,12 +91,12 @@ def merge_source_reviews(report):
     report['perPersonReviewCoverage']={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=max(0,5-len(g['variants']))) for g in report['groups']}
     return report
 
-def merge_reviewed_crops(report,photos,screen):
+def merge_reviewed_crops(report,photos,screen,ledger_name='approved_source_crops.json',audit_dir='reviewed-crops'):
     # A crop enters the selectable pool only with the exact source audit,
     # explicit single-subject caption decision and byte-level provenance.
     import shutil
-    ledger=ROOT/'catalog/approved_source_crops.json'
-    audit=ROOT/'reviewed-crops/crop-source-review.json'
+    ledger=ROOT/'catalog'/ledger_name
+    audit=ROOT/audit_dir/'crop-source-review.json'
     if not ledger.is_file() or not audit.is_file():return 0
     rows={r['id']:r for r in json.loads(audit.read_text())}
     def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
@@ -112,7 +112,7 @@ def merge_reviewed_crops(report,photos,screen):
         if not original or original.get('quarantined') or original.get('source')!=decision['source']:continue
         if original.get('license')!=row['license']:continue
         if row.get('originalSha256')!=decision['originalSha256'] or sha(photos/(original['id']+'.jpg'))!=decision['originalSha256']:continue
-        full=ROOT/'reviewed-crops'/(ident+'.jpg');thumb=ROOT/'reviewed-crops'/(ident+'-thumb.jpg')
+        full=ROOT/audit_dir/(ident+'.jpg');thumb=ROOT/audit_dir/(ident+'-thumb.jpg')
         if not full.is_file() or not thumb.is_file() or sha(full)!=decision['sha256'] or sha(thumb)!=decision['thumbSha256']:continue
         with Image.open(full) as im:
             if im.size!=(row['width'],row['height']) or screen(im.convert('RGB'),'formal'):continue
@@ -184,6 +184,7 @@ def rescreen(report,photos,screen):
                     reasons['source-linked reviewed original recovery']+=1
                 else:reasons['initial single-face pass']+=1
     added_crops=merge_reviewed_crops(report,photos,screen)
+    added_crops+=merge_reviewed_crops(report,photos,screen,'approved_source_crops_178.json','reviewed-crops-178')
     if added_crops:reasons['source-linked reviewed crop recovery']+=added_crops
     added_linked=merge_linked_crops(report,photos,screen)
     if added_linked:reasons['documented linked crop recovery']+=added_linked
