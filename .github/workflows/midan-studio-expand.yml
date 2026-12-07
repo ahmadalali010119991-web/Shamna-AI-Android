@@ -49,6 +49,13 @@ jobs:
           run-id: 47778858628
           github-token: ${{ github.token }}
           path: linked-reviewed-crops
+      - name: Recover reviewed source crops from 1.7.8
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-crop-source-audit-1.7.8
+          run-id: 47798344490
+          github-token: ${{ github.token }}
+          path: reviewed-crops-178
       - name: Expand and audit source-linked photo groups
         run: |
           python3 -m py_compile catalog/editorial_depicts.py
