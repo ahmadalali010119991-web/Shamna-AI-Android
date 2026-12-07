@@ -14,6 +14,11 @@ VISUAL_MULTI += ["p025-v5","p067-v3","p075-v6","p084-v3","p093-v3","p094-v6","p1
 # Composition review of the 20 new 1.7.3 thumbnails.
 VISUAL_MULTI += ["p026-v5","p074-v6","p094-v7","p105-v3","p105-v4","p128-v2","p131-v3","p131-v4","p137-v6","p140-v2","p142-v6","p146-v3"]
 
+# 1.7.4: visible additional people, ambiguous composition, duplicate or wrong-source assignments.
+VISUAL_MULTI += ["p080-v3","p091-v5","p110-v3","p111-v4","p128-v3"]
+VISUAL_UNCERTAIN += ["p071-v7","p077-v6","p108-v3","p109-v4"]
+SOURCE_EXCLUDED={"p092-v5":"File title explicitly names Yvette Cooper, not the assigned person", "p068-v4":"Named source title centers on Vyacheslav Volodin; isolated subject attribution unresolved", "p077-v5":"Visually near-identical official portrait to p077-v1; review source edition before use", "p116-v2":"Undated historical-looking portrait; capture date requires source confirmation"}
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
@@ -77,7 +82,7 @@ def rescreen(report,photos,screen):
         for v in list(group['variants']):
             try:
                 with Image.open(photos/(v['id']+'.jpg')) as im:
-                    reason=('visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else '' if v['id'] in recovered else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
+                    reason=('source review: '+SOURCE_EXCLUDED[v['id']] if v['id'] in SOURCE_EXCLUDED else 'visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else '' if v['id'] in recovered else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
             except Exception as e:
                 reason='unreadable image'
             v['editorialSoloVerified']=False
