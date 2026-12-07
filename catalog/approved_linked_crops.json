@@ -1,0 +1,28 @@
+{
+  "version": 1,
+  "artifactRun": 47778858628,
+  "scope": "Full-size single-person composition review and documented source crop linkage; no facial identity inference.",
+  "approved": [
+    {
+      "id": "p001-linked-original-1",
+      "personId": "p001",
+      "source": "https://commons.wikimedia.org/wiki/File:Ilham_Aliyev_met_with_Ahmed_al-Sharaa%2C_April_2025.jpg",
+      "referenceSource": "https://commons.wikimedia.org/wiki/File:Ahmed_al-Sharaa_in_April_2025.jpg",
+      "referenceDescription": "Ahmed al-Sharaa in April 2025",
+      "license": "CC BY 4.0",
+      "author": "President.az",
+      "originalSha256": "aa527aed0dafbdd8253b26ede0958df2fff5044beccda61cc2d0b0f834ac5e42",
+      "referenceSha256": "3932466bc706fd193ef102a4dc9d4d6e3027e2bea843b380c0d63b46c2e07c3c",
+      "sha256": "4d1f907e9b1aa8d8cd08d391cf5cf165fb0c4bf536ffe569a27bf492a25662ee",
+      "thumbSha256": "214fdebc0e582dd0f96737ac406166d7aae3aa4ba0fd46a9fba692c9deca7aac",
+      "crop": [
+        533,
+        220,
+        1613,
+        2140
+      ],
+      "width": 1080,
+      "height": 1920
+    }
+  ]
+}
