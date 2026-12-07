@@ -29,6 +29,10 @@ VISUAL_MULTI += ["p027-v10","p077-v10","p090-v6","p106-v6","p114-v9","p115-v3","
 VISUAL_UNCERTAIN += ["p076-v11"]
 SOURCE_EXCLUDED.update({"p033-v3":"Source title centers on a visit by a different official; isolated subject attribution requires more source evidence"})
 
+# 1.7.7: visual review of all eleven new entries.
+VISUAL_MULTI += ["p104-v7","p114-v11","p132-v6","p147-v10"]
+VISUAL_UNCERTAIN += ["p128-v4"]
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
