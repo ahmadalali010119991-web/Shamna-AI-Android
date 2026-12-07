@@ -129,5 +129,18 @@ class PrimaryPortraitTest(unittest.TestCase):
   for entity in ({},None,{'claims':[]},{'claims':{'P18':{}}}):
    self.assertEqual(parse(entity),[])
 
+
+class CrossPersonSourceTest(unittest.TestCase):
+ def test_source_file_reuse_across_distinct_people(self):
+  import urllib.parse
+  import re
+  norm=lambda x:re.sub(r'\s+',' ',x.replace('_',' ')).strip().casefold()
+  source_key=isolated_function('source_key',dict(urllib=urllib,norm=norm))
+  groups={'p001':{'variants':[{'source':'https://commons.wikimedia.org/wiki/File:Official%20portrait.jpg'}]},'p002':{'variants':[]}}
+  conflict=isolated_function('source_conflict',dict(source_key=source_key,groups=groups))
+  self.assertTrue(conflict('p002','https://commons.wikimedia.org/wiki/File:Official_portrait.jpg'))
+  self.assertFalse(conflict('p001','https://commons.wikimedia.org/wiki/File:Official_portrait.jpg'))
+  self.assertFalse(conflict('p002','https://commons.wikimedia.org/wiki/File:Different_portrait.jpg'))
+
 if __name__=='__main__':unittest.main()
 
