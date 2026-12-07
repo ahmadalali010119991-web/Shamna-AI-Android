@@ -16,24 +16,24 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.7.2
-          run-id: 47712135128
+          name: Midan-Studio-expanded-catalog-1.7.3
+          run-id: 47715243330
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-solo-crop-review-1.7.2
-          run-id: 47713298226
+          name: Midan-Studio-incremental-crop-review-1.7.3
+          run-id: 47718304085
           github-token: ${{ github.token }}
           path: crops
-      - name: Apply latest visual exclusions and verify six source-preserving crops
+      - name: Apply latest visual exclusions and verify three composition-passed crops
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
           python3 -m py_compile catalog/verify_solo_crops.py
-          python3 catalog/verify_solo_crops.py --catalog previous/catalog-report.json --photos previous/portraits --crops crops --out crop-source-audit
+          python3 catalog/verify_solo_crops.py --catalog previous/catalog-report.json --photos previous/portraits --crops crops --out crop-source-audit --ledger catalog/solo_crop_editorial_173.json
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-strict-crop-source-audit-1.7.2
+          name: Midan-Studio-strict-crop-source-audit-1.7.3
           path: crop-source-audit/
           if-no-files-found: error
           retention-days: 30
