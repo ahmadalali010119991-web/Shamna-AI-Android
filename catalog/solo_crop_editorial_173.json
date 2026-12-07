@@ -1,0 +1,62 @@
+{
+  "version": 1,
+  "artifactRun": 47718304085,
+  "artifactName": "Midan-Studio-incremental-crop-review-1.7.3",
+  "reviewScope": "Composition only. Exact isolated subject attribution remains unresolved; do not approve based only on names of meeting participants.",
+  "compositionPass": [
+    "p090-v4",
+    "p094-v6",
+    "p145-v5"
+  ],
+  "compositionReject": [
+    {
+      "id": "p067-v3",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p084-v3",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p093-v2",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p093-v3",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p094-v7",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p104-v3",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p105-v3",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p135-v2",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p137-v6",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p140-v2",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p141-v4",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    },
+    {
+      "id": "p146-v3",
+      "reason": "Visible additional person/body part, depicted secondary figure, or unsuitable crop."
+    }
+  ],
+  "automaticApproval": false
+}
