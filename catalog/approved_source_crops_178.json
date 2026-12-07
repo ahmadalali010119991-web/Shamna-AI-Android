@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "auditRun": 47798344490,
+  "scope": "Full-size single-person composition review and sole depicted subject metadata. The named source describes an in-person speech or the actual speaker on a remote call; no facial identity inference.",
+  "approved": [
+    {
+      "originalId": "p071-v7",
+      "id": "p071-v7-crop-review",
+      "personId": "p071",
+      "source": "https://commons.wikimedia.org/wiki/File:Isaac_Herzog,_April_2022_(GPOABG_9362).jpg",
+      "originalSha256": "03e466d8a7717ea1b023d3750bc7fd34ed4f3fdfcace847f3bab5bb762e9e8ed",
+      "description": "נשיא המדינה   יצחק הרצוג , בעצרת הנעילה של  יום הזיכרון לשואה ולגבורה  ב בית לוחמי הגטאות . יום חמישי, כ\"ז בניסן תשפ\"ב, 28 באפריל 2022. קרדיט צילום: עמוס בן גרשום/ לע״מ.",
+      "sha256": "09f55bebf8d4f542d71adaef2b781a8422bc8433f6cfc00fb75869620ac0f116",
+      "thumbSha256": "02628de07adc75465f6d66a651f7cce7bd50610ea88c0186264f722ec2f769e9"
+    },
+    {
+      "originalId": "p114-v8",
+      "id": "p114-v8-crop-review",
+      "personId": "p114",
+      "source": "https://commons.wikimedia.org/wiki/File:President_talked_to_members_of_the_Invictus_Games_-_Ukraine_team._(52005260014).jpg",
+      "originalSha256": "76f4c24d64a2689ff23d37b93b8caa034ae9b5218467f2c59d31d11fbc50ad8f",
+      "description": "President of Ukraine Volodymyr Zelenskyy spoke via a video call with members of the Invictus Games - Ukraine team who are now in The Hague to take part in the Invictus Games international sports competition.\nMost of the members of the team are current servicemen who defend Ukraine in the Armed Forces, the National Guard, the territorial defense and other structures of the security and defense sector. 19 Ukrainian athletes - defenders will compete with 500 veterans and servicemen from 18 NATO and Allied countries.\n\"It is an honor for us that you represent Ukraine. I believe that Ukraine is each of you. If you represent our country in The Hague today at the Invictus Games, you will show that Ukraine is unconquered,\" Volodymyr Zelenskyy said.\nThe President noted that Russia's full-scale aggression against Ukraine, which is being rebuffed by our army, has been going on for 50 days. Today, Ukraine is one of the strongest states in the world, and Ukrainians are invincible.\n\"Victory is important for us, it is important to prove that we are all unconquered. And your team is part of the spirit of indomitability of Ukraine, the Ukrainian people and each of us,\" the Head of State is convinced.\nAs Volodymyr Zelenskyy noted, the Ukrainian team of the Invictus Games is a reflection of our state - \"different people, but all strong, united for the sake of the result.\"\n\"The only result is victory,\" he said.\nThe Head of State together with Ukrainian athletes honored the memory of the coach of the archery team, ATO veteran since 2014 Dmytro Sydoruk who died in the battle for Ukraine in early April.\nVolodymyr Zelenskyy also noted that the world needs to know the story of a paramedic volunteer, a member of the national team Yulia Payevska (nicknamed \"Tayra\"), who is currently being held cap",
+      "sha256": "2ee109c06e4cdf6b6390d277d441c452a99f2e2338de833c5bf368fc4e6db60c",
+      "thumbSha256": "f79527bc8d73637d37124e0b034c3c8ba43db917d42eced931a42e576c695e76"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "p109-v4-crop-review",
+      "reason": "Unclear background fragment at upper edge"
+    },
+    {
+      "id": "p114-v9-crop-review",
+      "reason": "Multiple meeting participants named, isolated person not explicitly attributed"
+    },
+    {
+      "id": "p124-v2-crop-review",
+      "reason": "Several delegation participants in caption"
+    },
+    {
+      "id": "p128-v4-crop-review",
+      "reason": "Two named depicted subjects"
+    },
+    {
+      "id": "p148-v4-crop-review",
+      "reason": "Modification license not confirmed"
+    }
+  ]
+}
