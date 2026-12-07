@@ -30,7 +30,7 @@ reviewed=apply_review(dict(groups=list(groups.values())))
 assert reviewed['editorialReview']['quarantined']==12
 print('Reviewed baseline',reviewed['newPhotos'],reviewed['editorialReview'],flush=True)
 # Persist only definitive content/quality failures. Transient errors are retryable.
-quality_failures={'resolution','tight framing','no reliable face framing','crowd','multiple people','subject too distant','blur','soft face','post-resize resolution','near duplicate','same event','duplicate'}
+quality_failures={'resolution','tight framing','no reliable face framing','crowd','multiple people','subject too distant','blur','soft face','post-resize resolution','near duplicate','same event','duplicate','cross-person source conflict'}
 prior_details=old.get('details',[])
 attempted={(d['id'],d['source']) for d in prior_details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
 attempted.update((d['id'],d['source']) for d in old.get('rejectionLedger',[]) if d.get('reason') in quality_failures and d.get('id') and d.get('source'))
@@ -137,6 +137,11 @@ def event_key(source):
 def dhash(im):
  a=np.asarray(im.convert('L').resize((9,8)),dtype=np.int16)
  return sum(int(v)<<i for i,v in enumerate((a[:,1:]>a[:,:-1]).flatten()))
+def source_key(url):
+ return norm(urllib.parse.unquote(urllib.parse.urlsplit(url).path).removeprefix('/wiki/File:'))
+def source_conflict(person_id,source):
+ key=source_key(source)
+ return any(source_key(v.get('source',''))==key for gid,g in groups.items() if gid!=person_id for v in g['variants'] if v.get('source'))
 def add(e,m):
  global download_count
  if limited or time.monotonic()>deadline or download_count>=max_downloads or len(groups[e['id']]['variants'])>=5:return
@@ -144,6 +149,8 @@ def add(e,m):
  marker=(e['id'],m['source'])
  if marker in attempted:return
  attempted.add(marker)
+ if source_conflict(e['id'],m['source']):
+  stats['cross-person source conflict']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'cross-person source conflict'});return
  if any(event_key(v['source'])==event_key(m['source']) or same_caption_event(v,m) for v in group['variants']):stats['same event']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'same event'});return
  download_count+=1
  for url in m['urls']:
