@@ -164,6 +164,40 @@ def merge_linked_crops(report,photos,screen):
             group['variants'].append(v);added+=1
     return added
 
+def merge_native_hd(report,photos,screen):
+    import shutil,urllib.parse
+    ledger=ROOT/'catalog/approved_native_hd.json'
+    audit=ROOT/'reviewed-native-hd/native-recovery.json'
+    if not ledger.is_file() or not audit.is_file():return 0
+    rows={r['id']:r for r in json.loads(audit.read_text())['candidates']}
+    def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+    def source_key(s):return urllib.parse.unquote(s or '').replace(' ','_')
+    added=0
+    for d in json.loads(ledger.read_text())['approved']:
+        ident=d['id'];r=rows.get(ident)
+        if not r or any(r.get(k)!=d[k] for k in ('id','personId','source','sha256')) or r.get('sourceMetadataPassed') is not True:continue
+        if ident in SOURCE_EXCLUDED or ident in VISUAL_MULTI or ident in VISUAL_UNCERTAIN:continue
+        group=next((g for g in report['groups'] if g['id']==d['personId']),None)
+        if not group:continue
+        original=next((v for v in group['legacy'] if v['id']==r['originalId']),None)
+        if not original or original.get('quarantined') or original.get('source')!=r['originalSource'] or original.get('license')!=r['license']:continue
+        full=ROOT/'reviewed-native-hd'/(ident+'.jpg');thumb=ROOT/'reviewed-native-hd'/(ident+'-thumb.jpg')
+        if not full.is_file() or not thumb.is_file() or sha(full)!=d['sha256'] or sha(thumb)!=d['thumbSha256']:continue
+        with Image.open(full) as im:
+            if im.size!=(r['width'],r['height']) or screen(im.convert('RGB'),'formal'):continue
+        existing=next((v for v in group['variants'] if v['id']==ident),None)
+        if not existing and len(group['variants'])>=5:continue
+        if any(source_key(v.get('source'))==source_key(r['source']) for g in report['groups'] for v in g['variants'] if v['id']!=ident):continue
+        for p in (full,thumb):
+            target=photos/p.name
+            if p.resolve()!=target.resolve():shutil.copyfile(p,target)
+        v=dict(id=ident,asset=True,source=r['source'],license=r['license'],licenseUrl=r['licenseUrl'],author=r['author'],width=r['width'],height=r['height'],kind='formal',description=r['description'],originalId=r['originalId'],derivative=bool(r.get('archivedSourceCrop')),synthetic=False,editDescription='Source-published crop' if r.get('archivedSourceCrop') else 'Native source photograph',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Live source audit and reviewed native-resolution recovery',sourceEvidence=r['sourceEvidence'],reviewRequired=True)
+        if existing:existing.update(v)
+        else:
+            group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
+            group['variants'].append(v);added+=1
+    return added
+
 def rescreen(report,photos,screen):
     recovered=recover_reviewed_originals(report,photos)
     reasons=collections.Counter()
@@ -192,6 +226,8 @@ def rescreen(report,photos,screen):
     if added_crops:reasons['source-linked reviewed crop recovery']+=added_crops
     added_linked=merge_linked_crops(report,photos,screen)
     if added_linked:reasons['documented linked crop recovery']+=added_linked
+    added_native=merge_native_hd(report,photos,screen)
+    if added_native:reasons['reviewed native resolution recovery']+=added_native
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
     return merge_source_reviews(report)
