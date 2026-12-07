@@ -3,7 +3,7 @@ import json, pathlib, urllib.request, urllib.parse, urllib.error, time, io, re, 
 from PIL import Image,ImageOps
 import cv2,numpy as np
 import shutil
-from depicts_evidence import exact_depiction
+from depicts_evidence import exact_depiction,depicts_ids
 started=time.monotonic(); deadline=started+1500
 root=pathlib.Path(__file__).resolve().parents[1]
 assets=root/'app/src/main/assets';out=assets/'portraits';out.mkdir(exist_ok=True)
@@ -67,11 +67,11 @@ def safeurl(s,host):
  if u.hostname!=host or u.username or u.password or u.port not in (None,443) or u.scheme not in ('','http','https'):return ''
  return urllib.parse.urlunsplit(('https',host,u.path,u.query,''))
 def classify(s):
- s=s.casefold()
+ s=s.casefold().replace('_',' ').replace('-',' ')
+ if re.search(r'portrait|official photo|headshot|head shot',s):return 'formal'
  if re.search(r'press conference|press briefing|speaks|speech|statement|address(?:es)?|microphone|podium',s):return 'statement'
  if re.search(r'meets|meeting|talks|bilateral|summit|delegation',s):return 'meeting'
  if re.search(r'visit|tour|arrival|walk|inspection',s):return 'field'
- if re.search(r'portrait|official photo|headshot|head shot',s):return 'formal'
  return 'general'
 def metadata(page):
  if not re.search(r'\.(jpe?g|png|webp)$',page.get('title',''),re.I):return None
@@ -114,7 +114,10 @@ def quality(im,kind='general'):
  if distinct_profile(a,faces[0]):return 'multiple people'
  if max(f[3] for f in faces)<ah*.105:return 'subject too distant'
  for x,y,fw,fh in faces:
-  if fh>ah*.34 or fw>aw*.40 or y<ah*.045 or x<aw*.025 or x+fw>aw*.975 or y+fh>ah*.72:return 'tight framing'
+  # A formal headshot may occupy more of the frame; never accept clipped faces.
+  if kind=='formal':
+   if fh>ah*.62 or fw>aw*.66 or y<ah*.018 or x<aw*.025 or x+fw>aw*.975 or y+fh>ah*.91:return 'tight framing'
+  elif fh>ah*.34 or fw>aw*.40 or y<ah*.045 or x<aw*.025 or x+fw>aw*.975 or y+fh>ah*.72:return 'tight framing'
   crop=a[y:y+fh,x:x+fw]
   if cv2.Laplacian(crop,cv2.CV_64F).var()<35:return 'soft face'
  return ''
@@ -122,7 +125,7 @@ from solo_catalog import rescreen
 solo_baseline=rescreen(reviewed,out,quality)
 print('Strict solo baseline',solo_baseline['newPhotos'],solo_baseline['soloAudit']['reasons'],flush=True)
 # A changed acceptance rule invalidates the previously completed phase ledger.
-if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=2:search_ledger.clear()
+if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=3:search_ledger.clear()
 def save(im,path,size,q):
  im=im.copy();im.thumbnail((size,size),Image.Resampling.LANCZOS);im.save(path,'JPEG',quality=q,optimize=True)
 def event_key(source):
@@ -233,6 +236,7 @@ def structured_candidates(e,phase):
   result=api('commons.wikimedia.org',action='wbgetentities',ids='|'.join(ids),props='claims').get('entities',{})
   for (page,m),mid in zip(batch,ids):
    if exact_depiction(result.get(mid,{}),qid):
+    m['singleStructuredSubject']=depicts_ids(result.get(mid,{}))=={qid}
     m.update(sourceEvidence='commons-depicts-statement',sourceName=e['name'],sourceQid=qid,sourceMediaInfo=mid,reviewRequired=True)
     found.append(m)
  return found
@@ -393,7 +397,7 @@ def candidates(e,phase):
   m=metadata(page)
   if m and (e['id'],m['source']) not in attempted and m['source'] not in seen:
    m['sourceEvidence']=ev[0];m['sourceName']=ev[1];m['qidCategory']=categories.get(e['id'],'');found.append(m);seen.add(m['source'])
- found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting',m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement'))
+ found.sort(key=lambda m:(m['kind']!='formal',not m.get('singleStructuredSubject',False),m['kind']=='meeting',m['kind'] in have,m.get('sourceEvidence')!='commons-depicts-statement'))
  return found,complete and not stop()
 primary_portraits()
 # Named source pages researched separately. Exact titles are required, and
@@ -456,6 +460,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(soloPolicyVersion=1,portraitSearchVersion=2,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,portraitSearchVersion=3,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
