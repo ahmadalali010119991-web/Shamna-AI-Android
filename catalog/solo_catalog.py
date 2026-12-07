@@ -120,6 +120,39 @@ def merge_reviewed_crops(report,photos,screen):
             group['variants'].append(v);added+=1
     return added
 
+def merge_linked_crops(report,photos,screen):
+    import shutil,urllib.parse
+    ledger=ROOT/'catalog/approved_linked_crops.json'
+    audit=ROOT/'linked-reviewed-crops/linked-crop-report.json'
+    if not ledger.is_file() or not audit.is_file():return 0
+    rows={r['id']:r for r in json.loads(audit.read_text()) if 'id' in r}
+    def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+    def source_key(s):return urllib.parse.unquote(s or '').replace(' ','_')
+    added=0
+    for d in json.loads(ledger.read_text())['approved']:
+        ident=d['id'];r=rows.get(ident)
+        if not r or any(r.get(k)!=d.get(k) for k in ('id','personId','source','referenceSource','referenceDescription','license','author','originalSha256','referenceSha256','sha256','crop','width','height')):continue
+        if r.get('matchScore',0)<.92 or not r.get('derivative') or r.get('synthetic') is not False:continue
+        if ident in SOURCE_EXCLUDED or ident in VISUAL_MULTI or ident in VISUAL_UNCERTAIN:continue
+        full=ROOT/'linked-reviewed-crops'/(ident+'.jpg');thumb=ROOT/'linked-reviewed-crops'/(ident+'-thumb.jpg')
+        if not full.is_file() or not thumb.is_file() or sha(full)!=d['sha256'] or sha(thumb)!=d['thumbSha256']:continue
+        with Image.open(full) as im:
+            if im.size!=(d['width'],d['height']) or min(im.size)<1080 or max(im.size)<1920 or screen(im.convert('RGB'),'formal'):continue
+        group=next((g for g in report['groups'] if g['id']==d['personId']),None)
+        if not group:continue
+        existing=next((v for v in group['variants'] if v['id']==ident),None)
+        if not existing and len(group['variants'])>=5:continue
+        if any(source_key(v.get('source')) in (source_key(d['source']),source_key(d['referenceSource'])) for g in report['groups'] for v in g['variants'] if v['id']!=ident):continue
+        for p in (full,thumb):
+            target=photos/p.name
+            if p.resolve()!=target.resolve():shutil.copyfile(p,target)
+        v=dict(id=ident,asset=True,source=r['source'],referenceSource=r['referenceSource'],license=r['license'],licenseUrl=r['licenseUrl'],author=r['author'],width=r['width'],height=r['height'],kind='formal',description=r['referenceDescription'],originalSha256=r['originalSha256'],referenceSha256=r['referenceSha256'],crop=r['crop'],derivative=True,synthetic=False,editDescription='Native-resolution crop of linked source photo; no generative alteration',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Documented named crop, matching original photograph and full-size composition review',sourceEvidence='documented-source-crop-link',reviewRequired=True)
+        if existing:existing.update(v)
+        else:
+            group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
+            group['variants'].append(v);added+=1
+    return added
+
 def rescreen(report,photos,screen):
     recovered=recover_reviewed_originals(report,photos)
     reasons=collections.Counter()
@@ -145,6 +178,8 @@ def rescreen(report,photos,screen):
                 else:reasons['initial single-face pass']+=1
     added_crops=merge_reviewed_crops(report,photos,screen)
     if added_crops:reasons['source-linked reviewed crop recovery']+=added_crops
+    added_linked=merge_linked_crops(report,photos,screen)
+    if added_linked:reasons['documented linked crop recovery']+=added_linked
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
     return merge_source_reviews(report)
