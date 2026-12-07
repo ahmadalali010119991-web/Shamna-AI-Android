@@ -34,11 +34,19 @@ def main():
     p.add_argument('--catalog',type=pathlib.Path,required=True)
     p.add_argument('--photos',type=pathlib.Path,required=True)
     p.add_argument('--out',type=pathlib.Path,required=True)
+    p.add_argument('--medium-review',type=pathlib.Path)
     a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     data=json.loads(a.catalog.read_text())
     seed={e['id']:e for e in json.loads((ROOT/'catalog/seed.json').read_text())}
     h=helpers();norm=h['norm'];screen=load_screen();stats=collections.Counter();records=[]
-    pending=list(targets(data));stats['eligible archived sources']=len(pending)
+    pending=list(targets(data))
+    if a.medium_review:
+        # Only visually reviewed medium-resolution photos with source metadata
+        # and exact archived byte hashes qualify for the targeted recovery.
+        approved={'p012','p025','p044','p045','p048','p082','p102','p119','p127','p129','p140','p141','p142','p028','p110','p113','p121','p131','p133','p147','p072','p107','p137','p076','p138','p073','p104','p134','p145'}
+        reviewed={r['id']:r for r in json.loads(a.medium_review.read_text())['candidates'] if r['id'] in approved and r.get('sourceMetadataPassed') is True}
+        pending=[(g,v,t) for g,v,t in pending if v['id'] in reviewed and reviewed[v['id']]['source']==v['source'] and reviewed[v['id']]['personId']==g['id'] and hashlib.sha256((a.photos/(v['id']+'.jpg')).read_bytes()).hexdigest()==reviewed[v['id']]['sha256']]
+    stats['eligible archived sources']=len(pending)
     deadline=time.monotonic()+900;limited=False;requests=0
     def get(host,path,maxsize=8_000_000):
         nonlocal limited,requests
@@ -77,7 +85,7 @@ def main():
                     if key not in alias or alias[key]==key:break
                     key=alias[key]
                 page=pages[key]
-                m=h['metadata'](page)
+                m=h['metadata'](page,allow_source_crop=bool(a.medium_review))
                 if not m:raise ValueError('native resolution or source rights not eligible')
                 if m['license']!=v['license']:raise ValueError('license changed')
                 if not h['eligible_caption'](page):raise ValueError('obsolete or unsuitable source context')
@@ -87,10 +95,11 @@ def main():
                 structured=bool(qid and exact_depiction(entities.get('M'+str(page['pageid']),{}),qid))
                 ev=h['evidence_for'](page,names)
                 if not structured and not ev:raise ValueError('source attribution not confirmed')
+                if m.get('sourceCrop') and not (structured or (ev and ev[0]=='source-title-and-description')):raise ValueError('cropped source attribution requires stronger evidence')
                 if any(h['event_key'](x['source'])==h['event_key'](m['source']) or h['same_caption_event'](x,m) for x in g['variants']+accepted_by_person[g['id']]):
                     raise ValueError('same event or source already active')
                 if len(g['variants'])+len(accepted_by_person[g['id']])>=5:raise ValueError('five candidate slots filled')
-                row.update(source=m['source'],license=m['license'],licenseUrl=m['licenseUrl'],author=m['author'],sourceMetadataPassed=True,sourceEvidence='commons-depicts-statement' if structured else ev[0],sourceName=e['name'] if structured else ev[1],sourceQid=qid,description=m['description'],kind=m['kind'])
+                row.update(archivedSourceCrop=bool(m.get('sourceCrop')),source=m['source'],license=m['license'],licenseUrl=m['licenseUrl'],author=m['author'],sourceMetadataPassed=True,sourceEvidence='commons-depicts-statement' if structured else ev[0],sourceName=e['name'] if structured else ev[1],sourceQid=qid,description=m['description'],kind=m['kind'])
                 im=None;reason='image unavailable'
                 for url in m['urls']:
                     u=urllib.parse.urlsplit(url)
