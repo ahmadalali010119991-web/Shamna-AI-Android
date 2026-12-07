@@ -27,9 +27,10 @@ def main():
     p.add_argument('--photos',type=pathlib.Path,required=True)
     p.add_argument('--crops',type=pathlib.Path,required=True)
     p.add_argument('--out',type=pathlib.Path,required=True)
+    p.add_argument('--ledger',type=pathlib.Path,default=ROOT/'catalog/solo_crop_editorial_172.json')
     a=p.parse_args();a.out.mkdir(parents=True,exist_ok=True)
     data=json.loads(a.catalog.read_text())
-    ledger=json.loads((ROOT/'catalog/solo_crop_editorial_172.json').read_text())
+    ledger=json.loads(a.ledger.read_text())
     candidates=json.loads((a.crops/'crop-review.json').read_text())['candidates']
     seed={e['id']:e for e in json.loads((ROOT/'catalog/seed.json').read_text())}
     all_photos={v['id']:(g['id'],v) for g in data['groups'] for v in g['variants']+g['legacy']}
