@@ -24,6 +24,11 @@ VISUAL_MULTI += ["p092-v6","p106-v5","p107-v2","p116-v5","p124-v2","p124-v3","p1
 VISUAL_UNCERTAIN += ["p094-v8","p114-v8"]
 SOURCE_EXCLUDED.update({"p080-v4":"Source title identifies a visit involving Crown Princess Victoria; assignment to the named German president is unresolved","p076-v9":"Duplicate photographic portrait of p076-v8","p076-v10":"Cropped duplicate of p076-v8","p077-v9":"Duplicate photographic portrait of p077-v8","p123-v3":"Cropped duplicate of p123-v2","p123-v5":"Cropped duplicate of p123-v4","p116-v4":"Undated archival portrait; actual capture date unresolved","p070-v6":"Actual capture date requires verification before archival use"})
 
+# 1.7.6: manual review of the 31 new photographs; two recovered crops were reviewed earlier.
+VISUAL_MULTI += ["p027-v10","p077-v10","p090-v6","p106-v6","p114-v9","p115-v3","p131-v5","p147-v8","p147-v9","p148-v4"]
+VISUAL_UNCERTAIN += ["p076-v11"]
+SOURCE_EXCLUDED.update({"p033-v3":"Source title centers on a visit by a different official; isolated subject attribution requires more source evidence"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
