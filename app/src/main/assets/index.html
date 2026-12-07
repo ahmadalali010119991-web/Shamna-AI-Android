@@ -121,8 +121,12 @@ function remotePortrait(e,thumb){return new Promise((resolve,reject)=>{
 });}
 async function portraitData(e,thumb){
  if(isLocal(e))return {data:localPhoto(e,thumb)};
- if(e.asset&&window.MidanNative&&typeof MidanNative.catalogAsset==='function'){const data=MidanNative.catalogAsset(e.id,!!thumb);if(data)return {data,author:e.author,license:e.license,licenseUrl:e.licenseUrl,source:e.source,restrictions:e.restrictions};}
- if(e.asset&&!window.MidanNative)return {data:'portraits/'+e.id+(thumb?'-thumb':'')+'.jpg',author:e.author,license:e.license,licenseUrl:e.licenseUrl,source:e.source};
+ if(e.asset){
+  const metadata={author:e.author,license:e.license,licenseUrl:e.licenseUrl,source:e.source,restrictions:e.restrictions};
+  if(window.MidanNative){if(typeof MidanNative.catalogAsset!=='function')throw Error('catalog asset reader unavailable');const data=MidanNative.catalogAsset(e.id,!!thumb);if(!data)throw Error('catalog asset missing');return {data,...metadata};}
+  return {data:'portraits/'+e.id+(thumb?'-thumb':'')+'.jpg',...metadata};
+ }
+ if(e.category==='person')throw Error('unscreened remote person image');
  return remotePortrait(e,thumb);
 }
 async function fillPortrait(e,img,placeholder,generation){
@@ -172,7 +176,7 @@ function persistLibrary(next){
  return next;
 }
 async function decodeData(data){const img=new Image();img.src=data;await img.decode();return img;}
-async function fetchLibrary(e){if(e.title||e.asset){const r=await portraitData(e,false);if(!r?.data)throw Error('no photo');Object.assign(e,{author:r.author||e.author,license:r.license||e.license,licenseUrl:r.licenseUrl||e.licenseUrl,source:r.source||e.source,restrictions:r.restrictions||e.restrictions});return r.data;}if(isLocal(e))return localPhoto(e);if(window.MidanNative&&typeof MidanNative.libraryPhoto==='function'){return new Promise((resolve,reject)=>{const id=String(++librarySerial),timer=setTimeout(()=>{libraryPending.delete(id);reject(Error('timeout'));},30000);libraryPending.set(id,{resolve,reject,timer});try{MidanNative.libraryPhoto(id,e.id);}catch(err){clearTimeout(timer);libraryPending.delete(id);reject(err);}});}
+async function fetchLibrary(e){if(e.category==='person'&&!isLocal(e)&&!e.asset)throw Error('unscreened remote person image');if(e.title||e.asset){const r=await portraitData(e,false);if(!r?.data)throw Error('no photo');Object.assign(e,{author:r.author||e.author,license:r.license||e.license,licenseUrl:r.licenseUrl||e.licenseUrl,source:r.source||e.source,restrictions:r.restrictions||e.restrictions});return r.data;}if(isLocal(e))return localPhoto(e);if(window.MidanNative&&typeof MidanNative.libraryPhoto==='function'){return new Promise((resolve,reject)=>{const id=String(++librarySerial),timer=setTimeout(()=>{libraryPending.delete(id);reject(Error('timeout'));},30000);libraryPending.set(id,{resolve,reject,timer});try{MidanNative.libraryPhoto(id,e.id);}catch(err){clearTimeout(timer);libraryPending.delete(id);reject(err);}});}
  const endpoint='https://commons.wikimedia.org/w/api.php?action=query&titles='+encodeURIComponent('File:'+e.file)+'&prop=imageinfo&iiprop=url&format=json&origin=*';const res=await fetch(endpoint,{signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error('metadata');const data=await res.json(),url=Object.values(data.query.pages)[0]?.imageinfo?.[0]?.url;if(!url||!url.startsWith('https://upload.wikimedia.org/'))throw Error('url');const p=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!p.ok)throw Error('photo');const b=await p.blob();if(b.size>10_000_000||!b.type.startsWith('image/'))throw Error('photo');return dataURL(b);}
 async function chooseLibrary(e){if(e.soloExcluded||(e.category==='person'&&!isLocal(e)&&e.soloScreen!=='single-frontal-no-separate-profile'&&e.editorialSoloVerified!==true)){libraryMessage('الصورة غير مجتازة لشرط ظهور الشخصية منفردة. اختر صورة أخرى.');return;}if(e.quarantined){libraryMessage('الصورة مستبعدة لعدم تأكيد مصدرها. اختر صورة أخرى.');return;}if(!e.file&&!isLocal(e)&&!e.title&&!e.asset){openLibraryEditor(e);libraryMessage('أضف صورة حقيقية لهذا الاسم. لا توجد صورة افتراضية غير موثقة.');return;}
  const ticket=++seq,slot=librarySlot;libraryMessage('جاري تجهيز الصورة…');try{let data=await fetchLibrary(e);const img=await decodeData(data);if(ticket!==seq||$('imageMode').value!=='library'||slot!==librarySlot)return;
