@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.7.8
-          run-id: 47790540081
+          name: Midan-Studio-expanded-catalog-1.7.9
+          run-id: 47797313836
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -61,6 +61,13 @@ jobs:
           run-id: 47798344490
           github-token: ${{ github.token }}
           path: reviewed-crops-178
+      - name: Recover reviewed native HD originals
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-reviewed-medium-full-native-recovery
+          run-id: 47801828173
+          github-token: ${{ github.token }}
+          path: reviewed-native-hd
       - name: Recover reviewed catalog without building or signing an APK
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
