@@ -128,7 +128,7 @@ from solo_catalog import rescreen
 solo_baseline=rescreen(reviewed,out,quality)
 print('Strict solo baseline',solo_baseline['newPhotos'],solo_baseline['soloAudit']['reasons'],flush=True)
 # A changed acceptance rule invalidates the previously completed phase ledger.
-if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=4:search_ledger.clear()
+if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=5:search_ledger.clear()
 def save(im,path,size,q):
  im=im.copy();im.thumbnail((size,size),Image.Resampling.LANCZOS);im.save(path,'JPEG',quality=q,optimize=True)
 def event_key(source):
@@ -194,8 +194,8 @@ def add(e,m):
 # preserving accepted files. Search in English and the actual Arabic name.
 priority=['سورية','قطر','السعودية','الأردن','تركيا','الولايات المتحدة','ألمانيا','سويسرا','فرنسا','روسيا','الإمارات','العراق','لبنان']
 def ranked():
- # Complete groups near five before spreading to new names, with Syria first.
- return sorted(seed,key=lambda e:(0 if e['country']=='سورية' else 1,-len(groups[e['id']]['variants']),priority.index(e['country']) if e['country'] in priority else len(priority)))
+ # Spread coverage across missing people first; Syria remains highest priority.
+ return sorted(seed,key=lambda e:(0 if e['country']=='سورية' else 1,len(groups[e['id']]['variants']),priority.index(e['country']) if e['country'] in priority else len(priority)))
 def stop():return limited or time.monotonic()>deadline or download_count>=max_downloads
 def getpages(**args):
  return list(api('commons.wikimedia.org',action='query',prop='imageinfo',iiprop='url|size|extmetadata',iiurlwidth=2560,redirects=1,**args).get('query',{}).get('pages',{}).values())
@@ -479,7 +479,13 @@ if target_path.exists():
 
 # A maximum of three downloads per person per round prevents one name
 # from consuming the entire batch. All existing quality rules stay active.
-for phase in range(5):
+# Rotate the search starting phase each completed batch; avoid exhausting the
+# entire time budget on the same first page repeatedly.
+if all((e['id'],phase) in search_ledger for e in seed if len(groups[e['id']]['variants'])<5 for phase in range(5)):
+ search_ledger.clear()
+start_phase=old.get('nextSearchPhase',0)
+if type(start_phase) is not int or not 0<=start_phase<5:start_phase=0
+for phase in [(start_phase+i)%5 for i in range(5)]:
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
@@ -497,10 +503,10 @@ for phase in range(5):
     if len(groups[e['id']]['variants'])>n or any(d.get('reason') in quality_failures for d in details[detail_start:] if (d.get('id'),d.get('source'))==marker):
      durable_attempts.add(marker)
     if len(groups[e['id']]['variants'])>=5:break
-   # Keep empty, partial, transient-failure and adaptive phase-zero searches retryable.
-   # Static nonempty phases may be saved even for a person still below five,
-   # but only after every returned candidate has a durable outcome.
-   if phase!=0 and complete and exhausted and options and not stop() and all((e['id'],m['source']) in durable_attempts for m in options):
+   # Mark fully exhausted pages, including empty ones, within this search cycle.
+   # Partial queries and transient failures remain retryable. Reset the ledger
+   # explicitly on a new search version or after the full cycle is exhausted.
+   if complete and exhausted and not stop() and all((e['id'],m['source']) in durable_attempts for m in options):
     search_ledger.add((e['id'],phase))
   except Exception as ex:
    details.append({'id':e['id'],'reason':str(ex)[:180]});print('Candidate lookup',e['id'],str(ex)[:140],flush=True)
@@ -510,6 +516,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(soloPolicyVersion=1,portraitSearchVersion=4,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,portraitSearchVersion=5,nextSearchPhase=(start_phase+1)%5,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
