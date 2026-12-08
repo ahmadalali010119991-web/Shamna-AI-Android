@@ -130,6 +130,12 @@ jobs:
           python3 - <<'PY'
           import json
           r=json.load(open('catalog-report.json'))
+          ledger=json.load(open('catalog/full_size_composition_187.json'))
+          ids=[v['id'] for v in ledger['approved']+ledger['holds']]
+          assert ledger['completedReviewPack'] and len(ids)==len(set(ids))==100
+          active={v['id'] for g in r['groups'] for v in g['variants']}
+          assert not (active & {v['id'] for v in ledger['holds']}), 'Reviewed hold in selectable gallery'
+          print('Completed review decisions:',len(ids),'approved:',len(ledger['approved']),'held:',len(ledger['holds']))
           print('Individually reviewed composition ledger matches:',r.get('fullSizeCompositionMerged',0))
           print('Source audit holds:',[x['id'] for x in r.get('sourceAuditHolds',[])])
           PY
