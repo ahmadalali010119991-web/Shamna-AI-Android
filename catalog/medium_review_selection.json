@@ -1,0 +1,72 @@
+{
+  "version": 1,
+  "scope": "Separate optional source-linked previews, never counted as high-resolution portraits; no facial identity verification. Only for groups with no strict portraits.",
+  "approved": [
+    {
+      "id": "p015",
+      "personId": "p015",
+      "source": "https://commons.wikimedia.org/wiki/File:Faisal_bin_Farhan_Al_Saud_-_2021_(cropped).jpg",
+      "sha256": "4569d1657abcf7ae088dd692923ccc9093929fb9796ded9b63a68b2d0f7c9149"
+    },
+    {
+      "id": "p025",
+      "personId": "p025",
+      "source": "https://commons.wikimedia.org/wiki/File:2026_Badr_bin_Hamad_Al_Busaidi_(cropped).jpg",
+      "sha256": "f0cdf3b91ab989d8ca1341aedee33d56b6520283a161cd6b12e4f350e41386dd"
+    },
+    {
+      "id": "p044",
+      "personId": "p044",
+      "source": "https://commons.wikimedia.org/wiki/File:Ahmed_Attaf_(2024).jpg",
+      "sha256": "0def2dc122010e92579a5ea1d2eabfbb4245cbd7b21af0ce0240153676ad29d9"
+    },
+    {
+      "id": "p045",
+      "personId": "p045",
+      "source": "https://commons.wikimedia.org/wiki/File:Sifi_Ghrieb_Moscow_2026.jpg",
+      "sha256": "da32819ba9be2d419e45fbd572327617566c4208fdb043c58d2a19fc1fcdb1c6"
+    },
+    {
+      "id": "p048",
+      "personId": "p048",
+      "source": "https://commons.wikimedia.org/wiki/File:Secretary_Blinken_Meets_with_Moroccan_Foreign_Minister_(54035926203)_(cropped).jpg",
+      "sha256": "a11cf413933056c59a84415f56eaba097425f848540871ab16de757f0d5f5ac0"
+    },
+    {
+      "id": "p082",
+      "personId": "p082",
+      "source": "https://commons.wikimedia.org/wiki/File:2025-05-05_Unterzeichnung_des_Koalitionsvertrages_der_21._Wahlperiode_des_Bundestages_by_Sandro_Halank%E2%80%93036.jpg",
+      "sha256": "1ae4a9b32eeace66f9ed4366ec288cd4da8f0ff79a2641101ec48d866ec1a2ce"
+    },
+    {
+      "id": "p119",
+      "personId": "p119",
+      "source": "https://commons.wikimedia.org/wiki/File:Xi_Jinping_on_August_18,_2026_(cropped).jpg",
+      "sha256": "af1f6f4bf996803f2b7622ae658f6b5f5b4c26e4aceccac28f4759b46c0920b3"
+    },
+    {
+      "id": "p127",
+      "personId": "p127",
+      "source": "https://commons.wikimedia.org/wiki/File:Mohammad_Ishaq_Dar_in_2024_(cropped).jpg",
+      "sha256": "972449f4769baf698345a4d5edc565cac15aed0a7307978b4c8bda892b577949"
+    },
+    {
+      "id": "p129",
+      "personId": "p129",
+      "source": "https://commons.wikimedia.org/wiki/File:Sugiono,_Menteri_Luar_Negeri_Indonesia_(2024).jpg",
+      "sha256": "5bc4fd31b1b78ef5574a3f9a0b8858b05b100ddf7c155ec0f0451d90e5f4107d"
+    },
+    {
+      "id": "p141",
+      "personId": "p141",
+      "source": "https://commons.wikimedia.org/wiki/File:21.11.2025_%E2%80%93_Presidente_da_Rep%C3%BAblica_da_%C3%81frica_do_Sul,_Cyril_Ramaphosa_(54938010569)_(cropped).jpg",
+      "sha256": "2fcb99552243adc6c02fd913ceabbf5bd405bd01bfa0374f4977924cf40b9efe"
+    },
+    {
+      "id": "p142",
+      "personId": "p142",
+      "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_of_Ethiopia_Abiy_Ahmed_Ali_(cropped).jpg",
+      "sha256": "afff74f660f65d28a2e767a0f866c5db2dbd9eb6e229d2f98572a14b255e94c7"
+    }
+  ]
+}
