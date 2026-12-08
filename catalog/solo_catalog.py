@@ -95,6 +95,10 @@ SOURCE_EXCLUDED.update({"p014-v3":"Bilateral meeting caption names two officials
 VISUAL_UNCERTAIN += ['p098-v4']
 SOURCE_EXCLUDED['p071-v1']='Distant speaker occupies only a small fraction of the complete frame; withhold from strict portrait gallery'
 
+# Final holds from completed 100-original review pack 16192180775.
+VISUAL_UNCERTAIN += ['p086-v2','p140-v5']
+SOURCE_EXCLUDED.update({'p027-v9':'Downward head angle and distant signing composition','p139-v2':'Distant downward-looking podium composition','p076-v12':'Downward head angle in desk composition','p122-v4':'Excessively tight head framing','p079-v6':'Distant podium composition'})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
