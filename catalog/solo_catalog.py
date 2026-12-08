@@ -91,6 +91,10 @@ VISUAL_UNCERTAIN += ['p080-v2']
 VISUAL_MULTI += ["p015-v4","p022-v4","p023-v3","p023-v4","p057-v6","p065-v2","p078-v6","p102-v11","p106-v14","p107-v4","p111-v6","p118-v6","p122-v9","p130-v8","p132-v13","p141-v6","p141-v7","p143-v5","p144-v4","p144-v5"]
 SOURCE_EXCLUDED.update({"p014-v3":"Bilateral meeting caption names two officials; no exact isolated attribution established","p065-v1":"Meeting source names two ministers; isolated speaker attribution is not established","p105-v5":"Source names three officials; isolated speaker attribution is not established","p093-v12":"Architecture photograph, not a usable individual portrait","p038-v8":"Similar same-event podium image; prefer p038-v7 for stronger framing","p068-v10":"Similar same-session seated composition; prefer p068-v9 for variety"})
 
+# Additional individual full-frame review from pack 16192180775.
+VISUAL_UNCERTAIN += ['p098-v4']
+SOURCE_EXCLUDED['p071-v1']='Distant speaker occupies only a small fraction of the complete frame; withhold from strict portrait gallery'
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
