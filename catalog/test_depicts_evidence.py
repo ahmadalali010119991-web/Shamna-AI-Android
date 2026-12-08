@@ -249,5 +249,22 @@ class DatedArchiveTest(unittest.TestCase):
   self.assertTrue(rows[0]['archivalSource'])
   self.assertEqual(rows[0]['archiveCaptureDate'],'2016-04-03')
 
+
+class ExactNamedDiscoveryTest(unittest.TestCase):
+ def test_requires_independent_caption_and_deduplicates(self):
+  queries=[]
+  def getpages(**kw):
+   queries.append(kw)
+   return [{'id':'confirmed','proof':('source-title-and-description','Example Name')},{'id':'confirmed','proof':('source-title-and-description','Example Name')},{'id':'title-only','proof':('source-title','Example Name')},{'id':'old','proof':('source-title-and-description','Example Name')},{'id':'known','proof':('source-title-and-description','Example Name')}]
+  env=dict(stop=lambda:False,normalized_name=lambda n:n.casefold(),getpages=getpages,eligible_caption=lambda p:p['id']!='old',evidence_for=lambda p,n:p['proof'],metadata=lambda p:dict(source=p['id'],kind='formal'),attempted={('p001','known')},person_qids={'p001':'Q123'})
+  discover=isolated_function('named_filename_candidates',env)
+  for phase in range(16,20):
+   rows,complete=discover({'id':'p001'},['Example Name','Alternate Name'],phase)
+   self.assertEqual([x['source'] for x in rows],['confirmed'])
+   self.assertEqual(rows[0]['sourceQid'],'Q123')
+   self.assertEqual(queries[-1]['gsroffset'],40*((phase-16)%2))
+   self.assertIn('Alternate Name' if phase>=18 else 'Example Name',queries[-1]['gsrsearch'])
+   self.assertTrue(complete)
+
 if __name__=='__main__':unittest.main()
 
