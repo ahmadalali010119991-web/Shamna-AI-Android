@@ -196,5 +196,33 @@ class SubcategorySearchTest(unittest.TestCase):
   self.assertEqual(calls,['Category:Example Person in 2024'])
   self.assertTrue(complete)
 
+
+class BulkBatchTest(unittest.TestCase):
+ def test_bounded_new_pages_and_exact_subject(self):
+  calls=[]
+  def pages(**kw):
+   calls.append(kw)
+   return [{'pageid':1,'title':'File:A.jpg'},{'pageid':2,'title':'File:B.jpg'}]
+  def metadata(p,allow_source_crop=False):
+   return dict(source=p['title'],kind='formal')
+  def api(*args,**kw):
+   return {'entities':{'M1':{'claims':{'P180':[claim('Q123')]}},'M2':{'claims':{'P180':[claim('Q123'),claim('Q124')]}}}}
+  env=dict(person_qids={'p001':'Q123'},stop=lambda:False,getpages=pages,metadata=metadata,eligible_caption=lambda p:True,attempted=set(),api=api,exact_depiction=exact_depiction,depicts_ids=depicts_ids)
+  f=isolated_function('structured_candidates',env)
+  for phase in range(8,12):
+   rows=f({'id':'p001','name':'Example'},phase)
+   self.assertEqual(calls[-1]['gsroffset'],40*(phase-8))
+   self.assertIn('haswbstatement:P180=Q123',calls[-1]['gsrsearch'])
+   self.assertEqual([x['singleStructuredSubject'] for x in rows],[True,False])
+ def test_stop_at_target_or_resource_limit(self):
+  env=dict(limited=False,time=types.SimpleNamespace(monotonic=lambda:0),deadline=100,download_count=5,max_downloads=600,stats=Counter(new=99),target_new=100)
+  stop=isolated_function('stop',env)
+  self.assertFalse(stop())
+  env['stats']['new']=100
+  self.assertTrue(stop())
+  env['stats']['new']=0
+  env['download_count']=600
+  self.assertTrue(stop())
+
 if __name__=='__main__':unittest.main()
 
