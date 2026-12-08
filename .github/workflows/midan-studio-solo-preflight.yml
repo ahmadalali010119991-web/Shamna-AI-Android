@@ -123,10 +123,14 @@ jobs:
           assert count==r['newPhotos'] and count>0
           print('Preflight: selectable candidates',count,'missing to 740',740-count,'groups',len(catalog),'blocked',len(blocked))
           PY
+      - name: Measure actual release readiness without publishing an incomplete APK
+        run: python3 catalog/check_final_release.py --report-only
       - uses: actions/upload-artifact@v4
         with:
           name: Midan-Studio-strict-preflight-report
-          path: catalog-report.json
+          path: |
+            catalog-report.json
+            release-readiness.json
           if-no-files-found: error
           retention-days: 30
       - uses: actions/upload-artifact@v4
