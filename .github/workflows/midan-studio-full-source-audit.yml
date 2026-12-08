@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.4-bulk100
-          run-id: 48053051662
+          name: Midan-Studio-expanded-catalog-1.8.6-bulk100
+          run-id: 48092661181
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -75,6 +75,13 @@ jobs:
           run-id: 48069542204
           github-token: ${{ github.token }}
           path: bulk-crop-verified
+      - name: Recover completed earlier full source audit
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-full-source-audit-1.8.4
+          run-id: 48076091856
+          github-token: ${{ github.token }}
+          path: full-source-audit
       - name: Recover exact current strict catalog and audit every selected file
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
@@ -101,7 +108,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.4
+          name: Midan-Studio-full-source-audit-1.8.6
           path: full-source-audit/
           if-no-files-found: error
           retention-days: 30
