@@ -17,8 +17,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.7.9
-          run-id: 47797313836
+          name: Midan-Studio-expanded-catalog-1.8.0
+          run-id: 47804616572
           github-token: ${{ github.token }}
           path: previous
       - name: Recover source-audited official portrait ledger
@@ -63,6 +63,13 @@ jobs:
           run-id: 47801828173
           github-token: ${{ github.token }}
           path: reviewed-native-hd
+      - name: Recover full current source audit
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-full-source-audit-1.7.9
+          run-id: 47805644741
+          github-token: ${{ github.token }}
+          path: full-source-audit
       - name: Expand and audit source-linked photo groups
         run: |
           python3 -m py_compile catalog/editorial_depicts.py
@@ -76,7 +83,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.0
+          name: Midan-Studio-expanded-catalog-1.8.1
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -119,7 +126,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.0
+          name: Midan-Studio-editorial-review-1.8.1
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
