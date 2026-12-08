@@ -88,8 +88,8 @@ jobs:
       - name: Recover full current source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.8
-          run-id: 48170329541
+          name: Midan-Studio-full-source-audit-1.8.9
+          run-id: 48183884106
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover independent medium preview audit
