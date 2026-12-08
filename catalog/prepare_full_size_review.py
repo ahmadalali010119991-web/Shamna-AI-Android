@@ -9,10 +9,10 @@ from PIL import Image,ImageOps,ImageDraw
 
 def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
 
-def select_groups(report):
+def select_groups(report,excluded=frozenset()):
     groups=[]
     for g in report['groups']:
-        eligible=[v for v in g['variants'] if v.get('sourceMetadataPassed') is True
+        eligible=[v for v in g['variants'] if v['id'] not in excluded and v.get('sourceMetadataPassed') is True
                   and v.get('editorialCompositionVerified') is not True
                   and not v.get('soloExcluded') and not v.get('quarantined')
                   and not v.get('synthetic') and v.get('source') and v.get('license')]
@@ -25,9 +25,9 @@ def select_groups(report):
             if slot<len(vs):out.append((g['id'],vs[slot]))
     return out
 
-def make_pack(report,photos,out,limit):
+def make_pack(report,photos,out,limit,excluded=frozenset()):
     out.mkdir(parents=True,exist_ok=True)
-    selected=select_groups(report)
+    selected=select_groups(report,excluded)
     rows=[];seen=set();errors=[]
     for gid,v in selected[:limit]:
         ident=v['id']
@@ -68,9 +68,18 @@ def main():
     p.add_argument('--photos',type=pathlib.Path,required=True)
     p.add_argument('--out',type=pathlib.Path,required=True)
     p.add_argument('--limit',type=int,default=100)
+    p.add_argument('--exclude-review-ledger',type=pathlib.Path,action='append',default=[])
     a=p.parse_args()
     report=json.loads(a.catalog.read_text())
-    result=make_pack(report,a.photos,a.out,max(1,min(200,a.limit)))
+    excluded=set()
+    for ledger in a.exclude_review_ledger:
+        data=json.loads(ledger.read_text())
+        ids=[r['id'] for r in data['approved']+data.get('holds',[])]
+        if len(ids)!=len(set(ids)):raise ValueError('Duplicate decisions in '+str(ledger))
+        excluded.update(ids)
+    result=make_pack(report,a.photos,a.out,max(1,min(200,a.limit)),excluded)
+    assert not any(r['id'] in excluded for r in result['records'])
+    print('Previously decided IDs excluded:',len(excluded),flush=True)
     print({k:v for k,v in result.items() if k!='records'},flush=True)
     if result['errors']:raise SystemExit('Review pack has invalid assets')
 if __name__=='__main__':main()
