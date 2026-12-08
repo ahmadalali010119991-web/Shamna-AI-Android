@@ -176,5 +176,25 @@ class HistoricalMisattributionTest(unittest.TestCase):
  def test_in_person_description_not_blocked_by_generic_phrase(self):
   self.assertTrue(self.eligible(self.page('File:Official portrait.jpg',desc='The minister was talking to reporters in the press room.')))
 
+
+class SubcategorySearchTest(unittest.TestCase):
+ def test_bounded_recent_category_discovery(self):
+  import re
+  calls=[]
+  rows=[{'title':'Category:Example Person in 2024'},{'title':'Category:Portraits of Example Person'},{'title':'Category:Example Person in 2026'},{'title':'Category:Unrelated memorabilia'}]
+  def pages(**kw):
+   calls.append(kw['gcmtitle'])
+   return [{'source':kw['gcmtitle'],'kind':'formal'}]
+  env=dict(re=re,norm=lambda s:s.casefold(),categories={'p001':'Example Person'},api=lambda *a,**k:{'query':{'categorymembers':rows}},getpages=pages,stop=lambda:False,evidence_for=lambda p,n:('exact','Example Person'),metadata=lambda p:dict(p),attempted=set())
+  discover=isolated_function('subcategory_candidates',env)
+  result,complete=discover({'id':'p001'},['Example Person'],5)
+  self.assertEqual(calls,['Category:Portraits of Example Person','Category:Example Person in 2026'])
+  self.assertEqual(len(result),2)
+  self.assertTrue(complete)
+  calls.clear()
+  result,complete=discover({'id':'p001'},['Example Person'],6)
+  self.assertEqual(calls,['Category:Example Person in 2024'])
+  self.assertTrue(complete)
+
 if __name__=='__main__':unittest.main()
 
