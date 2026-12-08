@@ -61,6 +61,10 @@ VISUAL_MULTI.append('p131-v8')
 VISUAL_MULTI += ["p064-v4","p093-v9","p095-v5","p111-v5","p112-v6","p117-v6","p124-v5","p131-v10","p148-v5"]
 SOURCE_EXCLUDED.update({"p106-v7":"Same EPP congress as retained p106-v9; distinct event policy","p106-v8":"Same EPP congress as retained p106-v9; more distant framing","p112-v5":"Screen showing subject within crowd, not a standalone source portrait","p132-v10":"Source title identifies Donald Trump rather than assigned Lee Jae-myung"})
 
+# 1.8.4 bulk: inspected all 21 new entries, including two repository-backed reviewed crops.
+VISUAL_MULTI += ["p064-v4","p093-v9","p095-v5","p106-v7","p106-v8","p111-v5","p112-v6","p117-v6","p124-v5","p131-v10","p148-v5"]
+SOURCE_EXCLUDED.update({"p112-v5":"Projected image on an event screen, with attendees; not a direct single-person portrait","p132-v10":"Source describes the US president's visit; isolated speaker attribution to the assigned South Korean official is not established"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
