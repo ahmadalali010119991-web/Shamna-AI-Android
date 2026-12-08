@@ -2,7 +2,7 @@
   "version": 1,
   "artifact": 16192180775,
   "run": 48112352756,
-  "scope": "58 individually opened original packaged photos; full-frame composition only. Exact source data independently audited; no facial identification.",
+  "scope": "69 individually opened original packaged photos; full-frame composition only. Exact source data independently audited; no facial identification.",
   "approved": [
     {
       "id": "p002-v3",
@@ -583,6 +583,116 @@
       "thumbSha256": "681a9e34a05c929892edd496ecbfe2aa30e1cc062a31aacdc96b01187aa9b58f",
       "width": 1536,
       "height": 2046
+    },
+    {
+      "id": "p137-v3",
+      "personId": "p137",
+      "source": "https://commons.wikimedia.org/wiki/File:220428-D-XI929-1012_(52035502967).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "591199e44c37868eac83a7bf74809e999820912ae6642ef7e47b6cb625be1bbc",
+      "thumbSha256": "7c539816d0b3dc3f4a1d09bd2014bb4db9a68f761a53ef21045d8d2267deaef4",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p145-v2",
+      "personId": "p145",
+      "source": "https://commons.wikimedia.org/wiki/File:Official_Portrait_of_Ursula_von_der_Leyen.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "4c28f2f9968d6e293c614ea3f86c1409c83a100d3bc5815f80f3f6c9b6b9503d",
+      "thumbSha256": "53211bc14ad0c643c071904045700a5fc29140bbdc671a69fb951b8d4f99876f",
+      "width": 2136,
+      "height": 3200
+    },
+    {
+      "id": "p147-v2",
+      "personId": "p147",
+      "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_Sanna_Marin_meets_the_Estonian_Prime_Minister_Kaja_Kallas_in_Helsinki_4.10.2021_(51548584662).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "ad0fca4d41dbbbe05fdc7b34a2ea2ed8e66eb50072ee1506945b40e23d60a15a",
+      "thumbSha256": "85f024ac9f84f728b50841551b6d981a20299d0dc5e2cfec1e67ecc1e5f3508a",
+      "width": 3200,
+      "height": 2134
+    },
+    {
+      "id": "p024-v3",
+      "personId": "p024",
+      "source": "https://commons.wikimedia.org/wiki/File:Sultan_Haitham_bin_Tariq_(cropped).jpg",
+      "license": "OGL-om 1.0",
+      "sha256": "8e28693c451f1a9b67e0f3da8d48cb0927ed6222d73e05d6a0a23bec433197c9",
+      "thumbSha256": "d37ec76d2a2e227a1c52b1799af78cfbd94668554f4e4341d25a724d46a7008c",
+      "width": 1860,
+      "height": 2427
+    },
+    {
+      "id": "p068-v5",
+      "personId": "p068",
+      "source": "https://commons.wikimedia.org/wiki/File:Masoud_Pezeshkian_2024.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "693a6e802c941e24db3c6555a931cacecd085d34d6cb9d95ecbfde5a28f7b5cb",
+      "thumbSha256": "c4435635fc21ebeff20933c72ea887554c09ccaff01aee03f7a669c681f68a27",
+      "width": 1667,
+      "height": 2500
+    },
+    {
+      "id": "p072-v2",
+      "personId": "p072",
+      "source": "https://commons.wikimedia.org/wiki/File:Gideon_Sa%27ar_1_(3x4_cropped).jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "f18fc9dfcd702ed9b750bed7243185b16bb39bcf03a8e5511a51036c4e342198",
+      "thumbSha256": "2d2bd8e73ae6f5d37b6c818b6e60f7bc2a6b3699355b47d90158a7bc698f2f34",
+      "width": 2402,
+      "height": 3200
+    },
+    {
+      "id": "p075-v8",
+      "personId": "p075",
+      "source": "https://commons.wikimedia.org/wiki/File:Marco_Rubio,_Official_Portrait,_112th_Congress.jpg",
+      "license": "Public domain",
+      "sha256": "e6dee082a0d0cd93fe3961c11bddc0899357d1eadc1e6ec5dd48efa63ac0eee8",
+      "thumbSha256": "33e9c43c4834d78991ee7fb0c09b50111f828ced754a228267c5793e620d835c",
+      "width": 2400,
+      "height": 3040
+    },
+    {
+      "id": "p083-v3",
+      "personId": "p083",
+      "source": "https://commons.wikimedia.org/wiki/File:Guy_Parmelin_(2025)_(cropped).jpg",
+      "license": "Attribution",
+      "sha256": "76b1027c14dc2425152277e093a909b77aa83d57b7b1270575b62b1e49f7ac54",
+      "thumbSha256": "b35420e8b502b35443910ea1a4bd8564188ddf243453b82fe85dbc53c494d8ec",
+      "width": 2306,
+      "height": 3077
+    },
+    {
+      "id": "p107-v3",
+      "personId": "p107",
+      "source": "https://commons.wikimedia.org/wiki/File:Jonas_gahr_store_utoya_2024-08-03_012.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "7163679668178dc1b271064d51c34e103a33048b993ef3506c1abb7519508b30",
+      "thumbSha256": "1e7711b6d9d2284f17b81217149f29479de4a0500ce73233a328f8fe51d8e0d9",
+      "width": 3200,
+      "height": 2400
+    },
+    {
+      "id": "p122-v6",
+      "personId": "p122",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Prime_Minister,_Shri_Narendra_Modi_addressing_the_gathering_at_the_release_of_the_Volume_4_of_President_Pranab_Mukherjee%E2%80%99s_selected_speeches,_at_Rashtrapati_Bhavan,_in_New_Delhi_on_July_24,_2017.jpg",
+      "license": "GODL-India",
+      "sha256": "e6104bb4efe72144a51e8b93e4c7e1127a7c08828d6d5021590d824ca815a833",
+      "thumbSha256": "4f92dc87f5ab7dc954b9a99cbd9a82ca4324608b09871c90be555614fb868bad",
+      "width": 2200,
+      "height": 1821
+    },
+    {
+      "id": "p135-v5",
+      "personId": "p135",
+      "source": "https://commons.wikimedia.org/wiki/File:Penny_Wong_at_AUSMIN_2025_-_000212337.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "0e57dad3925e433bdacb823a1580e51e8400a963473e72bcf68c26b5c50d9cd6",
+      "thumbSha256": "c903a78514b60737aff53da7acb9e4d6c224ec7dc189d629467e9bb6a325a486",
+      "width": 1611,
+      "height": 2422
     }
   ],
   "holds": [
