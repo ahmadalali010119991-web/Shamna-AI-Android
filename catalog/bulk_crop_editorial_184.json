@@ -1,0 +1,67 @@
+{
+  "version": 1,
+  "run": 48055227843,
+  "reviewed": 83,
+  "selected": 3,
+  "scope": "Review of all 83 crop thumbnails and original/crop comparisons for the three explicitly attributable proposals. All unlisted proposals remain excluded from gallery; live license and exact byte checks required.",
+  "approved": [
+    {
+      "id": "p061-v1-bulk-region-1",
+      "originalId": "p061-v1",
+      "personId": "p061",
+      "source": "https://commons.wikimedia.org/wiki/File:2016_02_28_TCC_Heads_Summit-1_(25050629440).jpg",
+      "license": "CC0",
+      "originalSha256": "f1e38c8ff87b18aad9e43408f99d87bce9cc77c8d6d0dcf86a6898d011955319",
+      "sha256": "bca81fe557ad76d0fdd617393fc21bb7bb8e5eb647239f0b55f081e59c46040b",
+      "thumbSha256": "1af6786b5715fad339fc70721279ea1628592d3588b24c8a9e0ffd25e482c8cb",
+      "crop": [
+        157,
+        213,
+        1597,
+        2133
+      ],
+      "evidence": "Source caption explicitly says Ismail Omar Guelleh (left); crop contains left lectern and speaker only.",
+      "requiredCaption": "Ismail Omar Guelleh (left)",
+      "date": "2016-02-28"
+    },
+    {
+      "id": "p096-v2-bulk-region-2",
+      "originalId": "p096-v2",
+      "personId": "p096",
+      "source": "https://commons.wikimedia.org/wiki/File:2018-07-04_Press_Conference_Morawiecki_and_Tajani-0611.jpg",
+      "license": "CC BY-SA 3.0 de",
+      "originalSha256": "217246bb63dbef76f48d406590660f9ff4a91f9e60e4126f440eb3e3a84ff073",
+      "sha256": "2659ceaf998c99dd2ae13b6e724e68592ae7c4e25b421067dde075714b1f9dfe",
+      "thumbSha256": "a3f9b4d5bd07aa0c3c57bd5485e97323ab3e66ed5ee6dbbc166db3c699ca84cd",
+      "crop": [
+        1713,
+        0,
+        3153,
+        1920
+      ],
+      "evidence": "Source caption names the two speakers; the original comparison has legible desk placard A. TAJANI on the isolated speaker's side.",
+      "requiredCaption": "Antonio Tajani",
+      "date": "2018-07-04"
+    },
+    {
+      "id": "p125-v2-bulk-region-1",
+      "originalId": "p125-v2",
+      "personId": "p125",
+      "source": "https://commons.wikimedia.org/wiki/File:COP31_-_Shehbaz_Sharif_04.jpg",
+      "license": "CC BY-SA 4.0",
+      "originalSha256": "9583b57dadb55eff509bf7e214ba7470ea6b761ad97717cd5635e12a886023ad",
+      "sha256": "fe179c02c4fda90f42b53bd45c1b87f7cdf8e9ab2b691ccacc6464350c8a32ad",
+      "thumbSha256": "23a9d3a7acc7728a966c4e2e2a8e93b77018798cf2d39688e4a80aa173d0ea58",
+      "crop": [
+        1055,
+        213,
+        2135,
+        2133
+      ],
+      "evidence": "Original shows one person at a lectern and source caption identifies that single subject; no facial identity inference.",
+      "requiredCaption": "Shehbaz Sharif",
+      "date": "2026-11-12"
+    }
+  ],
+  "automaticApproval": false
+}
