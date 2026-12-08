@@ -4,6 +4,8 @@ from PIL import Image,ImageOps
 import cv2,numpy as np
 import shutil, os
 from depicts_evidence import exact_depiction,depicts_ids
+from structured_objects import resolve_objects,single_named_subject
+object_cache={}
 started=time.monotonic(); deadline=started+min(3000,max(60,int(os.environ.get('MIDAN_BATCH_SECONDS','1500'))))
 root=pathlib.Path(__file__).resolve().parents[1]
 assets=root/'app/src/main/assets';out=assets/'portraits';out.mkdir(exist_ok=True)
@@ -42,7 +44,7 @@ initial_attempts=len(attempted)
 # Only accepted files and definitive failures survive across batches.
 durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
-search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<20}
+search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<24}
 initial_searches=len(search_ledger)
 def get(host,path,maxsize=8_000_000):
  global limited,requests
@@ -461,6 +463,36 @@ def named_filename_candidates(e,names,phase):
   found.append(entry);seen.add(entry['source'])
  found.sort(key=lambda m:(m['kind']!='formal',m['kind']!='statement',m['kind']=='meeting'))
  return found,not stop()
+def object_aware_candidates(e,phase):
+ # Previously skipped P180 pages can contain one named human alongside
+ # objects such as a flag or microphone. Use explicit item/type evidence.
+ qid=person_qids.get(e['id'])
+ if not qid:return [],True
+ if stop():return [],False
+ if phase not in range(20,24):raise ValueError('invalid object-aware phase')
+ query='haswbstatement:P180='+qid+' filetype:bitmap'
+ pages=getpages(generator='search',gsrnamespace=6,gsrsearch=query,gsrlimit=40,gsroffset=(phase-20)*40)
+ possible=[]
+ for page in pages:
+  m=metadata(page,allow_source_crop=True)
+  if m and eligible_caption(page) and (e['id'],m['source']) not in attempted and isinstance(page.get('pageid'),int) and page['pageid']>0:
+   possible.append((page,m))
+ found=[]
+ for offset in range(0,len(possible),15):
+  if stop():return found,False
+  batch=possible[offset:offset+15]
+  mids=['M'+str(p['pageid']) for p,_ in batch]
+  result=api('commons.wikimedia.org',action='wbgetentities',ids='|'.join(mids),props='claims').get('entities',{})
+  rows=[(p,m,mid,depicts_ids(result.get(mid,{}))) for (p,m),mid in zip(batch,mids)]
+  extras={item for _,_,_,items in rows if qid in items for item in items-{qid}}
+  allowed=resolve_objects(extras,api,stop,object_cache)
+  if stop():return found,False
+  for p,m,mid,items in rows:
+   if not single_named_subject(items,qid,allowed):continue
+   m.update(sourceEvidence='commons-depicts-statement',sourceName=e['name'],sourceQid=qid,sourceMediaInfo=mid,singleStructuredSubject=True,sourceDepictedObjects=sorted(items-{qid}),discoveryMethod='structured-objects',reviewRequired=True)
+   found.append(m)
+ found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting'))
+ return found,not stop()
 def candidates(e,phase):
  name=e['title'].split(' (')[0]
  ar=e['name']
@@ -475,6 +507,7 @@ def candidates(e,phase):
  'p007':['Raed al-Saleh','Raed Saleh'],
  'p008':['Mazhar al-Wais','Mazhar al-Weis']}
  names=list(dict.fromkeys([name,ar]+sy.get(e['id'],[])+canonical_labels.get(e['id'],[])))
+ if phase>=20:return object_aware_candidates(e,phase)
  if phase>=16:return named_filename_candidates(e,names,phase)
  if phase>=8:
   found=structured_candidates(e,phase)
@@ -653,9 +686,9 @@ if target_path.exists():
 # from consuming the entire batch. All existing quality rules stay active.
 # Rotate the search starting phase each completed batch; avoid exhausting the
 # entire time budget on the same first page repeatedly.
-start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==20 else 16
-if type(start_phase) is not int or not 0<=start_phase<20:start_phase=16
-for phase in [(start_phase+i)%20 for i in range(20)]:
+start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==24 else 20
+if type(start_phase) is not int or not 0<=start_phase<24:start_phase=20
+for phase in [(start_phase+i)%24 for i in range(24)]:
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
@@ -686,6 +719,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=20,nextSearchPhase=(start_phase+1)%20,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=24,nextSearchPhase=(start_phase+1)%24,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople','languageLeadLedger','distinctFrameRetryLedger')},flush=True)
