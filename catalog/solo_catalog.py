@@ -75,6 +75,10 @@ VISUAL_MULTI += ['p027-v12','p032-v4','p090-v9','p093-v11','p106-v12','p148-v9']
 VISUAL_UNCERTAIN += ['p067-v12']
 SOURCE_EXCLUDED.update({'p094-v13':'Alternate crop of existing p094-v11 official portrait','p079-v14':'Prefer distinct wider gesture frame p079-v15 from same speech'})
 
+# 1.8.7: reviewed new-01.jpg and exact titles in coverage.json, artifact 16185318518.
+VISUAL_MULTI += ['p027-v13','p135-v6','p135-v7','p140-v7','p148-v10']
+SOURCE_EXCLUDED['p090-v10']='Interior architectural photograph, no usable individual portrait'
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
