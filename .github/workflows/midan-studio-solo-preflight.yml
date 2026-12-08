@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.5-archive100
-          run-id: 48070692393
+          name: Midan-Studio-expanded-catalog-1.8.6-bulk100
+          run-id: 48092661181
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -101,6 +101,7 @@ jobs:
           node catalog/test_special.cjs
           node catalog/test_no_ai.cjs
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
+          python3 -m unittest discover -s catalog -p test_source_holds.py -v
       - name: Verify the embedded catalog and all selected assets
         run: |
           PYTHONPATH=catalog python3 - <<'PY'
@@ -115,7 +116,7 @@ jobs:
               assert len(g['variants'])<=5
               for v in g['variants']:
                   assert v['id'] not in blocked and not v.get('quarantined') and not v.get('soloExcluded')
-                  assert v.get('soloScreen')=='single-frontal-no-separate-profile' or (v.get('soloScreen')=='editorial-original-single-person' and v.get('editorialSoloVerified') is True and v.get('sourceMetadataPassed') is True)
+                  assert v.get('soloScreen')=='single-frontal-no-separate-profile' or (v.get('soloScreen')=='editorial-original-single-person' and v.get('editorialSoloVerified') is True and v.get('sourceMetadataPassed') is True), (v['id'],v.get('soloScreen'),v.get('sourceReview'))
                   for suf in ('.jpg','-thumb.jpg'):
                       n=v['id']+suf
                       assert (a/'portraits'/n).read_bytes()==(root/'previous/portraits'/n).read_bytes(),n
