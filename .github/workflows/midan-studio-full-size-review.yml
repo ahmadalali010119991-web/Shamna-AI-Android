@@ -17,7 +17,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Midan-Studio-strict-preflight-report
-          run-id: 48185105925
+          run-id: 48186997527
           github-token: ${{ github.token }}
           path: reviewed-report
       - uses: actions/download-artifact@v4
@@ -31,9 +31,24 @@ jobs:
           python3 -m pip install 'Pillow>=11,<14'
           python3 -m py_compile catalog/prepare_full_size_review.py
           python3 catalog/prepare_full_size_review.py --catalog reviewed-report/catalog-report.json --photos previous/portraits --out full-size-review --limit 100 --exclude-review-ledger catalog/full_size_composition_187.json
+      - name: Verify complete pending review coverage and record missing portrait priorities
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('full-size-review')
+          r=json.loads(pathlib.Path('reviewed-report/catalog-report.json').read_text())
+          pack=json.loads((p/'full-size-review-index.json').read_text())
+          pending={v['id'] for g in r['groups'] for v in g['variants'] if v.get('editorialCompositionVerified') is not True}
+          selected={v['id'] for v in pack['records']}
+          assert pending==selected, ('missing or unexpected review candidates', sorted(pending-selected),sorted(selected-pending))
+          assert pack['prepared']==len(pending) and not pack['errors']
+          priorities=sorted([dict(id=g['id'],name=g.get('name'),selectable=len(g['variants']),missing=5-len(g['variants'])) for g in r['groups'] if len(g['variants'])<5],key=lambda g:(-g['missing'],g['id']))
+          (p/'missing-portrait-priorities.json').write_text(json.dumps(priorities,ensure_ascii=False,indent=2))
+          print('Pending full-frame candidates:',len(pending),'Missing portraits:',sum(g['missing'] for g in priorities),'Empty groups:',sum(g['selectable']==0 for g in priorities))
+          PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-size-editorial-review-1.8.9-part2
+          name: Midan-Studio-full-size-editorial-review-1.8.9-part3
           path: full-size-review/
           if-no-files-found: error
           retention-days: 30
