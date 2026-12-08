@@ -82,9 +82,17 @@ jobs:
           run-id: 47799308807
           github-token: ${{ github.token }}
           path: medium-audit
+      - name: Recover bulk crop proposals for exact reviewed selections
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-offline-bulk-native-crop-review
+          run-id: 48055227843
+          github-token: ${{ github.token }}
+          path: bulk-crop-proposals
       - name: Recover reviewed catalog without building or signing an APK
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 catalog/audit_selected_bulk_crops.py --proposals bulk-crop-proposals --photos previous/portraits --out bulk-crop-verified
           python3 catalog/recover_reviewed_expansion.py
           python3 catalog/merge_institutions.py
           node catalog/test_asset_ids.cjs
@@ -120,5 +128,11 @@ jobs:
         with:
           name: Midan-Studio-strict-preflight-report
           path: catalog-report.json
+          if-no-files-found: error
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-verified-bulk-crops-1.8.4
+          path: bulk-crop-verified/
           if-no-files-found: error
           retention-days: 30
