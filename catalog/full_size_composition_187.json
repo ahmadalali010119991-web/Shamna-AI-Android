@@ -2,7 +2,7 @@
   "version": 1,
   "artifact": 16192180775,
   "run": 48112352756,
-  "scope": "Nineteen individually opened original packaged photos; single visible subject and complete frame review only. Source attribution is independently established by the source audit. No facial identification. Other files not approved.",
+  "scope": "33 individually opened original packaged photos. Full-frame composition review only; source evidence independently audited. No facial identification.",
   "approved": [
     {
       "id": "p002-v3",
@@ -193,6 +193,146 @@
       "thumbSha256": "2e9f54ebbd55c5083f85bd1f332cf56d7d3200525121aac4735b311eb6af1fdb",
       "width": 2400,
       "height": 3200
+    },
+    {
+      "id": "p111-v2",
+      "personId": "p111",
+      "source": "https://commons.wikimedia.org/wiki/File:JKRUK_20220903_KAROL_NAWROCKI_MIELEC_DSCN8323A.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "09cd56157e40e949c67cca7dd1093847bdba06c7c0c55d95c8a2ff80919fd4e5",
+      "thumbSha256": "4166017f62e351e186d53be233105cb3c1b4ec8266ec283a11cc76a497a2ee0e",
+      "width": 2400,
+      "height": 3200
+    },
+    {
+      "id": "p118-v5",
+      "personId": "p118",
+      "source": "https://commons.wikimedia.org/wiki/File:Mishustin_awarding_(2021-08-31).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "c4f05e22e20e50c26afd03bda18e987ef321cf106df86d41861afe357e34c862",
+      "thumbSha256": "17a8abfad7f464d6b88deb434f479e3a738469bf842a1cd493d7affd05c0637e",
+      "width": 1920,
+      "height": 1080
+    },
+    {
+      "id": "p121-v7",
+      "personId": "p121",
+      "source": "https://commons.wikimedia.org/wiki/File:20240217_MSC2024_sg1509.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "fe79780d566a4afd7f168ad24097f15c399420bbeff6f15494067393056e307d",
+      "thumbSha256": "bf30fc82144fd5b74d290e0be1b95578dd9d114262b4785ec7562b172770fffc",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p130-v3",
+      "personId": "p130",
+      "source": "https://commons.wikimedia.org/wiki/File:Anwar_Ibrahim,_Deputy_Prime_Minister,_Malaysia_(1993-98)_(14452317635).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "1a53cd13bcc6244a1613b5a015635af39a7a80ef14e0f2d9e9134c1c55f9ddcd",
+      "thumbSha256": "07168676771f007f3b56f7edb57a2f3c15329caf2c8fae0d34d013702232d731",
+      "width": 3200,
+      "height": 2142
+    },
+    {
+      "id": "p133-v2",
+      "personId": "p133",
+      "source": "https://commons.wikimedia.org/wiki/File:Kim_Jong-un_and_Vladimir_Putin_(2023-09-13)_12_(cropped_2).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "c3901102fdf8575c32ba8b3a9ef458850bdf144a234d62fdca92caf4d939d192",
+      "thumbSha256": "5e073f6357c803137c01c65fc823778d5568728abf8e8b865f3b0b0656bee8a6",
+      "width": 1568,
+      "height": 2091
+    },
+    {
+      "id": "p024-v1",
+      "personId": "p024",
+      "source": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Sultan_Haitham_bin_Tariq_(2021).jpg",
+      "license": "OGL-om 1.0",
+      "sha256": "f38d48bc44e078ef4a0c81045fb346a0d8f73463a1128090b341a0742e00aeea",
+      "thumbSha256": "0b298a20bbffdc37f93f788e412b30b3e346b5269e7ffe8718d1b884131a4a76",
+      "width": 2021,
+      "height": 3200
+    },
+    {
+      "id": "p068-v1",
+      "personId": "p068",
+      "source": "https://commons.wikimedia.org/wiki/File:Presidents_of_Azerbaijan_and_Iran_met_in_Bishkek_-_04.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "b0e449d8c1908e659fb759aab516b72cb45d723abf91bbf43c501a1271c20b03",
+      "thumbSha256": "551ba48cb676fda20dd1e207352b352aa92dcfc09b91a6c1f94098fba4572573",
+      "width": 3200,
+      "height": 2103
+    },
+    {
+      "id": "p072-v1",
+      "personId": "p072",
+      "source": "https://commons.wikimedia.org/wiki/File:Gideon_Sa%27ar_2019.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "0c5a5f96f954bae0e4923d68cf3a6907d005130f9c5eb1c4fc521374d8244234",
+      "thumbSha256": "8e236284c587d8a92229b811dd10d13974f20775b02f08805139599e1d8cc569",
+      "width": 3200,
+      "height": 3200
+    },
+    {
+      "id": "p075-v2",
+      "personId": "p075",
+      "source": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Secretary_Marco_Rubio,_January_2025.jpg",
+      "license": "Public domain",
+      "sha256": "fa2c7c72a81dda112088f132001b0ddab66f9590ba1de8b22b810115bb255da8",
+      "thumbSha256": "75e8ba51ff3591d059aee1701ab97f1e1d063ab1f03b6267683b8dcf80cc7bc1",
+      "width": 2182,
+      "height": 3000
+    },
+    {
+      "id": "p083-v2",
+      "personId": "p083",
+      "source": "https://commons.wikimedia.org/wiki/File:Guy_Parmelin_(2024,_cropped).jpg",
+      "license": "Attribution",
+      "sha256": "b87fb6f2c455b0d45bef7bd430496e199acd16f8a531c18e92dbe87c9743dcbd",
+      "thumbSha256": "bbdb675d51e0cfd5e52bcf153ab7a0b93aedf1db28e259eb3f45274c7fd0f963",
+      "width": 2285,
+      "height": 3200
+    },
+    {
+      "id": "p096-v6",
+      "personId": "p096",
+      "source": "https://commons.wikimedia.org/wiki/File:P059940-302291.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "66bff67c3968136fe643e968fc2747667b5ffe15e5df595283a44eb8f7d9798e",
+      "thumbSha256": "67d6944d4d60f58e94a41bb1d34ba2459c1e277f3d7936fef9f713d88144c8f2",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p107-v1",
+      "personId": "p107",
+      "source": "https://commons.wikimedia.org/wiki/File:Jonas_Gahr_St%C3%B8re_under_%C3%A5pningen_av_det_nye_regjeringskvartalet_130426.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "857afecd7db1fc30a886f0208d0559849d4d6ea9db0fec1eedd4770088da7d27",
+      "thumbSha256": "c9b2d6a238629e052aa61926df0b83f252325cb526f6a9187ff38d2460194f4b",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p125-v1",
+      "personId": "p125",
+      "source": "https://commons.wikimedia.org/wiki/File:Ayatollah_Ali_Khamenei_met_with_Pakistani_Prime_Minister_Shehbaz_Sharif_1404-3-7.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "4e1446097b84baecf9dd6e1fb095e30c1c7400a186fb52094eb060f27d7746be",
+      "thumbSha256": "13c31d9cf0d927c38e6328891819d71f7e27567439003a1a64085f2692d9608e",
+      "width": 2550,
+      "height": 1700
+    },
+    {
+      "id": "p135-v4",
+      "personId": "p135",
+      "source": "https://commons.wikimedia.org/wiki/File:Australia_Global_Alumni_and_Australian_Business_Event_-_000116747.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "91f919da3a82d42187e15998a57fcf2318ce3525d0a160bdef177104efb3753f",
+      "thumbSha256": "8b773838dc9ba63b4ceccea14b5df62130d1a83e9027a129a01bdac16f5f38ee",
+      "width": 3200,
+      "height": 2351
     }
   ],
   "holds": [
@@ -207,6 +347,10 @@
     {
       "id": "p132-v11",
       "reason": "Visible partial person at right edge and blurred additional person in background"
+    },
+    {
+      "id": "p122-v4",
+      "reason": "Very tight head-only framing; withhold full-size composition approval."
     }
   ]
 }
