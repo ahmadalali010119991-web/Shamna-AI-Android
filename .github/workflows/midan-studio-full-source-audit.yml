@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.7.9
-          run-id: 47797313836
+          name: Midan-Studio-expanded-catalog-1.8.4-bulk100
+          run-id: 48053051662
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -68,6 +68,13 @@ jobs:
           run-id: 47801828173
           github-token: ${{ github.token }}
           path: reviewed-native-hd
+      - name: Recover completed independently verified bulk crops
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-selected-bulk-crop-source-audit
+          run-id: 48069542204
+          github-token: ${{ github.token }}
+          path: bulk-crop-verified
       - name: Recover exact current strict catalog and audit every selected file
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
@@ -87,14 +94,14 @@ jobs:
           for x in r['records']:
               gid,v=active[x['photoId']]
               assert gid==x['personId'] and v['source']==x['source']
-              results.append(dict(photoId=x['photoId'],personId=gid,source=x['source'],sha256=hashlib.sha256((assets/(x['photoId']+'.jpg')).read_bytes()).hexdigest(),sourceStatus=x['sourceStatus'],storedEvidence=v.get('sourceEvidence'),problems=x['problems'],sourceMetadataPassed=x['sourceStatus']=='name-in-source-metadata' and not x['problems'],editorialIdentityConfirmed=False,reviewRequired=True))
+              results.append(dict(photoId=x['photoId'],personId=gid,source=x['source'],sha256=hashlib.sha256((assets/(x['photoId']+'.jpg')).read_bytes()).hexdigest(),sourceStatus=x['sourceStatus'],storedEvidence=v.get('sourceEvidence'),problems=x['problems'],sourceMetadataPassed=x['sourceStatus'] in ('name-in-source-metadata','sole-structured-subject-confirmed') and not x['problems'],editorialIdentityConfirmed=False,reviewRequired=True))
           (p/'source-review-index.json').write_text(json.dumps(results,ensure_ascii=False,indent=2))
           print('Full audit:',len(results),'candidates;',sum(x['sourceMetadataPassed'] for x in results),'live source name and rights passes;',sum(bool(x['problems']) for x in results),'flagged; no automatic gallery approval')
           print('Remaining source review:',dict(collections.Counter(x['sourceStatus'] for x in results if not x['sourceMetadataPassed'])))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.7.9
+          name: Midan-Studio-full-source-audit-1.8.4
           path: full-source-audit/
           if-no-files-found: error
           retention-days: 30
