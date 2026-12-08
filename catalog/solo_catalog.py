@@ -79,6 +79,10 @@ SOURCE_EXCLUDED.update({'p094-v13':'Alternate crop of existing p094-v11 official
 VISUAL_MULTI += ['p027-v13','p135-v6','p135-v7','p140-v7','p148-v10']
 SOURCE_EXCLUDED['p090-v10']='Interior architectural photograph, no usable individual portrait'
 
+# 1.8.8: inspected both new contact sheets and their exact source titles.
+VISUAL_MULTI += ["p023-v2","p059-v3","p069-v3","p069-v4","p078-v5","p084-v6","p102-v9","p106-v13","p112-v7","p115-v5","p122-v7","p122-v8","p124-v10","p125-v5","p133-v3","p135-v8","p142-v7","p144-v2","p144-v3","p146-v5"]
+SOURCE_EXCLUDED.update({"p024-v4":"Source title explicitly identifies the spouse of the named Sultan, not the assigned subject","p115-v6":"Source title describes credentials of the newly appointed ambassador; insufficient evidence of the isolated subject"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
@@ -166,6 +170,8 @@ def merge_source_reviews(report,photos):
     from resolve_source_gaps_184 import resolve
     report['resolvedSourceGaps184']=resolve(report,photos)
     apply_source_holds(report)
+    from reviewed_composition import merge
+    report['fullSizeCompositionMerged']=merge(report,photos)
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
