@@ -41,7 +41,7 @@ initial_attempts=len(attempted)
 # Only accepted files and definitive failures survive across batches.
 durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
-search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<5}
+search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<8}
 initial_searches=len(search_ledger)
 def get(host,path,maxsize=8_000_000):
  global limited,requests
@@ -220,7 +220,7 @@ def eligible_caption(page):
  m=i.get('extmetadata',{})
  if caption_risk(page.get('title',''),val(m,'ImageDescription')):return False
  # Historical artworks may carry a modern digitization date. Reject explicit
- # nonphotographic media and historic dates in the filename independently.
+ # nonphotographic media named in the filename independently.
  title=norm(page.get('title',''))
  if re.search(r'\b(engraving|etching|estampe|gravure|lithograph(?:ie)?|woodcut|manuscript|manuscrit|duc de lorraine|duke of lorraine)\b',title):return False
  date=val(m,'DateTimeOriginal') or val(m,'DateTime')
@@ -368,6 +368,36 @@ def primary_image_titles(entity):
   if not re.fullmatch(r'[^|\r\n/\\]+\.(?:jpe?g|png|webp)',name,re.I):continue
   if name not in result:result.append(name)
  return result[:5]
+def subcategory_candidates(e,names,phase):
+ # Explore direct descendants of the canonical person's Commons category,
+ # with distinct, bounded slices of recent-year and portrait subcategories.
+ cat=categories.get(e['id'])
+ if not cat:return [],True
+ rows=api('commons.wikimedia.org',action='query',list='categorymembers',cmtitle='Category:'+cat,cmtype='subcat',cmlimit=100).get('query',{}).get('categorymembers',[])
+ def rank(row):
+  title=norm(row.get('title',''))
+  portrait=bool(re.search(r'\b(portraits?|headshots?|official photos?)\b',title))
+  years=[int(y) for y in re.findall(r'\b20\d{2}\b',title)]
+  recent=max(years,default=0)
+  return (not portrait,-recent,title)
+ selected=[row for row in rows if re.search(r'\b(portraits?|headshots?|official photos?|202[0-9])\b',norm(row.get('title','')))]
+ selected.sort(key=rank)
+ found=[];seen=set();complete=True
+ for row in selected[(phase-5)*2:(phase-4)*2]:
+  if stop():complete=False;break
+  try:
+   pages=getpages(generator='categorymembers',gcmtitle=row['title'],gcmtype='file',gcmlimit=50)
+  except Exception as ex:
+   complete=False;print('Subcategory files',e['id'],str(ex)[:140],flush=True);continue
+  for page in pages:
+   ev=evidence_for(page,names)
+   if not ev:continue
+   m=metadata(page)
+   if not m or (e['id'],m['source']) in attempted or m['source'] in seen:continue
+   m.update(sourceEvidence=ev[0],sourceName=ev[1],qidCategory=cat,sourceSubcategory=row['title'])
+   found.append(m);seen.add(m['source'])
+ found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting'))
+ return found,complete and not stop()
 def candidates(e,phase):
  name=e['title'].split(' (')[0]
  ar=e['name']
@@ -382,6 +412,7 @@ def candidates(e,phase):
  'p007':['Raed al-Saleh','Raed Saleh'],
  'p008':['Mazhar al-Wais','Mazhar al-Weis']}
  names=list(dict.fromkeys([name,ar]+sy.get(e['id'],[])+canonical_labels.get(e['id'],[])))
+ if phase>=5:return subcategory_candidates(e,names,phase)
  have={v.get('kind') for v in groups[e['id']]['variants']}
  # Search portrait/headshot first rather than meetings, which overwhelmingly yield group frames.
  queries=[(name,'portrait',0),(ar,'صورة شخصية',0),(name,'headshot',0),(names[min(2,len(names)-1)],'portrait',0),(name,'speech',0)]
@@ -489,11 +520,11 @@ if target_path.exists():
 # from consuming the entire batch. All existing quality rules stay active.
 # Rotate the search starting phase each completed batch; avoid exhausting the
 # entire time budget on the same first page repeatedly.
-if all((e['id'],phase) in search_ledger for e in seed if len(groups[e['id']]['variants'])<5 for phase in range(5)):
+if all((e['id'],phase) in search_ledger for e in seed if len(groups[e['id']]['variants'])<5 for phase in range(8)):
  search_ledger.clear()
-start_phase=old.get('nextSearchPhase',0)
-if type(start_phase) is not int or not 0<=start_phase<5:start_phase=0
-for phase in [(start_phase+i)%5 for i in range(5)]:
+start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==8 else 5
+if type(start_phase) is not int or not 0<=start_phase<8:start_phase=5
+for phase in [(start_phase+i)%8 for i in range(8)]:
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
@@ -524,6 +555,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(soloPolicyVersion=1,portraitSearchVersion=6,nextSearchPhase=(start_phase+1)%5,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=8,nextSearchPhase=(start_phase+1)%8,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
