@@ -2,16 +2,17 @@
 import json, pathlib, urllib.request, urllib.parse, urllib.error, time, io, re, html, zipfile, hashlib, collections
 from PIL import Image,ImageOps
 import cv2,numpy as np
-import shutil
+import shutil, os
 from depicts_evidence import exact_depiction,depicts_ids
-started=time.monotonic(); deadline=started+1500
+started=time.monotonic(); deadline=started+min(3000,max(60,int(os.environ.get('MIDAN_BATCH_SECONDS','1500'))))
 root=pathlib.Path(__file__).resolve().parents[1]
 assets=root/'app/src/main/assets';out=assets/'portraits';out.mkdir(exist_ok=True)
 seed=json.loads((root/'catalog/seed.json').read_text())
 prev=root/'previous';old=json.loads((prev/'catalog-report.json').read_text())
 byid={e['id']:e for e in seed};groups={e['id']:{'id':e['id'],'variants':[],'legacy':[]} for e in seed}
 agent='MidanStudio/structured-catalog (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)'
-limited=False;requests=0;download_count=0;max_downloads=300
+limited=False;requests=0;download_count=0;max_downloads=min(600,max(1,int(os.environ.get('MIDAN_MAX_DOWNLOADS','300'))))
+target_new=min(100,max(1,int(os.environ.get('MIDAN_TARGET_NEW','100'))))
 stats=collections.Counter();details=[];hashes=set()
 # Preserve existing bytes and move repeated-event pictures to the optional review section.
 demote={'p027-v3','p027-v4','p027-v5','p066-v3','p066-v4'}
@@ -41,7 +42,7 @@ initial_attempts=len(attempted)
 # Only accepted files and definitive failures survive across batches.
 durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
-search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<8}
+search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<12}
 initial_searches=len(search_ledger)
 def get(host,path,maxsize=8_000_000):
  global limited,requests
@@ -196,7 +197,7 @@ priority=['سورية','قطر','السعودية','الأردن','تركيا','
 def ranked():
  # Spread coverage across missing people first; Syria remains highest priority.
  return sorted(seed,key=lambda e:(0 if e['country']=='سورية' else 1,len(groups[e['id']]['variants']),priority.index(e['country']) if e['country'] in priority else len(priority)))
-def stop():return limited or time.monotonic()>deadline or download_count>=max_downloads
+def stop():return limited or time.monotonic()>deadline or download_count>=max_downloads or stats['new']>=target_new
 def getpages(**args):
  return list(api('commons.wikimedia.org',action='query',prop='imageinfo',iiprop='url|size|extmetadata',iiurlwidth=2560,redirects=1,**args).get('query',{}).get('pages',{}).values())
 def normalized_name(s):
@@ -232,8 +233,13 @@ def structured_candidates(e,phase):
  query='haswbstatement:P180='+qid+' filetype:bitmap'
  # Discover distinctly named portrait files rather than repeatedly downloading group events.
  terms=['intitle:portrait','intitle:headshot','intitle:official','intitle:crop','intitle:speech']
- query+=' '+terms[phase]
- result=getpages(generator='search',gsrnamespace=6,gsrsearch=query,gsrlimit=40,gsroffset=0)
+ if phase<5:
+  query+=' '+terms[phase];page_offset=0
+ else:
+  # Search new pages of structured, canonical-person results without depending
+  # on English portrait keywords; all source and solo gates still apply.
+  page_offset=(phase-8)*40
+ result=getpages(generator='search',gsrnamespace=6,gsrsearch=query,gsrlimit=40,gsroffset=page_offset)
  possible=[]
  for page in result:
   m=metadata(page,allow_source_crop=True)
@@ -412,6 +418,11 @@ def candidates(e,phase):
  'p007':['Raed al-Saleh','Raed Saleh'],
  'p008':['Mazhar al-Wais','Mazhar al-Weis']}
  names=list(dict.fromkeys([name,ar]+sy.get(e['id'],[])+canonical_labels.get(e['id'],[])))
+ if phase>=8:
+  found=structured_candidates(e,phase)
+  found=[m for m in found if m.get('singleStructuredSubject') is True]
+  found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting'))
+  return found,not stop()
  if phase>=5:return subcategory_candidates(e,names,phase)
  have={v.get('kind') for v in groups[e['id']]['variants']}
  # Search portrait/headshot first rather than meetings, which overwhelmingly yield group frames.
@@ -525,9 +536,9 @@ if target_path.exists():
 # from consuming the entire batch. All existing quality rules stay active.
 # Rotate the search starting phase each completed batch; avoid exhausting the
 # entire time budget on the same first page repeatedly.
-start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==8 else 5
-if type(start_phase) is not int or not 0<=start_phase<8:start_phase=5
-for phase in [(start_phase+i)%8 for i in range(8)]:
+start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==12 else 8
+if type(start_phase) is not int or not 0<=start_phase<12:start_phase=8
+for phase in [(start_phase+i)%12 for i in range(12)]:
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
@@ -558,6 +569,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=8,nextSearchPhase=(start_phase+1)%8,framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=12,nextSearchPhase=(start_phase+1)%12,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
