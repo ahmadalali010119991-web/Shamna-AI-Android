@@ -241,8 +241,23 @@ def merge_verified_bulk_crops(report,photos,screen):
     directory=ROOT/'bulk-crop-verified'
     ledger=ROOT/'catalog/bulk_crop_selection_184.json'
     audit=directory/'verified.json'
-    if not ledger.is_file() or not audit.is_file():return 0
-    rows={r['id']:r for r in json.loads(audit.read_text())}
+    completed_audit=directory/'bulk-crop-source-audit.json'
+    if not ledger.is_file():return 0
+    if audit.is_file():
+        rows={r['id']:r for r in json.loads(audit.read_text())}
+    elif completed_audit.is_file():
+        # Reuse the completed independent live audit, instead of downloading
+        # the 83 proposal images and re-querying the same sources every build.
+        rows={}
+        selected={d['id']:d for d in json.loads(ledger.read_text())['selected']}
+        independent={d['id']:d for d in json.loads((ROOT/'catalog/bulk_crop_editorial_184.json').read_text())['approved']}
+        for r in json.loads(completed_audit.read_text()):
+            d=selected.get(r['id']);other=independent.get(r['id'])
+            if not d or not other or r.get('status')!='source and crop audit passed' or r.get('sourceMetadataPassed') is not True or r.get('editorialCompositionVerified') is not True:continue
+            if any(r.get(k)!=d[k] or r.get(k)!=other[k] for k in ('id','originalId','personId','source','license','originalSha256','sha256','thumbSha256','crop')):continue
+            if r.get('evidence')!=other['evidence'] or d['captionPhrase'].casefold() not in r.get('liveDescription','').casefold():continue
+            rows[r['id']]=dict(r,captionPhrase=d['captionPhrase'],evidence=d['evidence'],author=r['liveAuthor'],description=r['liveDescription'],synthetic=False,sourceReview='independent live caption, rights, and original-pixel audit')
+    else:return 0
     blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN)|set(SOURCE_EXCLUDED)
     def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
     def key(s):return urllib.parse.unquote(s or '').replace(' ','_')
