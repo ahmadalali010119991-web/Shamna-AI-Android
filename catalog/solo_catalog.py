@@ -134,8 +134,11 @@ def merge_source_reviews(report,photos):
                 if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=r.get('sha256'):continue
                 if r.get('sourceMetadataPassed') is True and not r.get('problems'):
                     v.update(sourceMetadataPassed=True,sourceReview='full live source audit with exact image hash',reviewRequired=True,editorialIdentityConfirmed=False)
+                    if not v.get('sourceEvidence'):v['sourceEvidence']=r['sourceStatus']
                 elif r.get('problems'):
                     v.update(sourceMetadataPassed=False,sourceReview='live audit flagged; hold for review',reviewRequired=True)
+    from resolve_source_gaps_184 import resolve
+    report['resolvedSourceGaps184']=resolve(report,photos)
     active=[v for g in report['groups'] for v in g['variants']]
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
     report['perPersonReviewCoverage']={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=max(0,5-len(g['variants']))) for g in report['groups']}
