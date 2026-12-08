@@ -149,6 +149,27 @@ def source_key(url):
 def source_conflict(person_id,source):
  key=source_key(source)
  return any(source_key(v.get('source',''))==key for gid,g in groups.items() if gid!=person_id for v in g['variants'] if v.get('source'))
+def matching_photograph(a,b):
+ # Match whole-frame image features only to detect re-encodings/crops of
+ # the same photograph. Never use facial embeddings or identify a person.
+ def features(im):
+  w,h=im.size;ratio=min(1,800/max(w,h))
+  gray=np.array(im.convert('L').resize((max(1,round(w*ratio)),max(1,round(h*ratio)))))
+  pts,des=cv2.ORB_create(nfeatures=1000).detectAndCompute(gray,None)
+  return pts,des,gray.shape
+ ka,da,sa=features(a);kb,db,sb=features(b)
+ if da is None or db is None:return False
+ pairs=cv2.BFMatcher(cv2.NORM_HAMMING).knnMatch(da,db,k=2)
+ good=[p[0] for p in pairs if len(p)==2 and p[0].distance<.72*p[1].distance]
+ if len(good)<40:return False
+ aa=np.float32([ka[m.queryIdx].pt for m in good]);bb=np.float32([kb[m.trainIdx].pt for m in good])
+ matrix,mask=cv2.findHomography(aa,bb,cv2.RANSAC,3.0)
+ if matrix is None or mask is None:return False
+ ok=mask.ravel().astype(bool)
+ if ok.sum()<40 or ok.mean()<.78:return False
+ def coverage(pts,shape):
+  return cv2.contourArea(cv2.convexHull(pts))/max(1,shape[0]*shape[1])
+ return min(coverage(aa[ok],sa),coverage(bb[ok],sb))>=.25
 def add(e,m):
  global download_count
  if limited or time.monotonic()>deadline or download_count>=max_downloads or len(groups[e['id']]['variants'])>=5:return
@@ -158,7 +179,7 @@ def add(e,m):
  attempted.add(marker)
  if source_conflict(e['id'],m['source']):
   stats['cross-person source conflict']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'cross-person source conflict'});return
- if any(event_key(v['source'])==event_key(m['source']) or same_caption_event(v,m) for v in group['variants']):stats['same event']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'same event'});return
+ if not m.get('distinctFrameRetry') and any(event_key(v['source'])==event_key(m['source']) or same_caption_event(v,m) for v in group['variants']):stats['same event']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'same event'});return
  download_count+=1
  for url in m['urls']:
   if limited:return
@@ -176,7 +197,7 @@ def add(e,m):
    sig=dhash(im)
    for v in group['variants']:
     with Image.open(out/(v['id']+'.jpg')) as previm:
-     if (sig^dhash(previm)).bit_count()<=6:stats['near duplicate']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'near duplicate'});return
+     if (sig^dhash(previm)).bit_count()<=6 or (m.get('distinctFrameRetry') and matching_photograph(im,previm)):stats['near duplicate']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'near duplicate'});return
    if min(im.size)*min(1,3200/max(im.size))<1080:stats['post-resize resolution']+=1;details.append({'id':e['id'],'source':m['source'],'reason':'post-resize resolution'});return
    hashes.add(digest)
    n=1
@@ -498,6 +519,65 @@ def retry_formal_framing():
   except Exception as ex:
    print('Formal framing retry batch',str(ex)[:140],flush=True)
 
+# Reconsider only files rejected before download solely by the old event rule.
+# Distinct exposures from the same occasion are useful; exact and crop
+# duplicates, poor framing, groups and unresolved attribution remain blocked.
+event_retry_ledger={tuple(x) for x in old.get('distinctFrameRetryLedger',[]) if isinstance(x,list) and len(x)==2}
+def retry_distinct_frames():
+ latest={(d.get('id'),d.get('source')):d for d in old.get('rejectionLedger',[])+prior_details}
+ pending={}
+ for (gid,source),d in latest.items():
+  if gid not in byid or not source or d.get('reason')!='same event' or (gid,source) in event_retry_ledger:continue
+  if len(groups[gid]['variants'])>=5:continue
+  u=urllib.parse.urlsplit(source)
+  if u.scheme!='https' or u.hostname!='commons.wikimedia.org' or not u.path.startswith('/wiki/File:') or u.query or u.fragment:continue
+  title=urllib.parse.unquote(u.path[len('/wiki/'):])
+  if not title or '|' in title or '\n' in title:continue
+  if any(source_key(v.get('source',''))==source_key(source) for v in groups[gid]['variants']+groups[gid]['legacy']):continue
+  pending.setdefault(gid,[]).append((gid,source,title))
+ for rows in pending.values():
+  rows.sort(key=lambda t:(classify(t[2])!='formal',classify(t[2])!='statement',t[2]))
+ ordered=[]
+ while any(pending.values()):
+  for e in ranked():
+   rows=pending.get(e['id'],[])
+   if rows:ordered.append(rows.pop(0))
+ print('Previously skipped distinct-frame sources:',len(ordered),flush=True)
+ for off in range(0,len(ordered),15):
+  if stop():break
+  part=[r for r in ordered[off:off+15] if len(groups[r[0]]['variants'])<5]
+  if not part:continue
+  try:
+   pages=getpages(titles='|'.join(dict.fromkeys(t for _,_,t in part)))
+   exact={norm(p['title']):p for p in pages}
+   ids=['M'+str(p['pageid']) for p in pages if isinstance(p.get('pageid'),int)]
+   entities=api('commons.wikimedia.org',action='wbgetentities',ids='|'.join(ids),props='claims').get('entities',{}) if ids else {}
+   for gid,source,title in part:
+    if stop():break
+    if len(groups[gid]['variants'])>=5:continue
+    marker=(gid,source);page=exact.get(norm(title))
+    if not page:continue
+    m=metadata(page,allow_source_crop=True)
+    if not m or not eligible_caption(page) or source_key(m['source'])!=source_key(source):
+     event_retry_ledger.add(marker);continue
+    e=byid[gid];qid=person_qids.get(gid)
+    depicts=depicts_ids(entities.get('M'+str(page['pageid']),{}))
+    structured=bool(qid and depicts=={qid})
+    ev=evidence_for(page,[e['title'].split(' (')[0],e['name']]+canonical_labels.get(gid,[]))
+    if not structured and (m.get('sourceCrop') or not ev or ev[0] not in ('source-title-and-description','source-leading-description')):
+     event_retry_ledger.add(marker);continue
+    m.update(distinctFrameRetry=True,sourceEvidence='commons-depicts-statement' if structured else ev[0],sourceName=e['name'] if structured else ev[1],sourceQid=qid,reviewRequired=True)
+    attempted.discard(marker);attempted.discard((gid,m['source']))
+    n=len(groups[gid]['variants']);start=len(details)
+    add(e,m)
+    if len(groups[gid]['variants'])>n:
+     stats['distinct-frame recovered']+=1;event_retry_ledger.add(marker)
+    elif any(d.get('reason') in quality_failures for d in details[start:]):
+     event_retry_ledger.add(marker)
+  except Exception as ex:
+   print('Distinct-frame metadata retry',str(ex)[:140],flush=True)
+retry_distinct_frames()
+
 from language_portraits import collect as collect_language_portraits
 language_ledger = {tuple(pair) for pair in old.get('languageLeadLedger', [])}
 collect_language_portraits([e for e in ranked() if len(groups[e['id']]['variants']) < 5],
@@ -569,6 +649,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=12,nextSearchPhase=(start_phase+1)%12,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=12,nextSearchPhase=(start_phase+1)%12,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
-print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople')},flush=True)
+print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople','languageLeadLedger','distinctFrameRetryLedger')},flush=True)
