@@ -158,7 +158,10 @@ jobs:
         with:
           gradle-version: '8.9'
       - name: Build debug and instrumentation test APKs
-        run: gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
+        run: |
+          mkdir -p app/src/debug/assets/portraits
+          cp catalog/reviewed_photos/*.jpg app/src/debug/assets/portraits/
+          gradle --no-daemon :app:assembleDebug :app:assembleDebugAndroidTest
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules

@@ -45,6 +45,15 @@ public class LibraryMigrationTest extends Instrumentation {
   MainActivity activity=(MainActivity)startActivitySync(intent);
   try {
    Class<?> clazz=Class.forName("com.midanalkhabar.studio.MainActivity$Native");Constructor<?> ctor=clazz.getDeclaredConstructor(MainActivity.class);ctor.setAccessible(true);Object bridge=ctor.newInstance(activity);
+   Class<?>[] assetArgs={String.class,boolean.class};
+   for(boolean thumb:new boolean[]{false,true}){
+    String portrait=(String)call(bridge,"catalogAsset",assetArgs,"p007-london-2016",thumb);
+    assertTrue(portrait.startsWith("data:image/jpeg;base64,"));
+    byte[] bytes=Base64.decode(portrait.substring(portrait.indexOf(',')+1),Base64.DEFAULT);
+    Bitmap bitmap=BitmapFactory.decodeByteArray(bytes,0,bytes.length);assertNotNull(bitmap);
+    assertEquals(thumb?320:1920,bitmap.getHeight());bitmap.recycle();
+   }
+   assertEquals("",call(bridge,"catalogAsset",assetArgs,"../p007-london-2016",false));
    JSONArray migrated=new JSONArray((String)call(bridge,"libraryLoadV2",new Class<?>[0]));
    assertEquals(2,migrated.length());assertTrue(legacy.isFile());assertEquals(original.length,legacy.length());assertFalse(migrated.getJSONObject(0).has("data"));
    String asset=migrated.getJSONObject(0).getString("localAsset");

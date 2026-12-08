@@ -21,10 +21,12 @@ def issues(report,photos,expected_ids):
             if ident in seen_ids:errors.append('Duplicate photo ID: '+ident)
             seen_ids.add(ident)
             if v.get('quarantined') or v.get('soloExcluded'):errors.append('Excluded photo: '+ident)
-            # A generated illustration is not a documentary photograph and
-            # must never satisfy a slot silently. A separate explicit policy
-            # and visible labeling are required before enabling that path.
-            if v.get('synthetic'):errors.append('Synthetic asset requires separate approved release policy: '+ident)
+            if v.get('synthetic'):
+                errors.append('Synthetic asset requires separate approved release policy: '+ident)
+            if not v.get('sourceEvidence'):
+                errors.append('Missing subject attribution evidence: '+ident)
+            if not v.get('author') and v.get('license') not in ('Public domain', 'CC0', 'CC0 1.0'):
+                errors.append('Missing photographer credit: '+ident)
             if not v.get('source') or not v.get('license') or v.get('sourceMetadataPassed') is not True:source_pending+=1
             if v.get('editorialCompositionVerified') is not True:visual_pending+=1
             for suffix in ('.jpg','-thumb.jpg'):
@@ -35,8 +37,10 @@ def issues(report,photos,expected_ids):
                         if suffix=='.jpg':
                             if min(im.size)<1080 or max(im.size)<1920:errors.append('Native resolution below target: '+ident)
                             if im.size!=(v.get('width'),v.get('height')):errors.append('Dimension mismatch: '+ident)
+                    h=hashlib.sha256(p.read_bytes()).hexdigest()
+                    key='sha256' if suffix=='.jpg' else 'thumbSha256'
+                    if h!=v.get(key):errors.append('Missing or mismatched reviewed digest: '+ident+suffix)
                     if suffix=='.jpg':
-                        h=hashlib.sha256(p.read_bytes()).hexdigest()
                         if h in seen_hashes:errors.append('Duplicate photograph bytes: '+ident)
                         seen_hashes.add(h)
                 except (OSError,ValueError) as ex:errors.append('Unreadable file: '+ident+suffix)

@@ -87,6 +87,8 @@ jobs:
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
           python3 catalog/recover_reviewed_expansion.py
           python3 catalog/merge_institutions.py
+          node catalog/test_asset_ids.cjs
+          python3 -m unittest discover -s catalog -p test_final_release.py -v
           node catalog/test_institutions.cjs
           node catalog/test_geometry.cjs
           node catalog/test_special.cjs

@@ -31,5 +31,39 @@
     "soloScreen": "editorial-original-single-person",
     "soloExcluded": false,
     "reviewRequired": false
+  },
+  {
+    "id": "p048-portrait-2017",
+    "personId": "p048",
+    "asset": true,
+    "source": "https://commons.wikimedia.org/wiki/File:Mr._Nasser_Bourita.jpg",
+    "license": "CC BY-SA 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "author": "Mohamed Abbassi",
+    "date": "2017-02-14",
+    "description": "ناصر بوريطة، شباط 2017",
+    "kind": "formal",
+    "originalSha256": "b7fe4629623e9ec474c8bd6550a374ca2a60f05be8f6da805d81a18d7a84a8c9",
+    "sha256": "680992a615d8a94ab6dddb1cec1ce8cfc994b6a16236af36d73e21e149c7a561",
+    "thumbSha256": "64e5875f5ece07315d2f8d4dbc639274a2955e0ded49a91c1bdfcfd1b8b4c56d",
+    "width": 2230,
+    "height": 2210,
+    "crop": [
+      3030,
+      160,
+      5260,
+      2370
+    ],
+    "derivative": true,
+    "synthetic": false,
+    "editDescription": "Native upper-body crop, excluding a framed photo of another person. Adapted image licensed CC BY-SA 4.0.",
+    "sourceEvidence": "Photographer names the subject in the original file title and the separately published extracted portrait.",
+    "sourceMetadataPassed": true,
+    "editorialCompositionVerified": true,
+    "editorialSoloVerified": true,
+    "soloScreen": "editorial-original-single-person",
+    "soloExcluded": false,
+    "reviewRequired": false,
+    "referenceSource": "https://commons.wikimedia.org/wiki/File:Mr._Nasser_Bourita_(cropped).jpg"
   }
 ]
