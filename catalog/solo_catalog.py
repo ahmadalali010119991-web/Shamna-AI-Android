@@ -78,7 +78,8 @@ def recover_reviewed_originals(report,photos):
     ledger_path=ROOT/'official-recovery/recovery-source-review.json'
     if not ledger_path.exists():return {}
     records=json.loads(ledger_path.read_text())
-    allowed={'p028-v1','p074-v1','p092-v3'}
+    thumb_digests={'p074-v1':'855aa30eaf6f68b8a56c788b30bf4730fbde40826987317a0b6bba8234f4cf89','p028-v1':'7216a43a9d504a50f7009ce7aa6e9773eaad5fadecbb410b917c2525eeb943d1','p092-v3':'e72269e0d776bacf91ca0b4f6d6ad46225a35040d8d7e550c2c6acb1012a3a26'}
+    allowed=set(thumb_digests)
     accepted={}
     for row in records:
         ident=row.get('photoId')
@@ -96,8 +97,10 @@ def recover_reviewed_originals(report,photos):
         if v in group['legacy']:
             if len(group['variants'])>=5:continue
             group['legacy'].remove(v);group['variants'].append(v)
+        thumb=photos/(ident+'-thumb.jpg')
         accepted[ident]=row
-        v.update(soloExcluded=False,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='official source audit',reviewRequired=True)
+        v.update(soloExcluded=False,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='official source audit',reviewRequired=True,sha256=row['sha256'])
+        if thumb.is_file() and hashlib.sha256(thumb.read_bytes()).hexdigest()==thumb_digests[ident]:v['thumbSha256']=thumb_digests[ident]
     return accepted
 
 def merge_source_reviews(report,photos):
@@ -162,7 +165,7 @@ def merge_reviewed_crops(report,photos,screen,ledger_name='approved_source_crops
         if not existing and len(group['variants'])>=5:continue
         if any(v.get('source')==decision['source'] for g in report['groups'] for v in g['variants'] if v['id']!=ident):continue
         for p in (full,thumb):shutil.copyfile(p,photos/p.name)
-        v=dict(id=ident,asset=True,source=row['source'],license=row['license'],licenseUrl=row['licenseUrl'],author=row.get('liveAuthor') or row.get('author'),width=row['width'],height=row['height'],kind='formal',description=row['liveDescription'],originalId=original['id'],originalSha256=row['originalSha256'],crop=row['crop'],derivative=True,synthetic=False,editDescription=row['editDescription'],soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='single-name source caption and reviewed crop',sourceEvidence='source-single-subject-caption',reviewRequired=True)
+        v=dict(id=ident,asset=True,source=row['source'],license=row['license'],licenseUrl=row['licenseUrl'],author=row.get('liveAuthor') or row.get('author'),width=row['width'],height=row['height'],kind='formal',description=row['liveDescription'],originalId=original['id'],originalSha256=row['originalSha256'],crop=row['crop'],derivative=True,synthetic=False,editDescription=row['editDescription'],soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='single-name source caption and reviewed crop',sourceEvidence='source-single-subject-caption',reviewRequired=True,sha256=decision['sha256'],thumbSha256=decision['thumbSha256'])
         if existing:existing.update(v)
         else:
             group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
@@ -195,7 +198,7 @@ def merge_linked_crops(report,photos,screen):
         for p in (full,thumb):
             target=photos/p.name
             if p.resolve()!=target.resolve():shutil.copyfile(p,target)
-        v=dict(id=ident,asset=True,source=r['source'],referenceSource=r['referenceSource'],license=r['license'],licenseUrl=r['licenseUrl'],author=r['author'],width=r['width'],height=r['height'],kind='formal',description=r['referenceDescription'],originalSha256=r['originalSha256'],referenceSha256=r['referenceSha256'],crop=r['crop'],derivative=True,synthetic=False,editDescription='Native-resolution crop of linked source photo; no generative alteration',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Documented named crop, matching original photograph and full-size composition review',sourceEvidence='documented-source-crop-link',reviewRequired=True)
+        v=dict(id=ident,asset=True,source=r['source'],referenceSource=r['referenceSource'],license=r['license'],licenseUrl=r['licenseUrl'],author=r['author'],width=r['width'],height=r['height'],kind='formal',description=r['referenceDescription'],originalSha256=r['originalSha256'],referenceSha256=r['referenceSha256'],crop=r['crop'],derivative=True,synthetic=False,editDescription='Native-resolution crop of linked source photo; no generative alteration',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Documented named crop, matching original photograph and full-size composition review',sourceEvidence='documented-source-crop-link',reviewRequired=True,sha256=d['sha256'],thumbSha256=d['thumbSha256'])
         if existing:existing.update(v)
         else:
             group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
@@ -229,7 +232,7 @@ def merge_native_hd(report,photos,screen):
         for p in (full,thumb):
             target=photos/p.name
             if p.resolve()!=target.resolve():shutil.copyfile(p,target)
-        v=dict(id=ident,asset=True,source=r['source'],license=r['license'],licenseUrl=r['licenseUrl'],author=r['author'],width=r['width'],height=r['height'],kind='formal',description=r['description'],originalId=r['originalId'],derivative=bool(r.get('archivedSourceCrop')),synthetic=False,editDescription='Source-published crop' if r.get('archivedSourceCrop') else 'Native source photograph',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Live source audit and reviewed native-resolution recovery',sourceEvidence=r['sourceEvidence'],reviewRequired=True)
+        v=dict(id=ident,asset=True,source=r['source'],license=r['license'],licenseUrl=r['licenseUrl'],author=r['author'],width=r['width'],height=r['height'],kind='formal',description=r['description'],originalId=r['originalId'],derivative=bool(r.get('archivedSourceCrop')),synthetic=False,editDescription='Source-published crop' if r.get('archivedSourceCrop') else 'Native source photograph',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Live source audit and reviewed native-resolution recovery',sourceEvidence=r['sourceEvidence'],reviewRequired=True,sha256=d['sha256'],thumbSha256=d['thumbSha256'])
         if existing:existing.update(v)
         else:
             group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
