@@ -2,7 +2,7 @@
   "version": 1,
   "artifact": 16192180775,
   "run": 48112352756,
-  "scope": "33 individually opened original packaged photos. Full-frame composition review only; source evidence independently audited. No facial identification.",
+  "scope": "47 individually opened original packaged photos; full-frame composition only. Exact source data independently audited; no facial identification.",
   "approved": [
     {
       "id": "p002-v3",
@@ -333,6 +333,146 @@
       "thumbSha256": "8b773838dc9ba63b4ceccea14b5df62130d1a83e9027a129a01bdac16f5f38ee",
       "width": 3200,
       "height": 2351
+    },
+    {
+      "id": "p085-v2",
+      "personId": "p085",
+      "source": "https://commons.wikimedia.org/wiki/File:Karin_Keller-Sutter_(2026).jpg",
+      "license": "Attribution",
+      "sha256": "6a70a39ebeb4dcaefa44e050efd3acf4bef6e659b3219999b536d3ec8c173933",
+      "thumbSha256": "c71f31f44e13d79cb44cc47fddc675c43318e89059a9d0e0d566d3fce918f616",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p086-v1",
+      "personId": "p086",
+      "source": "https://commons.wikimedia.org/wiki/File:Albert_R%C3%B6sti_(2025).jpg",
+      "license": "Attribution",
+      "sha256": "3f888d2a751f5f6a0fd89230d5832642321aabefdf0624eb22f6d2ead665f7ce",
+      "thumbSha256": "dd87356c774b1aa8341c9685ec79de4785aa805100ccc10eb350ebdd633e3565",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p110-v4",
+      "personId": "p110",
+      "source": "https://commons.wikimedia.org/wiki/File:Petteri_Orpo_3.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "96f085e09f8f8919cee0bc96a699065a958a59d3f2314070e9bec9ef0f172c17",
+      "thumbSha256": "767ddf95c0615a2b45a2fe09df5a7e1ed8d2403ed3efc56028bc1b753e7b8dad",
+      "width": 2110,
+      "height": 3200
+    },
+    {
+      "id": "p116-v3",
+      "personId": "p116",
+      "source": "https://commons.wikimedia.org/wiki/File:Vladimir_Putin_portrait_(2024-02-23).png",
+      "license": "CC BY 4.0",
+      "sha256": "f70781b0f5b2f36cb8429762e73cdbb6d481332c2a1640a5b9e768d4612fc671",
+      "thumbSha256": "0f08f71ef41086c2e511dd2205645521278b790c013af3f1d077fd2f6b141e90",
+      "width": 2000,
+      "height": 2812
+    },
+    {
+      "id": "p138-v1",
+      "personId": "p138",
+      "source": "https://commons.wikimedia.org/wiki/File:Foto_oficial_de_Luiz_In%C3%A1cio_Lula_da_Silva_(ombros).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "01660cd0832b7af47f078ef23865a2123819e1d77f131d48039dcf844ba13ead",
+      "thumbSha256": "b938c9515422a5c1f54b22e87c925709f8ecd4092d40d542bb04929db91d0443",
+      "width": 1875,
+      "height": 2400
+    },
+    {
+      "id": "p140-v4",
+      "personId": "p140",
+      "source": "https://commons.wikimedia.org/wiki/File:Claudia_Sheinbaum_en_su_conferencia_matutina_(cropped).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "18bf8761d9c7d447a7b8294abcd4a4fec969581f101fa06aa98810ac9fa815a1",
+      "thumbSha256": "26c47b83f264bce71dae6af20ac472f8105b31bb2d6ce9a401536bde27fa5b67",
+      "width": 2402,
+      "height": 3200
+    },
+    {
+      "id": "p146-v1",
+      "personId": "p146",
+      "source": "https://commons.wikimedia.org/wiki/File:Antonio_Costa_Portrait_2024.jpg",
+      "license": "Attribution",
+      "sha256": "5ec821b56f025df9d35811e2206a8275d62b4d528327e099f42aefc1912f6925",
+      "thumbSha256": "abb0faaf3e05fad26ae79ee2abe81590de3983e29b086445fda55c6fe90174cb",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p106-v3",
+      "personId": "p106",
+      "source": "https://commons.wikimedia.org/wiki/File:Demonstration_in_Stockholm_on_the_2nd_anniversary_of_Russia%27s_invasion_of_Ukraine-52.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "1c481fd3c25dcb51e46390fe35e8bce79f455b25caddfc8ac98328dbbb9c7614",
+      "thumbSha256": "65e65e6175183ac3347746242329b05fabd9e3071221411146adc9c5a7ff4b1a",
+      "width": 2735,
+      "height": 2939
+    },
+    {
+      "id": "p108-v4",
+      "personId": "p108",
+      "source": "https://commons.wikimedia.org/wiki/File:Mette_Frederiksen,_2022-12-15_(04)_(cropped).jpg",
+      "license": "Attribution",
+      "sha256": "0040b0444943d9e71a09dfddb86edd2f80f380c7d80a37fdce8cb5f804d1e43d",
+      "thumbSha256": "ecfb2cb6c19947360ec211dbe80e3e56a616b210ea63531784afa018587e89b5",
+      "width": 2401,
+      "height": 3200
+    },
+    {
+      "id": "p131-v6",
+      "personId": "p131",
+      "source": "https://commons.wikimedia.org/wiki/File:Takaichi_general_election_announcement_press_conference_17.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "b76c15782ad2c63783c9522777899490f3c3a427f499c8c667046d1fe99cfa30",
+      "thumbSha256": "cdda5d623d792b5ad34e5ecd58072c4ba36684f82adbb9fd65069cd6d685f290",
+      "width": 2600,
+      "height": 1733
+    },
+    {
+      "id": "p136-v4",
+      "personId": "p136",
+      "source": "https://commons.wikimedia.org/wiki/File:Mark_Carney_portrait_in_Calgary_after_Canada%E2%80%93Alberta_energy_agreement,_May_15_2026.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "85d08fdfa16de8e1cc047b41813160ae4a932f13ca7db657331d68792f13efbc",
+      "thumbSha256": "713e51e6e6785b83daa58e3e05866425a60f1c22a2727728c92b00f43a8f7380",
+      "width": 1365,
+      "height": 2048
+    },
+    {
+      "id": "p139-v1",
+      "personId": "p139",
+      "source": "https://commons.wikimedia.org/wiki/File:Javier_Milei_VIVA_24_(7).jpg",
+      "license": "CC0",
+      "sha256": "6bbaccde23f63706355483bb51276f59580815ee41a509f27a200da378a04210",
+      "thumbSha256": "1e51a5b567d06d1c8b1b8558e9e3ad3177bb229fc75a7bffc84f2011cab660ef",
+      "width": 3200,
+      "height": 2134
+    },
+    {
+      "id": "p148-v2",
+      "personId": "p148",
+      "source": "https://commons.wikimedia.org/wiki/File:COP30_-_Ant%C3%B3nio_Guterres_06.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "8bdb3445097db1e74b97bd920af1e84cd344dd6f1d66eb833668bbba2099fd3b",
+      "thumbSha256": "4e7cc49915e0eb5581dbc40bc94a01b13c4740d46373506b79fc7fac07f6b75c",
+      "width": 3200,
+      "height": 1801
+    },
+    {
+      "id": "p073-v5",
+      "personId": "p073",
+      "source": "https://commons.wikimedia.org/wiki/File:Donald_Trump_(54362428373).jpg",
+      "license": "CC BY-SA 2.0",
+      "sha256": "8b498effae6ab2295a05824bf6d18428ee79045cb526a549f85c324c0c5d62d1",
+      "thumbSha256": "d046568547946d49233958e9c7d2425e76cde9e28bb540f977e9cd4b52c82f76",
+      "width": 3200,
+      "height": 2134
     }
   ],
   "holds": [
@@ -351,6 +491,14 @@
     {
       "id": "p122-v4",
       "reason": "Very tight head-only framing; withhold full-size composition approval."
+    },
+    {
+      "id": "p098-v4",
+      "reason": "Ambiguous dark partial form at left edge; requires crop or further composition review."
+    },
+    {
+      "id": "p071-v1",
+      "reason": "Distant speaker and dominant podium/background; withhold full-size composition approval."
     }
   ]
 }
