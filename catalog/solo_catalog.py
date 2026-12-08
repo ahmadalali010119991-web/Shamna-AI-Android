@@ -99,6 +99,20 @@ SOURCE_EXCLUDED['p071-v1']='Distant speaker occupies only a small fraction of th
 VISUAL_UNCERTAIN += ['p086-v2','p140-v5']
 SOURCE_EXCLUDED.update({'p027-v9':'Downward head angle and distant signing composition','p139-v2':'Distant downward-looking podium composition','p076-v12':'Downward head angle in desk composition','p122-v4':'Excessively tight head framing','p079-v6':'Distant podium composition'})
 
+# The full-frame review ledger is authoritative for holds. Load it directly
+# rather than requiring each new batch to duplicate IDs in static lists.
+def apply_full_frame_holds(ledger, excluded):
+    approvals=[row['id'] for row in ledger['approved']]
+    holds=[row['id'] for row in ledger['holds']]
+    if len(set(approvals+holds))!=len(approvals)+len(holds):
+        raise ValueError('Conflicting or duplicate full-frame review decisions')
+    if ledger.get('completedReviewPack') and ledger.get('reviewedCount')!=len(approvals)+len(holds):
+        raise ValueError('Incomplete full-frame review ledger')
+    for row in ledger['holds']:
+        excluded.setdefault(row['id'], 'Full-frame review hold: '+row['reason'])
+
+apply_full_frame_holds(json.loads((ROOT/'catalog/full_size_composition_187.json').read_text()), SOURCE_EXCLUDED)
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
