@@ -42,7 +42,7 @@ initial_attempts=len(attempted)
 # Only accepted files and definitive failures survive across batches.
 durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
-search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<16}
+search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<20}
 initial_searches=len(search_ledger)
 def get(host,path,maxsize=8_000_000):
  global limited,requests
@@ -438,6 +438,29 @@ def subcategory_candidates(e,names,phase):
    found.append(m);seen.add(m['source'])
  found.sort(key=lambda m:(m['kind']!='formal',m['kind']=='meeting'))
  return found,complete and not stop()
+def named_filename_candidates(e,names,phase):
+ # Discover photographs whose filenames use the person's canonical name,
+ # without requiring English words such as portrait or headshot.
+ # The query is discovery only. Source evidence, licenses and solo screening
+ # are still required; never infer identity from the filename alone.
+ if stop():return [],False
+ if phase not in range(16,20):raise ValueError('invalid named search phase')
+ name=names[0] if phase<18 else next((n for n in names[1:] if normalized_name(n)!=normalized_name(names[0])),names[0])
+ if len(name.strip())<5:return [],True
+ query='intitle:"'+name.replace('"','')+'" filetype:bitmap'
+ offset=40*((phase-16)%2)
+ pages=getpages(generator='search',gsrnamespace=6,gsrsearch=query,gsrlimit=40,gsroffset=offset)
+ found=[];seen=set()
+ for page in pages:
+  if not eligible_caption(page):continue
+  evidence=evidence_for(page,names)
+  if not evidence or evidence[0]!='source-title-and-description':continue
+  entry=metadata(page)
+  if not entry or (e['id'],entry['source']) in attempted or entry['source'] in seen:continue
+  entry.update(sourceEvidence=evidence[0],sourceName=evidence[1],sourceQid=person_qids.get(e['id']),reviewRequired=True,discoveryMethod='exact-name-filename')
+  found.append(entry);seen.add(entry['source'])
+ found.sort(key=lambda m:(m['kind']!='formal',m['kind']!='statement',m['kind']=='meeting'))
+ return found,not stop()
 def candidates(e,phase):
  name=e['title'].split(' (')[0]
  ar=e['name']
@@ -452,6 +475,7 @@ def candidates(e,phase):
  'p007':['Raed al-Saleh','Raed Saleh'],
  'p008':['Mazhar al-Wais','Mazhar al-Weis']}
  names=list(dict.fromkeys([name,ar]+sy.get(e['id'],[])+canonical_labels.get(e['id'],[])))
+ if phase>=16:return named_filename_candidates(e,names,phase)
  if phase>=8:
   found=structured_candidates(e,phase)
   found=[m for m in found if m.get('singleStructuredSubject') is True]
@@ -629,9 +653,9 @@ if target_path.exists():
 # from consuming the entire batch. All existing quality rules stay active.
 # Rotate the search starting phase each completed batch; avoid exhausting the
 # entire time budget on the same first page repeatedly.
-start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==16 else 12
-if type(start_phase) is not int or not 0<=start_phase<16:start_phase=12
-for phase in [(start_phase+i)%16 for i in range(16)]:
+start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==20 else 16
+if type(start_phase) is not int or not 0<=start_phase<20:start_phase=16
+for phase in [(start_phase+i)%20 for i in range(20)]:
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
@@ -662,6 +686,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=16,nextSearchPhase=(start_phase+1)%16,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=20,nextSearchPhase=(start_phase+1)%20,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople','languageLeadLedger','distinctFrameRetryLedger')},flush=True)
