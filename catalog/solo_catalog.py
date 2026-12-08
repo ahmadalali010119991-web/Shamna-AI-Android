@@ -45,6 +45,10 @@ VISUAL_MULTI += ["p025-v6","p070-v10","p079-v9","p094-v9","p131-v7","p132-v7","p
 VISUAL_UNCERTAIN += ["p123-v7"]
 SOURCE_EXCLUDED.update({"p070-v9":"Duplicate official photograph of p070-v8, different crop","p078-v4":"Other people visible and source title names Donald Trump rather than the assigned person","p093-v4":"Subject too distant for editorial portrait use","p138-v6":"Duplicate photographic portrait of p138-v1, full-length edition"})
 
+# 1.8.1: review of 15 new entries and source titles.
+VISUAL_MULTI += ["p076-v16","p079-v10","p132-v8","p132-v9","p136-v7"]
+SOURCE_EXCLUDED.update({"p090-v7":"Source title explicitly names Salome Zourabichvili talking to Emmanuel Macron; remote participant is not photographic subject","p093-v5":"Source title identifies Charles III, Duke of Lorraine, historical engraving","p093-v6":"Source title identifies Charles III, Duke of Lorraine, historical engraving","p093-v7":"Source title identifies Charles III, Duke of Lorraine, historical engraving from 1595","p138-v7":"Duplicate official photograph of p138-v1, differently cropped"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
