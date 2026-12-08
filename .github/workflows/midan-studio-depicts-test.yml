@@ -15,7 +15,7 @@ jobs:
           persist-credentials: false
       - name: Validate source and metadata edge cases
         run: |
-          python3 -m py_compile catalog/editorial_depicts.py catalog/depicts_evidence.py catalog/recover_reviewed_expansion.py
+          python3 -m py_compile catalog/editorial_depicts.py catalog/depicts_evidence.py catalog/structured_objects.py catalog/recover_reviewed_expansion.py
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
       - name: Validate fail-closed portrait selection
         run: node catalog/test_institutions.cjs
