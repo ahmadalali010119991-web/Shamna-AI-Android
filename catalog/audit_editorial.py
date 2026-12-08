@@ -1,6 +1,7 @@
 """Audit provenance, quality and coverage without claiming facial identity verification."""
 import argparse,collections,hashlib,html,io,json,pathlib,re,time,unicodedata,urllib.parse,urllib.request,urllib.error,zipfile
 from PIL import Image,ImageOps,ImageFilter,ImageStat
+from depicts_evidence import depicts_ids
 parser=argparse.ArgumentParser()
 parser.add_argument('--catalog',type=pathlib.Path,required=True)
 parser.add_argument('--apk',type=pathlib.Path)
@@ -34,6 +35,7 @@ def allowed(lic,author,link):
  public=bool(re.fullmatch(r'CC0(?: 1.0)?|Public domain',lic,re.I))
  return public or bool(author and link and (re.fullmatch(r'CC BY(?:-SA)? [0-9.]+(?: [a-z]{2})?',lic,re.I) or lic in {'Attribution','GODL-India','OGL 3','OGL-om 1.0','European Parliament'}))
 records=[];hashes={};near={};titlemap={}
+canonical=data.get('canonicalPeople',{})
 for group in data['groups']:
  e=seed[group['id']]
  for v in group['variants']:
@@ -69,6 +71,19 @@ def request(titles):
  except urllib.error.HTTPError as ex:
   if ex.code==429:limited=True;print('HTTP 429: stopping audit',flush=True)
   raise
+def structured_request(ids):
+ global limited,requests
+ if limited or not ids:return {}
+ time.sleep(1.2);requests+=1
+ url='https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(dict(action='wbgetentities',ids='|'.join(ids),props='claims',format='json'))
+ try:
+  with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'MidanStudio/structured provenance audit (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)'}),timeout=20) as res:
+   raw=res.read(8_000_001)
+   if len(raw)>8_000_000:raise ValueError('structured response limit')
+   return json.loads(raw).get('entities',{})
+ except urllib.error.HTTPError as ex:
+  if ex.code==429:limited=True
+  raise
 keys=list(titlemap)
 if not a.offline:
  for offset in range(0,len(keys),10):
@@ -78,6 +93,10 @@ if not a.offline:
    q=request([titlemap[k][0][0] for k in batch])
    pages={norm(p['title']):p for p in q['pages'].values()}
    aliases={norm(v['from']):norm(v['to']) for v in q.get('normalized',[])+q.get('redirects',[])}
+   mids=['M'+str(p['pageid']) for p in pages.values() if isinstance(p.get('pageid'),int) and p['pageid']>0]
+   try:entities=structured_request(mids)
+   except Exception as ex:
+    entities={};print('Structured audit unavailable',str(ex)[:120],flush=True)
    for key in batch:
     dest=key
     for _ in range(8):
@@ -94,7 +113,18 @@ if not a.offline:
      evidence=match_name(desc,names) or match_name(page.get('title',''),names)
      row.update(sourceStatus='name-in-source-metadata' if evidence else 'name-not-confirmed-in-metadata',sourceName=evidence,description=desc[:1200],sourceLicense=lic,sourceAuthor=author,sourceDate=val(m,'DateTimeOriginal') or val(m,'DateTime'))
      if not allowed(lic,author,link):row['problems'].append('source-license-not-confirmed')
-     if lic!=row['license']:row['problems'].append('source-license-changed')
+     if lic!=row['license'] and not (re.fullmatch(r'CC0(?: 1\.0)?',lic,re.I) and re.fullmatch(r'CC0(?: 1\.0)?',row['license'],re.I)):row['problems'].append('source-license-changed')
+     expected=canonical.get(row['personId'],{})
+     qid=expected.get('qid')
+     if expected.get('title')==e['title'] and isinstance(qid,str) and re.fullmatch(r'Q[1-9]\d*',qid):
+      depicted=depicts_ids(entities.get('M'+str(page.get('pageid','')),{}))
+      row['structuredSubjectQids']=sorted(depicted)
+      if depicted=={qid}:
+       row.update(structuredSourceConfirmed=True,sourceStatus='sole-structured-subject-confirmed' if not evidence else row['sourceStatus'])
+      elif depicted and qid not in depicted:
+       # P180 can be incomplete. Do not assert wrong identity, but hold the
+       # record for review rather than silently accepting inconsistent evidence.
+       row['problems'].append('structured-subject-conflict')
      restr=val(m,'Restrictions')
      if any(t.strip().casefold() not in ('','personality','personality rights','personality-rights','restriction-personality') for t in re.split(r'[,;|]',restr)):row['problems'].append('source-restrictions:'+restr[:100])
   except Exception as ex:
@@ -104,7 +134,7 @@ if not a.offline:
 coverage=[]
 for e in seed.values():
  rs=[r for r in records if r['personId']==e['id']]
- coverage.append({'id':e['id'],'name':e['name'],'country':e['country'],'screened':len(rs),'missingToFive':max(0,5-len(rs)),'sourceNameMatches':sum(r['sourceStatus']=='name-in-source-metadata' and not r['problems'] for r in rs),'flagged':sum(bool(r['problems']) for r in rs)})
+ coverage.append({'id':e['id'],'name':e['name'],'country':e['country'],'screened':len(rs),'missingToFive':max(0,5-len(rs)),'sourceNameMatches':sum(r['sourceStatus'] in ('name-in-source-metadata','sole-structured-subject-confirmed') and not r['problems'] for r in rs),'flagged':sum(bool(r['problems']) for r in rs)})
 report={'people':len(seed),'photos':len(records),'peopleAtFive':sum(x['screened']>=5 for x in coverage),'missingToFive':sum(x['missingToFive'] for x in coverage),'sourceStatus':dict(collections.Counter(r['sourceStatus'] for r in records)),'flaggedPhotos':sum(bool(r['problems']) for r in records),'requests':requests,'rateLimited':limited,'coverage':coverage,'records':records,'limitation':'Source name evidence is textual only; visual identity, context and publication suitability require editorial review.'}
 (a.out/'audit.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 lines=['استوديو ميدان الخبر — تدقيق تغطية مكتبة الصور','عدد الشخصيات: '+str(report['people']),'صور الفحص الآلي: '+str(report['photos']),'المتبقي إلى خمس صور لكل شخصية: '+str(report['missingToFive']),'مطابقة اسم في بيانات المصدر ليست إثباتاً لهوية الشخص في الصورة.','']
