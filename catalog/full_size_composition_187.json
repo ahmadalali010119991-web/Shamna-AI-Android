@@ -2,7 +2,7 @@
   "version": 1,
   "artifact": 16192180775,
   "run": 48112352756,
-  "scope": "Nine individually opened original packaged photos; single visible subject and complete frame review only. Source attribution is separately established by the source audit. No facial identification. Other files not approved.",
+  "scope": "Nineteen individually opened original packaged photos; single visible subject and complete frame review only. Source attribution is independently established by the source audit. No facial identification. Other files not approved.",
   "approved": [
     {
       "id": "p002-v3",
@@ -93,6 +93,120 @@
       "thumbSha256": "b53ed08335ac9f35bcc81dda35559154f9a6c7a91acfb37dc5fe8d334faeabb4",
       "width": 1518,
       "height": 2037
+    },
+    {
+      "id": "p070-v8",
+      "personId": "p070",
+      "source": "https://commons.wikimedia.org/wiki/File:Benjamin_Netanyahu,_February_2023_(cropped)(b).jpg",
+      "license": "CC BY-SA 3.0",
+      "sha256": "e4a5749341b7c258833a57766c15248d5c28658f9d736ef10b8e4f96a107a71c",
+      "thumbSha256": "2050aa2503a8cc2c2f4a69b3265bcd6dfdaccf39eb2e369f588e315aace23536",
+      "width": 2018,
+      "height": 2762
+    },
+    {
+      "id": "p078-v3",
+      "personId": "p078",
+      "source": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Treasury_Secretary_Scott_Bessent_(borderless).jpg",
+      "license": "Public domain",
+      "sha256": "bcee46fdbce6f7bdd0aad25d8203f6a1401517a0620cc603c65ec7791cac8fee",
+      "thumbSha256": "fe45157db23a4c4c521ea13ac15f7c1437c24bc277bff5931faeba715f835ff6",
+      "width": 1487,
+      "height": 2087
+    },
+    {
+      "id": "p084-v4",
+      "personId": "p084",
+      "source": "https://commons.wikimedia.org/wiki/File:Saeimas_priek%C5%A1s%C4%93d%C4%93t%C4%81jas_tik%C5%A1an%C4%81s_ar_%C5%A0veices_Konfeder%C4%81cijas_Feder%C4%81l%C4%81s_Padomes_viceprezidentu_04.jpg",
+      "license": "CC BY-SA 2.0",
+      "sha256": "b1cdd3cfd2b4d130449e1819a1cc73364ac047d5dfb4c5a9c30607419324dff6",
+      "thumbSha256": "f679d0925d2ccab7c353b7b7d7b5c41f802a8c1849ee0f29a119bd25f4b6c2bd",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p088-v1",
+      "personId": "p088",
+      "source": "https://commons.wikimedia.org/wiki/File:Beat_Jans_(2025).jpg",
+      "license": "Attribution",
+      "sha256": "f5ad22ba3eda8ebd267730f49bc0fd8da10ee8608af856b0b3c84649ea3ac6d4",
+      "thumbSha256": "c835bed26885ea63a7c0603ec785935db02ad603cc98fd3d17e1431bbb4ad254",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p099-v1",
+      "personId": "p099",
+      "source": "https://commons.wikimedia.org/wiki/File:Felipe_VI_en_2023_(cropped).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "bf906009e3fad83bac4463b98a060184ed9a63cb568078f6a63e1eee0e936e91",
+      "thumbSha256": "dc895c2b804c1c86f81545a9691fc3031495a9f7a48bf9aa81faa2a7bfa1ca88",
+      "width": 1673,
+      "height": 1960
+    },
+    {
+      "id": "p101-v1",
+      "personId": "p101",
+      "source": "https://commons.wikimedia.org/wiki/File:220107Rob_Jetten16.jpg",
+      "license": "Attribution",
+      "sha256": "ba796a7e2dafa58905b732245d20ae9e701d9a03e2d476814f2538e0b0db25be",
+      "thumbSha256": "7b7e193b89da223518b3592e16372cb7f063b94dd9ea555317031c08390c0e39",
+      "width": 2133,
+      "height": 3200
+    },
+    {
+      "id": "p102-v6",
+      "personId": "p102",
+      "source": "https://commons.wikimedia.org/wiki/File:Bart_De_Wever,_2025.06.26_(03).jpg",
+      "license": "Attribution",
+      "sha256": "c4dda10dc9b35f6f83b3bc10147d3ffb0544d8798dca6d149eede89467386bcc",
+      "thumbSha256": "843e125d1356a093f1b146e2a31cfbee19fc1e7bb4d2c9ea959ce538105a9fa9",
+      "width": 3200,
+      "height": 2132
+    },
+    {
+      "id": "p105-v1",
+      "personId": "p105",
+      "source": "https://commons.wikimedia.org/wiki/File:Christian_Stocker_-_Austrian_World_Summit_2026_BHO-3031.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "7ac7dad5aab3595a415ab7f2a3c095a28567debc9dc940df2573440547e9d811",
+      "thumbSha256": "29c21d6c68ee3efcd3c869cda1630fa045b4c711d1b0b2fce2a852e374280d00",
+      "width": 3200,
+      "height": 2400
+    },
+    {
+      "id": "p113-v3",
+      "personId": "p113",
+      "source": "https://commons.wikimedia.org/wiki/File:Kyriakos_MITSOTAKIS_in_EP_Plenary_session(This_is_Europe).jpg",
+      "license": "European Parliament",
+      "sha256": "ef2c73c60a68c31afef44284a4df97e7137120bc15ac8478bbc9f370faf338e9",
+      "thumbSha256": "7a689d17a8f53e042d6430556fb1acccb4415b5575c1e68a648094debe8c3494",
+      "width": 2133,
+      "height": 3200
+    },
+    {
+      "id": "p128-v1",
+      "personId": "p128",
+      "source": "https://commons.wikimedia.org/wiki/File:Prabowo_Subianto_with_presidental_decorations.jpg",
+      "license": "Public domain",
+      "sha256": "4d9d4aecaefbd7f040f41634a488923049d34164e7b3ce0cb0e552f1190ca400",
+      "thumbSha256": "2e9f54ebbd55c5083f85bd1f332cf56d7d3200525121aac4735b311eb6af1fdb",
+      "width": 2400,
+      "height": 3200
+    }
+  ],
+  "holds": [
+    {
+      "id": "p080-v2",
+      "reason": "Ambiguous foreground head at lower right edge"
+    },
+    {
+      "id": "p124-v4",
+      "reason": "Other people visibly enter both edges"
+    },
+    {
+      "id": "p132-v11",
+      "reason": "Visible partial person at right edge and blurred additional person in background"
     }
   ]
 }
