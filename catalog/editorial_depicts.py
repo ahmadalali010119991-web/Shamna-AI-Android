@@ -42,7 +42,7 @@ initial_attempts=len(attempted)
 # Only accepted files and definitive failures survive across batches.
 durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
-search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<12}
+search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<16}
 initial_searches=len(search_ledger)
 def get(host,path,maxsize=8_000_000):
  global limited,requests
@@ -237,7 +237,7 @@ def event_caption(v):
 def same_caption_event(a,b):
  x,y=event_caption(a),event_caption(b)
  return bool(x and y and x==y)
-def eligible_caption(page):
+def eligible_caption(page,archive=False):
  i=(page.get('imageinfo') or [{}])[0]
  m=i.get('extmetadata',{})
  if caption_risk(page.get('title',''),val(m,'ImageDescription')):return False
@@ -245,7 +245,13 @@ def eligible_caption(page):
  # nonphotographic media named in the filename independently.
  title=norm(page.get('title',''))
  if re.search(r'\b(engraving|etching|estampe|gravure|lithograph(?:ie)?|woodcut|manuscript|manuscrit|duc de lorraine|duke of lorraine)\b',title):return False
- date=val(m,'DateTimeOriginal') or val(m,'DateTime')
+ original_date=val(m,'DateTimeOriginal')
+ if archive:
+  # Dated documentary archive, never a modern scan of a historic artwork.
+  # Only an explicitly recorded capture date is eligible; not an upload date.
+  year=re.search(r'\b(201[0-9])\b',original_date)
+  return bool(year)
+ date=original_date or val(m,'DateTime')
  year=re.search(r'\b(1[4-9]\d{2}|20\d{2})\b',date)
  return not year or int(year.group(1))>=2020
 def structured_candidates(e,phase):
@@ -254,7 +260,13 @@ def structured_candidates(e,phase):
  query='haswbstatement:P180='+qid+' filetype:bitmap'
  # Discover distinctly named portrait files rather than repeatedly downloading group events.
  terms=['intitle:portrait','intitle:headshot','intitle:official','intitle:crop','intitle:speech']
- if phase<5:
+ archive=phase>=12
+ if archive:
+  # Known older photographs are dated explicitly in the gallery. These
+  # phases require the sole canonical structured subject, not name matches.
+  terms_archive=['intitle:portrait','intitle:headshot','intitle:official','intitle:speech']
+  query+=' '+terms_archive[phase-12];page_offset=0
+ elif phase<5:
   query+=' '+terms[phase];page_offset=0
  else:
   # Search new pages of structured, canonical-person results without depending
@@ -264,7 +276,7 @@ def structured_candidates(e,phase):
  possible=[]
  for page in result:
   m=metadata(page,allow_source_crop=True)
-  if m and eligible_caption(page) and (e['id'],m['source']) not in attempted and isinstance(page.get('pageid'),int):
+  if m and (eligible_caption(page,archive=True) if archive else eligible_caption(page)) and (e['id'],m['source']) not in attempted and isinstance(page.get('pageid'),int):
    possible.append((page,m))
  found=[]
  # Search results are only discovery. Re-read exact MediaInfo P180 statements.
@@ -276,7 +288,8 @@ def structured_candidates(e,phase):
   for (page,m),mid in zip(batch,ids):
    if exact_depiction(result.get(mid,{}),qid):
     m['singleStructuredSubject']=depicts_ids(result.get(mid,{}))=={qid}
-    if m.get('sourceCrop') and not m['singleStructuredSubject']:continue
+    if (archive or m.get('sourceCrop')) and not m['singleStructuredSubject']:continue
+    if archive:m.update(archivalSource=True,archiveCaptureDate=m['date'])
     m.update(sourceEvidence='commons-depicts-statement',sourceName=e['name'],sourceQid=qid,sourceMediaInfo=mid,reviewRequired=True)
     found.append(m)
  return found
@@ -616,9 +629,9 @@ if target_path.exists():
 # from consuming the entire batch. All existing quality rules stay active.
 # Rotate the search starting phase each completed batch; avoid exhausting the
 # entire time budget on the same first page repeatedly.
-start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==12 else 8
-if type(start_phase) is not int or not 0<=start_phase<12:start_phase=8
-for phase in [(start_phase+i)%12 for i in range(12)]:
+start_phase=old.get('nextSearchPhase',0) if old.get('searchPhaseCount')==16 else 12
+if type(start_phase) is not int or not 0<=start_phase<16:start_phase=12
+for phase in [(start_phase+i)%16 for i in range(16)]:
  for e in ranked():
   if stop():break
   if len(groups[e['id']]['variants'])>=5:continue
@@ -649,6 +662,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=12,nextSearchPhase=(start_phase+1)%12,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=16,nextSearchPhase=(start_phase+1)%16,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople','languageLeadLedger','distinctFrameRetryLedger')},flush=True)
