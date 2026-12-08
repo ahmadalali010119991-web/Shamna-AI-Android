@@ -113,6 +113,23 @@ def recover_reviewed_originals(report,photos):
         if thumb.is_file() and hashlib.sha256(thumb.read_bytes()).hexdigest()==thumb_digests[ident]:v['thumbSha256']=thumb_digests[ident]
     return accepted
 
+def apply_source_holds(report):
+    # Explicit negative source decisions must not remain selectable. Apply
+    # narrowly verified source-gap resolutions first; preserve rejected bytes.
+    holds=[]
+    for g in report['groups']:
+        for v in list(g['variants']):
+            unresolved=v.get('sourceMetadataPassed') is not True
+            flagged=v.get('sourceReview')=='live audit flagged; hold for review'
+            requires_reviewed_source=v.get('soloScreen')=='editorial-original-single-person'
+            if unresolved and (flagged or requires_reviewed_source):
+                g['variants'].remove(v);g['legacy'].append(v)
+                v.update(soloExcluded=True,editorialSoloVerified=False,reviewRequired=True,soloScreen='source audit unresolved',reviewReason='Explicit source audit hold')
+                holds.append(dict(id=v['id'],personId=g['id'],source=v.get('source'),reason='source audit unresolved'))
+    coverage={g['id']:len(g['variants']) for g in report['groups']}
+    report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),sourceAuditHolds=holds)
+    return holds
+
 def merge_source_reviews(report,photos):
     # These are source metadata decisions only, never facial identity approvals.
     rows={}
@@ -144,20 +161,7 @@ def merge_source_reviews(report,photos):
                     v.update(sourceMetadataPassed=False,sourceReview='live audit flagged; hold for review',reviewRequired=True)
     from resolve_source_gaps_184 import resolve
     report['resolvedSourceGaps184']=resolve(report,photos)
-    # Explicit negative source decisions must not remain selectable. Apply
-    # narrowly verified source-gap resolutions first; preserve rejected bytes.
-    holds=[]
-    for g in report['groups']:
-        for v in list(g['variants']):
-            unresolved=v.get('sourceMetadataPassed') is not True
-            flagged=v.get('sourceReview')=='live audit flagged; hold for review'
-            requires_reviewed_source=v.get('soloScreen')=='editorial-original-single-person'
-            if unresolved and (flagged or requires_reviewed_source):
-                g['variants'].remove(v);g['legacy'].append(v)
-                v.update(soloExcluded=True,editorialSoloVerified=False,reviewRequired=True,soloScreen='source audit unresolved',reviewReason='Explicit source audit hold')
-                holds.append(dict(id=v['id'],personId=g['id'],source=v.get('source'),reason='source audit unresolved'))
-    coverage={g['id']:len(g['variants']) for g in report['groups']}
-    report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),sourceAuditHolds=holds)
+    apply_source_holds(report)
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
