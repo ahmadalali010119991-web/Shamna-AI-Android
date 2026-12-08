@@ -1,0 +1,35 @@
+[
+  {
+    "id": "p007-london-2016",
+    "personId": "p007",
+    "asset": true,
+    "source": "https://commons.wikimedia.org/wiki/File:Raed_Al_Saleh,_Head_of_the_White_Helmets_(24787111716).jpg",
+    "license": "CC BY 2.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "author": "Adam Brown/Crown Copyright, DFID",
+    "date": "2016-02-04",
+    "description": "رائد الصالح يتحدث في مؤتمر دعم سوريا في لندن عام 2016",
+    "kind": "statement",
+    "originalSha256": "1d3dc764a7af37fb8b75cb8e32332f7aae1c51cc97884977f2363c873fc6df8f",
+    "sha256": "c7799cd59dc8aec99e8ffbdd7f33b81bfb7b2cc89e091541f095442307b74c5f",
+    "thumbSha256": "548b7914f010451ea83c8c4103c884d8926a9841b870ac7f5ffa5805a738815d",
+    "width": 1630,
+    "height": 1920,
+    "crop": [
+      450,
+      440,
+      2080,
+      2360
+    ],
+    "derivative": true,
+    "synthetic": false,
+    "editDescription": "Native crop from the DFID original, excluding audience and projection",
+    "sourceEvidence": "Photographer caption names Raed Al Saleh as the speaker. Only the speaker is visible in the reviewed crop.",
+    "sourceMetadataPassed": true,
+    "editorialCompositionVerified": true,
+    "editorialSoloVerified": true,
+    "soloScreen": "editorial-original-single-person",
+    "soloExcluded": false,
+    "reviewRequired": false
+  }
+]

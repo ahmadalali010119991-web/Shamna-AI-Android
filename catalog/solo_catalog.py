@@ -258,6 +258,8 @@ def rescreen(report,photos,screen):
     if added_linked:reasons['documented linked crop recovery']+=added_linked
     added_native=merge_native_hd(report,photos,screen)
     if added_native:reasons['reviewed native resolution recovery']+=added_native
+    from checked_photos import merge as merge_checked_photos
+    merge_checked_photos(report, photos, set(VISUAL_MULTI + VISUAL_UNCERTAIN) | set(SOURCE_EXCLUDED))
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
     return merge_source_reviews(report,photos)
