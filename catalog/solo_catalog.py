@@ -70,6 +70,11 @@ VISUAL_MULTI += ["p002-v5","p018-v4","p023-v1","p026-v6","p038-v5","p042-v6","p0
 VISUAL_UNCERTAIN += ["p083-v6","p083-v7","p139-v4"]
 SOURCE_EXCLUDED.update({"p068-v6":"Source title names another official at the inauguration; exact isolated attribution needs further evidence","p068-v7":"Source title names another official at the inauguration; exact isolated attribution needs further evidence","p080-v5":"Source caption concerns a royal visit; isolated subject attribution conflicts with assigned group","p080-v6":"Source caption concerns a royal visit; isolated subject attribution conflicts with assigned group","p093-v10":"Subject too distant and event title does not establish individual attribution","p094-v12":"Same official photograph as p094-v11, different crop","p125-v3":"Same source event and near-identical framing as reviewed native crop; hold distinctness review","p125-v4":"Same source event and near-identical framing as reviewed native crop; hold distinctness review","p136-v9":"Subject too distant for reliable editorial portrait","p138-v10":"Official portrait edition of existing source photograph; hold duplicate review","p138-v11":"Official portrait edition of existing source photograph; hold duplicate review","p139-v3":"Subject too distant for reliable portrait","p097-v6":"Near-identical setup and gesture sequence as p097-v5; hold distinctness review","p148-v7":"Near-identical framing to p148-v6; hold distinctness review"})
 
+# 1.8.6: review of 16 new contact-sheet entries against existing portraits.
+VISUAL_MULTI += ['p027-v12','p032-v4','p090-v9','p093-v11','p106-v12','p148-v9']
+VISUAL_UNCERTAIN += ['p067-v12']
+SOURCE_EXCLUDED.update({'p094-v13':'Alternate crop of existing p094-v11 official portrait','p079-v14':'Prefer distinct wider gesture frame p079-v15 from same speech'})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
@@ -139,7 +144,22 @@ def merge_source_reviews(report,photos):
                     v.update(sourceMetadataPassed=False,sourceReview='live audit flagged; hold for review',reviewRequired=True)
     from resolve_source_gaps_184 import resolve
     report['resolvedSourceGaps184']=resolve(report,photos)
+    # Explicit negative source decisions must not remain selectable. Apply
+    # narrowly verified source-gap resolutions first; preserve rejected bytes.
+    holds=[]
+    for g in report['groups']:
+        for v in list(g['variants']):
+            unresolved=v.get('sourceMetadataPassed') is not True
+            flagged=v.get('sourceReview')=='live audit flagged; hold for review'
+            requires_reviewed_source=v.get('soloScreen')=='editorial-original-single-person'
+            if unresolved and (flagged or requires_reviewed_source):
+                g['variants'].remove(v);g['legacy'].append(v)
+                v.update(soloExcluded=True,editorialSoloVerified=False,reviewRequired=True,soloScreen='source audit unresolved',reviewReason='Explicit source audit hold')
+                holds.append(dict(id=v['id'],personId=g['id'],source=v.get('source'),reason='source audit unresolved'))
+    coverage={g['id']:len(g['variants']) for g in report['groups']}
+    report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),sourceAuditHolds=holds)
     active=[v for g in report['groups'] for v in g['variants']]
+
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
     report['perPersonReviewCoverage']={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=max(0,5-len(g['variants']))) for g in report['groups']}
     return report
