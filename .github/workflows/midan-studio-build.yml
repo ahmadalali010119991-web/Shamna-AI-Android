@@ -32,8 +32,8 @@ jobs:
       - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.5-archive100
-          run-id: 48070692393
+          name: Midan-Studio-expanded-catalog-1.8.6-bulk100
+          run-id: 48092661181
           github-token: ${{ github.token }}
           path: previous
       - name: Recover completed institution catalog
