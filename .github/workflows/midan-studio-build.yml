@@ -99,6 +99,13 @@ jobs:
           run-id: 47799308807
           github-token: ${{ github.token }}
           path: medium-audit
+      - name: Recover completed independently verified bulk crops
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-selected-bulk-crop-source-audit
+          run-id: 48069542204
+          github-token: ${{ github.token }}
+          path: bulk-crop-verified
       - name: Recover both completed catalogs
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
