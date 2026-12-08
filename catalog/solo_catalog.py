@@ -40,6 +40,11 @@ VISUAL_MULTI += ['p027-v11','p095-v4','p114-v12','p115-v4','p138-v4']
 VISUAL_MULTI += ["p114-v13","p140-v3"]
 SOURCE_EXCLUDED.update({"p064-v3":"Source title names a telephone conversation between Salome Zourabichvili and Recep Tayyip Erdogan, not sole photographic attribution to assigned subject","p070-v7":"Same photographic portrait as p070-v8; keep wider framing","p071-v8":"Same photographic portrait as p071-v5","p073-v9":"Event title identifies Trump Accounts remarks but does not establish isolated speaker attribution","p076-v13":"Same official photograph as p076-v8","p076-v14":"Same official photograph as p076-v8","p116-v7":"Undated archival portrait; actual capture date unresolved","p117-v5":"Visible satirical graphic alterations and inserted speech bubble; not documentary portrait","p122-v5":"Same photographic portrait as p122-v4"})
 
+# 1.8.0: visual review of 28 newly discovered photographs; five recovered assets were reviewed earlier.
+VISUAL_MULTI += ["p025-v6","p070-v10","p079-v9","p094-v9","p131-v7","p132-v7","p137-v7","p141-v5","p143-v2","p143-v3"]
+VISUAL_UNCERTAIN += ["p123-v7"]
+SOURCE_EXCLUDED.update({"p070-v9":"Duplicate official photograph of p070-v8, different crop","p078-v4":"Other people visible and source title names Donald Trump rather than the assigned person","p093-v4":"Subject too distant for editorial portrait use","p138-v6":"Duplicate photographic portrait of p138-v1, full-length edition"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
@@ -75,7 +80,7 @@ def recover_reviewed_originals(report,photos):
         v.update(soloExcluded=False,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='official source audit',reviewRequired=True)
     return accepted
 
-def merge_source_reviews(report):
+def merge_source_reviews(report,photos):
     # These are source metadata decisions only, never facial identity approvals.
     rows={}
     for rel,kind in [('strict-source-review/source-review-index.json','live source metadata audit'),('official-recovery/recovery-source-review.json','targeted official source audit')]:
@@ -90,6 +95,19 @@ def merge_source_reviews(report):
             kind=rows.get((v['id'],g['id'],v.get('source')))
             if kind:
                 v.update(sourceMetadataPassed=True,sourceReview=kind,editorialIdentityConfirmed=False,reviewRequired=True)
+    full=ROOT/'full-source-audit/source-review-index.json'
+    if full.is_file():
+        checked={(r['photoId'],r['personId'],r['source']):r for r in json.loads(full.read_text())}
+        for g in report['groups']:
+            for v in g['variants']+g['legacy']:
+                r=checked.get((v['id'],g['id'],v.get('source')))
+                if not r:continue
+                p=photos/(v['id']+'.jpg')
+                if not p.is_file() or hashlib.sha256(p.read_bytes()).hexdigest()!=r.get('sha256'):continue
+                if r.get('sourceMetadataPassed') is True and not r.get('problems'):
+                    v.update(sourceMetadataPassed=True,sourceReview='full live source audit with exact image hash',reviewRequired=True,editorialIdentityConfirmed=False)
+                elif r.get('problems'):
+                    v.update(sourceMetadataPassed=False,sourceReview='live audit flagged; hold for review',reviewRequired=True)
     active=[v for g in report['groups'] for v in g['variants']]
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
     report['perPersonReviewCoverage']={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=max(0,5-len(g['variants']))) for g in report['groups']}
@@ -230,7 +248,7 @@ def rescreen(report,photos,screen):
     if added_native:reasons['reviewed native resolution recovery']+=added_native
     coverage={g['id']:len(g['variants']) for g in report['groups']}
     report.update(coverage=coverage,newPhotos=sum(coverage.values()),legacy=sum(len(g['legacy']) for g in report['groups']),peopleWithNew=sum(n>0 for n in coverage.values()),peopleWithFive=sum(n>=5 for n in coverage.values()),soloAudit=dict(reasons=dict(reasons),excluded=removed,visualReviewRequired=True))
-    return merge_source_reviews(report)
+    return merge_source_reviews(report,photos)
 def prepare_derivative(original,destination,box):
     # Crop only when editorially confirmed coordinates are supplied explicitly.
     # No face replacement, no invented details, no upscaling.
