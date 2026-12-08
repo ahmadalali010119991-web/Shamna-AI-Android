@@ -57,6 +57,10 @@ VISUAL_UNCERTAIN += ['p075-v7']
 SOURCE_EXCLUDED['p067-v6'] = 'File title identifies Ömer Eşki, not Özgür Özel'
 VISUAL_MULTI.append('p131-v8')
 
+# 1.8.4 bulk100: review 19 newly discovered images; two checked-in photos were reviewed separately.
+VISUAL_MULTI += ["p064-v4","p093-v9","p095-v5","p111-v5","p112-v6","p117-v6","p124-v5","p131-v10","p148-v5"]
+SOURCE_EXCLUDED.update({"p106-v7":"Same EPP congress as retained p106-v9; distinct event policy","p106-v8":"Same EPP congress as retained p106-v9; more distant framing","p112-v5":"Screen showing subject within crowd, not a standalone source portrait","p132-v10":"Source title identifies Donald Trump rather than assigned Lee Jae-myung"})
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
