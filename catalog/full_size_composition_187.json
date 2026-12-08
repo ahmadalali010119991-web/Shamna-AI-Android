@@ -2,7 +2,7 @@
   "version": 1,
   "artifact": 16192180775,
   "run": 48112352756,
-  "scope": "47 individually opened original packaged photos; full-frame composition only. Exact source data independently audited; no facial identification.",
+  "scope": "58 individually opened original packaged photos; full-frame composition only. Exact source data independently audited; no facial identification.",
   "approved": [
     {
       "id": "p002-v3",
@@ -473,6 +473,116 @@
       "thumbSha256": "d046568547946d49233958e9c7d2425e76cde9e28bb540f977e9cd4b52c82f76",
       "width": 3200,
       "height": 2134
+    },
+    {
+      "id": "p074-v5",
+      "personId": "p074",
+      "source": "https://commons.wikimedia.org/wiki/File:J._D._Vance_(55023779021).jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "dfa0cd2b1e6c18340426f2c62df58843f5a644f587526fa7a1776e7a530e514d",
+      "thumbSha256": "72a030f39eea099273460a456c83f245460642cd4fd9b34acc3804f9c35eb7a1",
+      "width": 3200,
+      "height": 2134
+    },
+    {
+      "id": "p076-v7",
+      "personId": "p076",
+      "source": "https://commons.wikimedia.org/wiki/File:250203-D-PM193-3723_(54306562481).jpg",
+      "license": "Public domain",
+      "sha256": "dfb59d417ba3dfe7531a191fff0f7bbdbf28ce859c4428cac66ad98cb744fef7",
+      "thumbSha256": "977fb3f4b18803801067d74cf2857926bd3bff7815b541453a89a2edd659f5bc",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p077-v1",
+      "personId": "p077",
+      "source": "https://commons.wikimedia.org/wiki/File:Mike_Johnson,_official_portrait,_116th_Congress.jpg",
+      "license": "Public domain",
+      "sha256": "6610ee05a99ecf03a5cb80c370ba1616a83addb38ee3ffb285653e0135638657",
+      "thumbSha256": "0658ae1e8978b5080c41e245672328f0bf8869ec9f0e72711c1303c0b3af9398",
+      "width": 2560,
+      "height": 3200
+    },
+    {
+      "id": "p087-v2",
+      "personId": "p087",
+      "source": "https://commons.wikimedia.org/wiki/File:Elisabeth_Baume-Schneider_(2025).jpg",
+      "license": "Attribution",
+      "sha256": "1b673e4dd8e6170bf4fe47a320d1681d6105995f514e43db7ee6bc4c22d7573d",
+      "thumbSha256": "c792052876b77f027a055c601b96562e4b4adee46ffa20549116f058d9e8cb63",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p092-v7",
+      "personId": "p092",
+      "source": "https://commons.wikimedia.org/wiki/File:Prime_Minister_Keir_Starmer_gives_press_conference_on_migration_(54513940843).jpg",
+      "license": "OGL 3",
+      "sha256": "0b9aac6dea114cb09db301530119a6a8b4f33458a55578e71337b8c5ad50cc47",
+      "thumbSha256": "9b6861ba7c7b9f1646b929d4c1c24dbed7e729f3dd65121e72c460557a93231b",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p094-v1",
+      "personId": "p094",
+      "source": "https://commons.wikimedia.org/wiki/File:Yvette_Cooper_Official_Cabinet_Portrait,_September_2025.jpg",
+      "license": "OGL 3",
+      "sha256": "925d051e3b2df1a04942c0d8edf93fc88e8e8e4e4a0a72a59f68488f533f5aaf",
+      "thumbSha256": "bc38de4defe64489f9f873ba2679c2bbe2ffb62ad5390cae8e663c194bdae260",
+      "width": 2560,
+      "height": 3200
+    },
+    {
+      "id": "p097-v2",
+      "personId": "p097",
+      "source": "https://commons.wikimedia.org/wiki/File:The_Head_of_state_of_the_Arraiolos_Group_at_the_press_conference_of_the_16th_meeting_(11).jpg",
+      "license": "Attribution",
+      "sha256": "aa93347f65adbf40c62d8c1c65aa89104dfb6460450fed35cf19a83e060e399a",
+      "thumbSha256": "323cf10abaf5a534957358c890940e644207df6f31c145f950af1f038a83184a",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p104-v1",
+      "personId": "p104",
+      "source": "https://commons.wikimedia.org/wiki/File:Alexander_Van_der_Bellen_(13-07-2021).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "8b085775cb3211a23a77d331ec71f8de19c6d13657674781d0cdac8cc3aef4ce",
+      "thumbSha256": "ccf73f07ed742339e23ea886ca88a957654c293f86a10445ca7572c16e744023",
+      "width": 2134,
+      "height": 3200
+    },
+    {
+      "id": "p114-v1",
+      "personId": "p114",
+      "source": "https://commons.wikimedia.org/wiki/File:New_Year%27s_Eve_from_President_of_Ukraine_Volodymyr_Zelensky_(31-12-2025).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "7d6c650de71e1da8042f99a8cca019af6ba4002fdf46edda8120c0758eda1867",
+      "thumbSha256": "62713dd3071c67ae2f76fa63e63a0e728cdbe45730d2561bca926eb59ac67d83",
+      "width": 3000,
+      "height": 1688
+    },
+    {
+      "id": "p123-v1",
+      "personId": "p123",
+      "source": "https://commons.wikimedia.org/wiki/File:Droupadi_Murmu_POI_official_portrait.jpg",
+      "license": "GODL-India",
+      "sha256": "c7746d57e4eb529595c106372bc7620d168677db2e2afd7109e284249025b83f",
+      "thumbSha256": "dc89b485af8235f4237dd551300a5d30479894dfffe6ff0878a67972d43d5801",
+      "width": 2133,
+      "height": 3200
+    },
+    {
+      "id": "p134-v2",
+      "personId": "p134",
+      "source": "https://commons.wikimedia.org/wiki/File:Anthony_Albanese-CHOGM_2024.jpg",
+      "license": "CC BY 2.0",
+      "sha256": "c6817eee3555778bac5bdc6c2798ab01dc753e97086fe2954dcdd3203bc871f2",
+      "thumbSha256": "681a9e34a05c929892edd496ecbfe2aa30e1cc062a31aacdc96b01187aa9b58f",
+      "width": 1536,
+      "height": 2046
     }
   ],
   "holds": [
@@ -499,6 +609,10 @@
     {
       "id": "p071-v1",
       "reason": "Distant speaker and dominant podium/background; withhold full-size composition approval."
+    },
+    {
+      "id": "p079-v6",
+      "reason": "Distant podium composition in review sheet; no full-frame approval."
     }
   ]
 }
