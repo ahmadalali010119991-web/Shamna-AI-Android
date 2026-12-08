@@ -266,5 +266,39 @@ class ExactNamedDiscoveryTest(unittest.TestCase):
    self.assertIn('Alternate Name' if phase>=18 else 'Example Name',queries[-1]['gsrsearch'])
    self.assertTrue(complete)
 
+
+class StructuredObjectsTest(unittest.TestCase):
+ def test_metadata_allows_only_explicit_nonhuman_objects(self):
+  from structured_objects import approved_object,single_named_subject
+  def entity(label,types=()):
+   return {'labels':{'en':{'value':label}},'claims':{'P31':[claim(q) for q in types]}}
+  table=entity('table');flag=entity('national flag')
+  entities={'Q10':table,'Q11':flag}
+  self.assertTrue(approved_object(entity('microphone'),entities))
+  self.assertTrue(approved_object(entity('Flag of Example',('Q11',)),entities))
+  self.assertFalse(approved_object(entity('microphone',('Q5',)),entities))
+  self.assertFalse(approved_object(entity('group of people'),entities))
+  self.assertFalse(approved_object(entity('unknown item',('Q999',)),entities))
+  self.assertFalse(approved_object({'missing':''},entities))
+  self.assertTrue(single_named_subject({'Q1','Q10'},'Q1',{'Q10'}))
+  self.assertFalse(single_named_subject({'Q1','Q10','Q2'},'Q1',{'Q10'}))
+  self.assertFalse(single_named_subject({'Q10'},'Q1',{'Q10'}))
+ def test_new_phase_checks_actual_structured_objects(self):
+  from structured_objects import single_named_subject
+  queries=[]
+  pages=[{'pageid':1,'title':'File:A.jpg'},{'pageid':2,'title':'File:B.jpg'},{'pageid':3,'title':'File:C.jpg'}]
+  def getpages(**kw):
+   queries.append(kw);return pages
+  def api(*a,**kw):
+   return {'entities':{'M1':{'claims':{'P180':[claim('Q1'),claim('Q10')]}},'M2':{'claims':{'P180':[claim('Q1'),claim('Q2')]}},'M3':{'claims':{'P180':[claim('Q10')]}}}}
+  env=dict(person_qids={'p001':'Q1'},stop=lambda:False,getpages=getpages,metadata=lambda p,**kw:dict(source=p['title'],kind='formal'),eligible_caption=lambda p:True,attempted=set(),api=api,depicts_ids=depicts_ids,resolve_objects=lambda ids,*a:{'Q10'}&ids,object_cache={},single_named_subject=single_named_subject)
+  discover=isolated_function('object_aware_candidates',env)
+  for phase in range(20,24):
+   rows,complete=discover({'id':'p001','name':'Example'},phase)
+   self.assertEqual([x['source'] for x in rows],['File:A.jpg'])
+   self.assertEqual(rows[0]['sourceDepictedObjects'],['Q10'])
+   self.assertEqual(queries[-1]['gsroffset'],40*(phase-20))
+   self.assertTrue(complete)
+
 if __name__=='__main__':unittest.main()
 
