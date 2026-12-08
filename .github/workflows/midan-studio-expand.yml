@@ -10,7 +10,7 @@ jobs:
   expand:
     if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[expand-catalog]') || contains(github.event.head_commit.message, '[catalog-release]'))
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 65
     steps:
       - uses: actions/checkout@v4
         with:
@@ -71,6 +71,10 @@ jobs:
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Expand and audit source-linked photo groups
+        env:
+          MIDAN_TARGET_NEW: '100'
+          MIDAN_MAX_DOWNLOADS: '600'
+          MIDAN_BATCH_SECONDS: '3000'
         run: |
           python3 -m py_compile catalog/editorial_depicts.py
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
@@ -83,7 +87,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.4
+          name: Midan-Studio-expanded-catalog-1.8.4-bulk100
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -126,7 +130,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.4
+          name: Midan-Studio-editorial-review-1.8.4-bulk100
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
