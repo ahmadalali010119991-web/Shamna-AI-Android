@@ -53,6 +53,10 @@ SOURCE_EXCLUDED.update({"p090-v7":"Source title explicitly names Salome Zourabic
 VISUAL_MULTI += ['p067-v4','p067-v5','p079-v11','p083-v4','p093-v8']
 VISUAL_UNCERTAIN += ['p075-v7']
 
+# 1.8.3: reviewed both new images in artifact 16157891956 against coverage.json.
+SOURCE_EXCLUDED['p067-v6'] = 'File title identifies Ömer Eşki, not Özgür Özel'
+VISUAL_MULTI.append('p131-v8')
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
