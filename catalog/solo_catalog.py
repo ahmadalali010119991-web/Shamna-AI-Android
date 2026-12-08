@@ -83,6 +83,10 @@ SOURCE_EXCLUDED['p090-v10']='Interior architectural photograph, no usable indivi
 VISUAL_MULTI += ["p023-v2","p059-v3","p069-v3","p069-v4","p078-v5","p084-v6","p102-v9","p106-v13","p112-v7","p115-v5","p122-v7","p122-v8","p124-v10","p125-v5","p133-v3","p135-v8","p142-v7","p144-v2","p144-v3","p146-v5"]
 SOURCE_EXCLUDED.update({"p024-v4":"Source title explicitly identifies the spouse of the named Sultan, not the assigned subject","p115-v6":"Source title describes credentials of the newly appointed ambassador; insufficient evidence of the isolated subject"})
 
+# Individually inspected originals from full-size review pack 16192180775.
+VISUAL_MULTI += ['p124-v4','p132-v11']
+VISUAL_UNCERTAIN += ['p080-v2']
+
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
     names={'face','profile','distinct_profile','quality'}
