@@ -32,10 +32,21 @@ try{
  $('officialTitle').value='';check(!render(),'missing title blocks export');$('officialTitle').value='عنوان البيان التجريبي';$('news').value='طويل '.repeat(4500);check(!render(),'overflow blocks export');
  $('news').value='خبر عادي تجريبي';switchTemplate('news');check($('photoFit').value==='contain','news contain unchanged');check(render(),'ordinary template still works');changes('fontChoice','Noto');changes('specialSize','50');changes('specialAlign','center');check(!document.getElementById('specialFields').getBoundingClientRect().height,'special fields hidden');
  // Real source photos from the bundled gallery, with conspicuous test-only copy.
- $('specialTG').checked=$('specialFB').checked=true;photo=await decodeData('portraits/p066-v2.jpg');switchTemplate('quote');$('speakerName').value='معاينة تصميم';$('speakerRole').value='اختبار بصري — ليس تصريحاً';$('badgeType').value='';$('news').value='هذه معاينة تجريبية لتوزيع النص والصورة في القالب الجديد.\nيُختبر هنا وضوح الخط وتوازن المساحات، ولا تُنسب هذه الكلمات إلى الشخصية الظاهرة.';
+ $('specialTG').checked=$('specialFB').checked=true;photo=await decodeData('portraits/p007-london-2016.jpg');switchTemplate('quote');$('speakerName').value='معاينة تصميم';$('speakerRole').value='اختبار بصري — ليس تصريحاً';$('badgeType').value='';$('news').value='هذه معاينة تجريبية لتوزيع النص والصورة في القالب الجديد.\nيُختبر هنا وضوح الخط وتوازن المساحات، ولا تُنسب هذه الكلمات إلى الشخصية الظاهرة.';
  check(render(),'actual portrait quote preview');changes('source','المصدر التجريبي');changes('speakerName','اسم آخر');changes('speakerRole','صفة أخرى');const beforeName=C.toDataURL();$('showSpeaker').checked=false;render();check(C.toDataURL()!==beforeName,'hide speaker changes pixels');$('showSpeaker').checked=true;render();check($('specialTG').checked&&$('specialFB').checked,'both social accounts enabled on photographic preview');put('quoteRealPNG');
- switchTemplate('official');secondPhoto=await decodeData('portraits/p027-v1.jpg');$('officialTitle').value='معاينة تجريبية لقالب البيان الرسمي';$('officialOrg').value='اختبار بصري — ليس بياناً حقيقياً';$('news').value='يختبر هذا النص توزيع العنوان والمتن والصورتين داخل القالب. صُممت البطاقة لتستوعب الفقرات القصيرة والمتوسطة دون فراغات مبالغ فيها.\n\nهذه معاينة للتصميم فقط، ولا تتضمن معلومات عن حدث حقيقي أو تصريح صادر عن أي شخصية.';
+ switchTemplate('official');secondPhoto=await decodeData('portraits/p048-portrait-2017.jpg');$('officialTitle').value='معاينة تجريبية لقالب البيان الرسمي';$('officialOrg').value='اختبار بصري — ليس بياناً حقيقياً';$('news').value='يختبر هذا النص توزيع العنوان والمتن والصورتين داخل القالب. صُممت البطاقة لتستوعب الفقرات القصيرة والمتوسطة دون فراغات مبالغ فيها.\n\nهذه معاينة للتصميم فقط، ولا تتضمن معلومات عن حدث حقيقي أو تصريح صادر عن أي شخصية.';
  $('portraitName').value='الشخصية الأولى — معاينة';$('portraitName2').value='الشخصية الثانية — معاينة';$('portraitShape').value=$('portraitShape2').value='circle';$('portraitSize').value=$('portraitSize2').value='92';setPhone(true);check(render(),'actual two-photo statement preview');put('officialRealPNG');setPhone(false);check(render(),'phone off');$('portraitShape').value=$('portraitShape2').value='square';check(render(),'square frames');put('squareRealPNG');
+ // Test the permanent notice in the PNG canvas, including second-only selections.
+ const strip=()=>{const y=Math.floor((H-233)*C.width/W),h=Math.floor(40*C.width/W);return Array.from(g.getImageData(0,y,C.width,h).data).reduce((sum,n)=>sum+n,0);};
+ for(const mode of ['official','quote','news']){
+  switchTemplate(mode);const subject=mode==='official'?secondPhoto:photo;
+  for(const ratio of Object.keys(formats)){
+   $('ratio').value=ratio;subject.midanIllustration=false;lastKey=null;render();const unmarked=strip();
+   subject.midanIllustration=true;lastKey=null;render();
+   check(strip()!==unmarked && activeText.includes(illustrationNotice),'disclosure burned into '+mode+' '+ratio);
+  }
+  subject.midanIllustration=false;
+ }
  const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:true,results});document.body.append(el);
 }catch(e){const el=document.createElement('pre');el.id='testResults';el.textContent=JSON.stringify({ok:false,results,error:String(e.stack||e)});document.body.append(el);}
 })();

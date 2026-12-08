@@ -21,4 +21,6 @@ jobs:
       - name: Verify Cairo ExtraBold default and font selection
         run: |
           python3 catalog/test_cairo_browser.py
+          mkdir -p app/src/main/assets/portraits
+          cp catalog/reviewed_photos/*.jpg app/src/main/assets/portraits/
           python3 catalog/test_special_browser.py
