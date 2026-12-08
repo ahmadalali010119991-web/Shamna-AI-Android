@@ -20,3 +20,14 @@ async function verifyPortraitAssetFallback(){
  console.log('Missing reviewed portrait cannot fall back to unreviewed remote image; local and institution paths preserved');
 }
 verifyPortraitAssetFallback().catch(e=>{console.error(e);process.exitCode=1;});
+
+
+const mediumFunction=h.slice(h.indexOf('function mediumReviewPhotos('),h.indexOf('\n',h.indexOf('function mediumReviewPhotos(')));
+const medium=vm.runInNewContext(mediumFunction+';mediumReviewPhotos',{});
+const preview={id:'p001',mediumPreview:true,sourceMetadataPassed:true,editorialCompositionVerified:true};
+assert.equal(medium({category:'person',variants:[],mediumPreviews:[preview]}).length,1);
+assert.equal(medium({category:'person',variants:[{id:'p001-v1'}],mediumPreviews:[preview]}).length,0);
+assert.equal(medium({category:'person',variants:[],mediumPreviews:[{...preview,quarantined:true},{...preview,sourceMetadataPassed:false}]}).length,0);
+assert.equal(medium({category:'institution',variants:[],mediumPreviews:[preview]}).length,0);
+assert.ok(h.includes("async function chooseLibrary(e){if(e.mediumPreview)"));
+console.log('Medium previews remain separate, read-only and excluded from strict gallery slots');
