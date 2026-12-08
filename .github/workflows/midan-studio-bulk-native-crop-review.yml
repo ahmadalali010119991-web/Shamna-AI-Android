@@ -1,0 +1,33 @@
+name: Midan Studio offline bulk native crop review
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    if: contains(github.event.head_commit.message, '[bulk-native-crop]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.8.3
+          run-id: 48038667593
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Screen stored rejected originals for isolated native crops
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 -m py_compile catalog/bulk_native_crop_review.py
+          python3 catalog/bulk_native_crop_review.py --catalog previous/catalog-report.json --photos previous/portraits --out bulk-crop-review --target 100
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-offline-bulk-native-crop-review
+          path: bulk-crop-review/
+          if-no-files-found: error
+          retention-days: 30
