@@ -156,5 +156,25 @@ class CoveragePriorityTest(unittest.TestCase):
   rank=isolated_function('ranked',dict(seed=seed,groups=groups,priority=['سورية','تركيا','ألمانيا','فرنسا']))
   self.assertEqual([x['id'] for x in rank()],['p001','p003','p004','p002'])
 
+
+class HistoricalMisattributionTest(unittest.TestCase):
+ def setUp(self):
+  import re
+  norm=lambda s:re.sub(r'\s+',' ',s.replace('_',' ').replace('-',' ')).strip().casefold()
+  risk=isolated_function('caption_risk',dict(re=re,norm=norm))
+  self.eligible=isolated_function('eligible_caption',dict(re=re,norm=norm,caption_risk=risk,val=lambda m,k:m.get(k,{}).get('value','')))
+ def page(self,title,desc='',date='2026'):
+  return {'title':title,'imageinfo':[{'extmetadata':{'ImageDescription':{'value':desc},'DateTimeOriginal':{'value':date}}}]}
+ def test_historical_engraving_even_with_recent_digitization(self):
+  self.assertFalse(self.eligible(self.page('File:Portrait de Charles III Duc de Lorraine estampe.jpg')))
+ def test_remote_participant_not_photographic_attribution(self):
+  self.assertFalse(self.eligible(self.page('File:Salome Zourabichvili Talking to Emmanuel Macron.jpg')))
+ def test_explicit_historical_date(self):
+  self.assertFalse(self.eligible(self.page('File:Portrait.jpg',date='1595')))
+ def test_valid_camera_serial(self):
+  self.assertTrue(self.eligible(self.page('File:Official portrait IMG 1935.jpg')))
+ def test_in_person_description_not_blocked_by_generic_phrase(self):
+  self.assertTrue(self.eligible(self.page('File:Official portrait.jpg',desc='The minister was talking to reporters in the press room.')))
+
 if __name__=='__main__':unittest.main()
 
