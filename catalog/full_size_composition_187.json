@@ -1,0 +1,98 @@
+{
+  "version": 1,
+  "artifact": 16192180775,
+  "run": 48112352756,
+  "scope": "Nine individually opened original packaged photos; single visible subject and complete frame review only. Source attribution is separately established by the source audit. No facial identification. Other files not approved.",
+  "approved": [
+    {
+      "id": "p002-v3",
+      "personId": "p002",
+      "source": "https://commons.wikimedia.org/wiki/File:Asaad_Al-Shaibani_speaks_to_the_European_Commission.jpg",
+      "license": "CC BY 4.0",
+      "sha256": "15fc2d2f03b9b63446ec801ecfdf4408c6e9bd2ccd69588b7b8d6a296bca81dd",
+      "thumbSha256": "c8f1ec1a4958a164641d1e0bf384e5ff76cf322d3bce3f29f1f86dc0b05972ac",
+      "width": 3200,
+      "height": 2134
+    },
+    {
+      "id": "p018-v1",
+      "personId": "p018",
+      "source": "https://commons.wikimedia.org/wiki/File:Mohammed_Bin_Rashid_Al_Maktoum_at_the_World_Economic_Forum_Summit_on_the_Global_Agenda_2008_1.jpg",
+      "license": "CC BY-SA 2.0",
+      "sha256": "141c7115d25d5652c4eec520be942209877ca46f1c2e104a2f47ace29a4898a9",
+      "thumbSha256": "736bbfcaf87ebc9c5885036b527c723a77f5a8eaf044e9abb43436e8ed488539",
+      "width": 2292,
+      "height": 3148
+    },
+    {
+      "id": "p030-v2",
+      "personId": "p030",
+      "source": "https://commons.wikimedia.org/wiki/File:Iraqi_Prime_Minister_Al_Sudani_(Mohammed_Shia%27_Al_Sudani)_in_2023_-_52695979307_(cropped).jpg",
+      "license": "Public domain",
+      "sha256": "c4bc56b3ed9c15d6ae6724c8b0f2005524ab2b79c2bb0e34995fee5e0daba01b",
+      "thumbSha256": "17784b58af24215190f7b92033db0ea83676ecb0528bdff49540c2951aa62c37",
+      "width": 1708,
+      "height": 2278
+    },
+    {
+      "id": "p037-v2",
+      "personId": "p037",
+      "source": "https://commons.wikimedia.org/wiki/File:Mahmoud_Abbas_2025-05-10_(cropped).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "4ff07605fd5b8a32d33f2e1973aeb848bcbc01c722451d39bb4b47cd1c058071",
+      "thumbSha256": "7c6a5738b522a7455a38c78d28e0bb610d03c610f0ee0d831daf81ed690d10cb",
+      "width": 2494,
+      "height": 3200
+    },
+    {
+      "id": "p044-v6",
+      "personId": "p044",
+      "source": "https://commons.wikimedia.org/wiki/File:MGR8615_(53827585848).jpg",
+      "license": "CC BY 2.0",
+      "sha256": "7d2c3dc9f983bcc0bfbc167a9acb99479a934053affe3d73716eb4b174955e47",
+      "thumbSha256": "92acecc75e689bed0e59c3f0cacbc476558a149a021940439103af8ff12e9dba",
+      "width": 2133,
+      "height": 3200
+    },
+    {
+      "id": "p057-v5",
+      "personId": "p057",
+      "source": "https://commons.wikimedia.org/wiki/File:Visite_officielle_du_pr%C3%A9sident_de_la_R%C3%A9publique_Islamique_de_Mauritanie,_Mohamed_Ould_Ghazouani_(Ifremer_01075-118699_-_506685).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "e140c0ba6e9845f3e005eb8cf2e34ccb2f331ee7ea3f3f561cf11d056194e6e8",
+      "thumbSha256": "dd376b3bfef6ef915cd15ab8574bf9b648425609e44617d873d5979b754ba3a8",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p059-v2",
+      "personId": "p059",
+      "source": "https://commons.wikimedia.org/wiki/File:Hassan_Sheikh_Mohamud_2022_portrait.jpg",
+      "license": "Public domain",
+      "sha256": "cdf8fa7b00071752d658aa0d37b8f10cbc0fff08dae5e50bca1e6a708eadca6f",
+      "thumbSha256": "afb5b39e3b5c06d52acefae6d11a522bd3f0f761cfddee5fe9bb3b28dc06bc4f",
+      "width": 2048,
+      "height": 1549
+    },
+    {
+      "id": "p060-v1",
+      "personId": "p060",
+      "source": "https://commons.wikimedia.org/wiki/File:Hamza_Abdi_Barre.jpg",
+      "license": "CC0",
+      "sha256": "7f7d71f511349f500db6384f3cd52aaa6492f5eeed5625828d5bdd0e632e74c5",
+      "thumbSha256": "49f7f1bd9c1554727ee0f065c2ea7bb6f534eb13ed170e32234838de364f85ba",
+      "width": 1720,
+      "height": 2244
+    },
+    {
+      "id": "p063-v3",
+      "personId": "p063",
+      "source": "https://commons.wikimedia.org/wiki/File:Azali_Assoumani_in_New_York_City_on_September_19,_2023_-_53199606411_(cropped).jpg",
+      "license": "Public domain",
+      "sha256": "69768636d88e9facddb4b8733bfb84e74c4d18acb303181c6ec6b90e76066cd9",
+      "thumbSha256": "b53ed08335ac9f35bcc81dda35559154f9a6c7a91acfb37dc5fe8d334faeabb4",
+      "width": 1518,
+      "height": 2037
+    }
+  ]
+}
