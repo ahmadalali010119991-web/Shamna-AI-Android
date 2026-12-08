@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.7-bulk100
-          run-id: 48097214739
+          name: Midan-Studio-expanded-catalog-1.8.8-bulk100
+          run-id: 48108769855
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -102,6 +102,7 @@ jobs:
           node catalog/test_no_ai.cjs
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
           python3 -m unittest discover -s catalog -p test_source_holds.py -v
+          python3 -m unittest discover -s catalog -p test_reviewed_composition.py -v
       - name: Verify the embedded catalog and all selected assets
         run: |
           PYTHONPATH=catalog python3 - <<'PY'
