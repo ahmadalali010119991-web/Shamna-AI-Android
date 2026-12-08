@@ -224,5 +224,30 @@ class BulkBatchTest(unittest.TestCase):
   env['download_count']=600
   self.assertTrue(stop())
 
+
+class DatedArchiveTest(unittest.TestCase):
+ def setUp(self):
+  import re
+  norm=lambda s:re.sub(r'\s+',' ',s.replace('_',' ').replace('-',' ')).strip().casefold()
+  risk=isolated_function('caption_risk',dict(re=re,norm=norm))
+  self.eligible=isolated_function('eligible_caption',dict(re=re,norm=norm,caption_risk=risk,val=lambda m,k:m.get(k,{}).get('value','')))
+ def page(self,original='',upload='',title='File:Official portrait.jpg'):
+  return {'title':title,'imageinfo':[{'extmetadata':{'DateTimeOriginal':{'value':original},'DateTime':{'value':upload},'ImageDescription':{'value':''}}}]}
+ def test_explicit_older_capture_only_in_archive(self):
+  self.assertTrue(self.eligible(self.page('2016-04-03'),archive=True))
+  self.assertFalse(self.eligible(self.page('2016-04-03')))
+  self.assertFalse(self.eligible(self.page('',upload='2016-04-03'),archive=True))
+  self.assertFalse(self.eligible(self.page('1595'),archive=True))
+  self.assertFalse(self.eligible(self.page('2017-04-03',title='File:Historic engraving.jpg'),archive=True))
+ def test_archive_requires_sole_structured_subject(self):
+  pages=[{'pageid':1,'title':'File:A.jpg'},{'pageid':2,'title':'File:B.jpg'}]
+  def api(*a,**k):
+   return {'entities':{'M1':{'claims':{'P180':[claim('Q123')]}},'M2':{'claims':{'P180':[claim('Q123'),claim('Q124')]}}}}
+  env=dict(person_qids={'p001':'Q123'},stop=lambda:False,getpages=lambda **k:pages,metadata=lambda p,**k:dict(source=p['title'],kind='formal',date='2016-04-03'),eligible_caption=lambda p,archive=False:archive,attempted=set(),api=api,exact_depiction=exact_depiction,depicts_ids=depicts_ids)
+  rows=isolated_function('structured_candidates',env)({'id':'p001','name':'Example'},12)
+  self.assertEqual(len(rows),1)
+  self.assertTrue(rows[0]['archivalSource'])
+  self.assertEqual(rows[0]['archiveCaptureDate'],'2016-04-03')
+
 if __name__=='__main__':unittest.main()
 
