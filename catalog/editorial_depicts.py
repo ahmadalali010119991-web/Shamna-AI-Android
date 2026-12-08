@@ -76,7 +76,7 @@ def classify(s):
 def metadata(page,allow_source_crop=False):
  if not re.search(r'\.(jpe?g|png|webp)$',page.get('title',''),re.I):return None
  title=page.get('title','').replace('_',' ').replace('-',' ')
- if re.search(r'\b(poster|reward|map|flag|signature|logo|stamp|coin|caricature|quotes?|mural|painting|drawing|screens?|exhibition|waxwork|sculpture|statue|screenshot|collage)\b',title,re.I):return None
+ if re.search(r'\b(poster|reward|map|flag|signature|logo|stamp|coin|caricature|quotes?|mural|painting|drawing|engraving|etching|estampe|gravure|lithograph|lithographie|woodcut|manuscript|manuscrit|screens?|exhibition|waxwork|sculpture|statue|screenshot|collage)\b',title,re.I):return None
  source_crop=bool(re.search(r'\b(?:crop(?:ped)?\d*|detail)\b',title,re.I))
  if source_crop and not allow_source_crop:return None
  i=(page.get('imageinfo') or [{}])[0];m=i.get('extmetadata',{})
@@ -203,7 +203,7 @@ def normalized_name(s):
  return norm(re.sub(r'[-‐‑–—]+',' ',s))
 def caption_risk(title,desc):
  s=norm(title+' '+desc)
- if re.search(r'\b(phone call|telephone call|telephonic|on the phone|via phone|videoconference|video conference|virtually|earlier in the day|quote by|quotation by|quote from|quotes by|wax figure|on screens|garden of lights)\b',s):return True
+ if re.search(r'\b(phone call|telephone call|telephonic|on the phone|via phone|talking to|speaking by telephone|speaking by phone|phone conversation|telephone conversation|videoconference|video conference|virtually|earlier in the day|quote by|quotation by|quote from|quotes by|wax figure|on screens|garden of lights)\b',s):return True
  if re.search(r'(مكالمة هاتفية|اتصال هاتفي|عبر الهاتف|عن بعد|اقتباس من|لوحة فنية)',s):return True
  return False
 def event_caption(v):
@@ -218,8 +218,13 @@ def eligible_caption(page):
  i=(page.get('imageinfo') or [{}])[0]
  m=i.get('extmetadata',{})
  if caption_risk(page.get('title',''),val(m,'ImageDescription')):return False
+ # Historical artworks may carry a modern digitization date. Reject explicit
+ # nonphotographic media and historic dates in the filename independently.
+ title=norm(page.get('title',''))
+ if re.search(r'\b(engraving|etching|estampe|gravure|lithograph(?:ie)?|woodcut|manuscript|manuscrit|duc de lorraine|duke of lorraine)\b',title):return False
+ if re.search(r'(?<!\d)(?:1[4-8]\d{2}|19\d{2}|200\d|201\d)(?!\d)',title):return False
  date=val(m,'DateTimeOriginal') or val(m,'DateTime')
- year=re.search(r'\b(18\d{2}|19\d{2}|20\d{2})\b',date)
+ year=re.search(r'\b(1[4-9]\d{2}|20\d{2})\b',date)
  return not year or int(year.group(1))>=2020
 def structured_candidates(e,phase):
  qid=person_qids.get(e['id'])
@@ -252,7 +257,7 @@ def evidence_for(page,names):
  i=(page.get('imageinfo') or [{}])[0]
  title=normalized_name(page.get('title',''))
  rawdesc=val(i.get('extmetadata',{}),'ImageDescription');desc=normalized_name(rawdesc)
- if caption_risk(page.get('title',''),rawdesc):return None
+ if not eligible_caption(page):return None
  date=val(i.get('extmetadata',{}),'DateTimeOriginal') or val(i.get('extmetadata',{}),'DateTime')
  year=re.search(r'\b(18\d{2}|19\d{2}|20\d{2})\b',date)
  if year and int(year.group(1))<2020:return None
