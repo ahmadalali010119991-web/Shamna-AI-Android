@@ -17,8 +17,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.0
-          run-id: 47804616572
+          name: Midan-Studio-expanded-catalog-1.8.1
+          run-id: 48005445704
           github-token: ${{ github.token }}
           path: previous
       - name: Recover source-audited official portrait ledger
@@ -83,7 +83,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.1
+          name: Midan-Studio-expanded-catalog-1.8.2
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -126,7 +126,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.1
+          name: Midan-Studio-editorial-review-1.8.2
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
