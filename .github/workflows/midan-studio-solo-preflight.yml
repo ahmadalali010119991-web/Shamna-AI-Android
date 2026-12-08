@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.0
-          run-id: 47804616572
+          name: Midan-Studio-expanded-catalog-1.8.1
+          run-id: 48005445704
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
