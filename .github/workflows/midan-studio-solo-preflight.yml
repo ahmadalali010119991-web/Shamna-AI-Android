@@ -125,6 +125,14 @@ jobs:
           assert count==r['newPhotos'] and count>0
           print('Preflight: selectable candidates',count,'missing to 740',740-count,'groups',len(catalog),'blocked',len(blocked))
           PY
+      - name: Report exact individual composition merges
+        run: |
+          python3 - <<'PY'
+          import json
+          r=json.load(open('catalog-report.json'))
+          print('Individually reviewed composition ledger matches:',r.get('fullSizeCompositionMerged',0))
+          print('Source audit holds:',[x['id'] for x in r.get('sourceAuditHolds',[])])
+          PY
       - name: Measure actual release readiness without publishing an incomplete APK
         run: python3 catalog/check_final_release.py --report-only
       - uses: actions/upload-artifact@v4
