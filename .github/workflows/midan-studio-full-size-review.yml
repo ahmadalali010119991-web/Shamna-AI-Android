@@ -17,23 +17,23 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: Midan-Studio-strict-preflight-report
-          run-id: 48108754394
+          run-id: 48185105925
           github-token: ${{ github.token }}
           path: reviewed-report
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.7-bulk100
-          run-id: 48097214739
+          name: Midan-Studio-expanded-catalog-1.8.9-bulk100
+          run-id: 48170322417
           github-token: ${{ github.token }}
           path: previous
       - name: Prepare actual full-size images and exact review hashes
         run: |
           python3 -m pip install 'Pillow>=11,<14'
           python3 -m py_compile catalog/prepare_full_size_review.py
-          python3 catalog/prepare_full_size_review.py --catalog reviewed-report/catalog-report.json --photos previous/portraits --out full-size-review --limit 100
+          python3 catalog/prepare_full_size_review.py --catalog reviewed-report/catalog-report.json --photos previous/portraits --out full-size-review --limit 100 --exclude-review-ledger catalog/full_size_composition_187.json
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-size-editorial-review-1.8.7
+          name: Midan-Studio-full-size-editorial-review-1.8.9-part2
           path: full-size-review/
           if-no-files-found: error
           retention-days: 30
