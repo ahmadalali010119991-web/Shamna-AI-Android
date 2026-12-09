@@ -6,15 +6,36 @@ the normal candidate screen. Article images alone never establish identity.
 import re
 
 
+BASE_EDITIONS = ('ar', 'en', 'fr', 'de', 'tr', 'es')
+COUNTRY_EDITIONS = {
+    'إيران': ('fa',), 'إسرائيل': ('he',), 'إيطاليا': ('it',),
+    'هولندا': ('nl',), 'بلجيكا': ('nl',), 'سويسرا': ('it',),
+    'السويد': ('sv',), 'النرويج': ('no', 'nn'), 'الدنمارك': ('da',),
+    'فنلندا': ('fi', 'sv'), 'بولندا': ('pl',), 'اليونان': ('el',),
+    'أوكرانيا': ('uk',), 'روسيا': ('ru',), 'الصين': ('zh',),
+    'الهند': ('hi', 'bn', 'ta'), 'باكستان': ('ur',), 'إندونيسيا': ('id',),
+    'ماليزيا': ('ms',), 'اليابان': ('ja',), 'كوريا الجنوبية': ('ko',),
+    'كوريا الشمالية': ('ko',), 'البرازيل': ('pt',),
+    'جنوب إفريقيا': ('af', 'zu'), 'إثيوبيا': ('am',),
+    'كينيا': ('sw',), 'نيجيريا': ('ha', 'yo', 'ig'),
+    'الصومال': ('so',), 'جيبوتي': ('so',), 'الاتحاد الأوروبي': ('it', 'nl', 'pl'),
+}
+
+
+def preferred_editions(person):
+    # Regional-language sources are leads only, not attribution evidence.
+    return tuple(dict.fromkeys(BASE_EDITIONS + COUNTRY_EDITIONS.get(person.get('country'), ())))
+
+
 def collect(people, qids, labels, api, getpages, metadata, evidence_for,
             eligible_caption, attempted, add, stop, completed):
-    editions = ('ar', 'en', 'fr', 'de', 'tr', 'es')
     for offset in range(0, len(people), 20):
         if stop():
             return
         batch = people[offset:offset + 20]
+        editions = tuple(dict.fromkeys(lang for person in batch for lang in preferred_editions(person)))
         pending = {qids[e['id']]: e for e in batch if e['id'] in qids
-                   and any((qids[e['id']], lang) not in completed for lang in editions)}
+                   and any((qids[e['id']], lang) not in completed for lang in preferred_editions(e))}
         if not pending:
             continue
         try:
@@ -29,7 +50,7 @@ def collect(people, qids, labels, api, getpages, metadata, evidence_for,
                 return
             titles = {}
             for qid, person in pending.items():
-                if (qid, lang) in completed or qid not in entities:
+                if lang not in preferred_editions(person) or (qid, lang) in completed or qid not in entities:
                     continue
                 title = entities[qid].get('sitelinks', {}).get(lang+'wiki', {}).get('title')
                 if title and '|' not in title:
