@@ -112,6 +112,8 @@ def apply_full_frame_holds(ledger, excluded):
         excluded.setdefault(row['id'], 'Full-frame review hold: '+row['reason'])
 
 apply_full_frame_holds(json.loads((ROOT/'catalog/full_size_composition_187.json').read_text()), SOURCE_EXCLUDED)
+PART4_LEDGER=ROOT/'catalog/full_size_composition_part4.json'
+apply_full_frame_holds(json.loads(PART4_LEDGER.read_text()), SOURCE_EXCLUDED)
 PART3=json.loads((ROOT/'catalog/full_frame_review_part3.json').read_text())
 assert len(PART3['approved'])==64 and len(PART3['holds'])==22
 assert len(set(PART3['approved'])|set(PART3['holds']))==86
@@ -266,6 +268,7 @@ def merge_source_reviews(report,photos):
     from reviewed_composition import merge
     report['fullSizeCompositionMerged']=merge(report,photos)
     report['part3CompositionMerged']=merge_part3(report,photos)
+    report['part4CompositionMerged']=merge(report,photos,PART4_LEDGER)
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
