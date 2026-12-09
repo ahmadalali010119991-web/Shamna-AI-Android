@@ -150,6 +150,28 @@ THUMBNAIL_HOLDS_1810 = {
 for ident,reason in THUMBNAIL_HOLDS_1810.items():
     SOURCE_EXCLUDED.setdefault(ident,'1.8.10 thumbnail review hold: '+reason)
 
+# Actual review of all 18 new thumbnails from acquisition artifact 16277097988.
+# p009-v2, p068-v13 and p129-v1 remain candidates, not approvals.
+THUMBNAIL_HOLDS_1811 = {
+    "p022-v5": "Multiple people at banquet",
+    "p079-v19": "Two people walking",
+    "p083-v9": "Second person visible at left edge",
+    "p099-v3": "Sculpture, not a photograph of the person",
+    "p113-v4": "Uniform detail, no portrait subject",
+    "p115-v7": "Second person visible at table",
+    "p128-v5": "Another person visible in background and foreground obstruction",
+    "p139-v8": "Distant podium subject and obstructed body",
+    "p143-v7": "Second person dominates foreground",
+    "p144-v11": "Two people in ceremony",
+    "p144-v12": "Two people shaking hands",
+    "p144-v13": "Two people raising hands",
+    "p144-v14": "Two people raising hands; near-identical event",
+    "p146-v7": "Distant group at building entrance",
+    "p148-v14": "Prominent monitor and podium obstruct subject"
+}
+for ident,reason in THUMBNAIL_HOLDS_1811.items():
+    SOURCE_EXCLUDED.setdefault(ident,'1.8.11 thumbnail review hold: '+reason)
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
