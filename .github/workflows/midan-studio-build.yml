@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   build:
-    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[native-only]') && !contains(github.event.head_commit.message, '[catalog-prep]') && !contains(github.event.head_commit.message, '[institution-prep]') && !contains(github.event.head_commit.message, '[photo-audit]') && !contains(github.event.head_commit.message, '[photo-review-prep]') && !contains(github.event.head_commit.message, '[expand-catalog]'))
+    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[native-only]') && !contains(github.event.head_commit.message, '[catalog-prep]') && !contains(github.event.head_commit.message, '[institution-prep]') && !contains(github.event.head_commit.message, '[photo-audit]') && !contains(github.event.head_commit.message, '[photo-review-prep]') && !contains(github.event.head_commit.message, '[expand-catalog]') && !contains(github.event.head_commit.message, '[full-size-review-pack]'))
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -106,6 +106,13 @@ jobs:
           run-id: 48069542204
           github-token: ${{ github.token }}
           path: bulk-crop-verified
+      - name: Recover exact reviewed part 3 index
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-full-size-editorial-review-1.8.9-part3
+          run-id: 48190697731
+          github-token: ${{ github.token }}
+          path: part3-review
       - name: Recover both completed catalogs
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
