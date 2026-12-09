@@ -89,6 +89,13 @@ jobs:
           run-id: 48069542204
           github-token: ${{ github.token }}
           path: bulk-crop-verified
+      - name: Recover exact reviewed part 3 index
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-full-size-editorial-review-1.8.9-part3
+          run-id: 48190697731
+          github-token: ${{ github.token }}
+          path: part3-review
       - name: Recover reviewed catalog without building or signing an APK
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
@@ -136,6 +143,12 @@ jobs:
           active={v['id'] for g in r['groups'] for v in g['variants']}
           assert not (active & {v['id'] for v in ledger['holds']}), 'Reviewed hold in selectable gallery'
           print('Completed review decisions:',len(ids),'approved:',len(ledger['approved']),'held:',len(ledger['holds']))
+          part3=json.load(open('catalog/full_frame_review_part3.json'))
+          assert not (active & set(part3['holds'])), 'Part 3 hold in selectable gallery'
+          assert not (set(ids)&(set(part3['approved'])|set(part3['holds'])))
+          assert r.get('part3CompositionMerged')==64, ('Part 3 approval merge mismatch',r.get('part3CompositionMerged'))
+          print('Part 3 decisions: 86; merged: 64; holds: 22')
+
           print('Individually reviewed composition ledger matches:',r.get('fullSizeCompositionMerged',0))
           print('Source audit holds:',[x['id'] for x in r.get('sourceAuditHolds',[])])
           PY
