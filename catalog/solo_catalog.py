@@ -454,15 +454,46 @@ def merge_verified_bulk_crops(report,photos,screen):
             group['variants'].append(v);added+=1
     return added
 
+def approved_screen_cache(report,photos,baseline_path):
+    """Reuse a prior successful review only for unchanged, independently approved bytes.
+
+    The caller still applies every current source hold and reruns source merging.
+    Any missing, changed, or incomplete evidence falls back to normal screening.
+    """
+    if not baseline_path.is_file():return set()
+    baseline=json.loads(baseline_path.read_text())
+    known={(g['id'],v['id']):v for g in baseline['groups'] for v in g['variants']}
+    verified=set()
+    fields=('source','license','author','width','height','kind')
+    for g in report['groups']:
+        for v in g['variants']:
+            ident=v['id'];old=known.get((g['id'],ident))
+            if ident in SOURCE_EXCLUDED or ident in VISUAL_MULTI or ident in VISUAL_UNCERTAIN:continue
+            if not old or old.get('sourceMetadataPassed') is not True or old.get('editorialCompositionVerified') is not True:continue
+            if old.get('soloScreen')!='single-frontal-no-separate-profile':continue
+            if any(old.get(k) or v.get(k) for k in ('soloExcluded','quarantined','synthetic')):continue
+            if any(old.get(k)!=v.get(k) for k in fields):continue
+            try:
+                full=photos/(ident+'.jpg');thumb=photos/(ident+'-thumb.jpg')
+                if not old.get('sha256') or not old.get('thumbSha256'):continue
+                if hashlib.sha256(full.read_bytes()).hexdigest()!=old['sha256'] or hashlib.sha256(thumb.read_bytes()).hexdigest()!=old['thumbSha256']:continue
+                with Image.open(full) as im:
+                    if im.size!=(old['width'],old['height']) or min(im.size)<1080 or max(im.size)<1920:continue
+                verified.add(ident)
+            except (OSError,ValueError,KeyError):
+                continue
+    return verified
+
 def rescreen(report,photos,screen):
     recovered=recover_reviewed_originals(report,photos)
+    cached=approved_screen_cache(report,photos,ROOT/'approved-baseline/catalog-report.json')
     reasons=collections.Counter()
     removed=[]
     for group in report['groups']:
         for v in list(group['variants']):
             try:
                 with Image.open(photos/(v['id']+'.jpg')) as im:
-                    reason=('source review: '+SOURCE_EXCLUDED[v['id']] if v['id'] in SOURCE_EXCLUDED else 'visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else '' if v['id'] in recovered else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
+                    reason=('source review: '+SOURCE_EXCLUDED[v['id']] if v['id'] in SOURCE_EXCLUDED else 'visual review: additional visible person' if v['id'] in VISUAL_MULTI else 'visual review: uncertain edge/background' if v['id'] in VISUAL_UNCERTAIN else '' if v['id'] in recovered or v['id'] in cached else screen(ImageOps.exif_transpose(im).convert('RGB'),v.get('kind','general')))
             except Exception as e:
                 reason='unreadable image'
             v['editorialSoloVerified']=False
@@ -476,6 +507,7 @@ def rescreen(report,photos,screen):
                 if v['id'] in recovered:
                     v.update(soloScreen='editorial-original-single-person',editorialSoloVerified=True)
                     reasons['source-linked reviewed original recovery']+=1
+                elif v['id'] in cached:reasons['exact approved screen cache hit']+=1
                 else:reasons['initial single-face pass']+=1
     added_crops=merge_reviewed_crops(report,photos,screen)
     added_crops+=merge_reviewed_crops(report,photos,screen,'approved_source_crops_178.json','reviewed-crops-178')
