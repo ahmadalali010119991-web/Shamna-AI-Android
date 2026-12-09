@@ -156,6 +156,11 @@ jobs:
           assert not (set(ids)&(set(part3['approved'])|set(part3['holds'])))
           assert r.get('part3CompositionMerged')==64, ('Part 3 approval merge mismatch',r.get('part3CompositionMerged'))
           print('Part 3 decisions: 86; merged: 64; holds: 22')
+          part4=json.load(open('catalog/full_size_composition_part4.json'))
+          assert part4['reviewedCount']==14
+          assert not (active & {v['id'] for v in part4['holds']})
+          assert r.get('part4CompositionMerged')==11, ('Part 4 approval merge mismatch',r.get('part4CompositionMerged'))
+          print('Part 4 decisions: 14; merged: 11; holds: 3')
 
           print('Individually reviewed composition ledger matches:',r.get('fullSizeCompositionMerged',0))
           print('Source audit holds:',[x['id'] for x in r.get('sourceAuditHolds',[])])
