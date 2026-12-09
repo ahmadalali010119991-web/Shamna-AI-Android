@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.9-bulk100
-          run-id: 48170322417
+          name: Midan-Studio-expanded-catalog-1.8.10-bulk100
+          run-id: 48269146803
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -78,14 +78,29 @@ jobs:
       - name: Recover completed earlier full source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.8
-          run-id: 48170329541
+          name: Midan-Studio-full-source-audit-1.8.9
+          run-id: 48183884106
           github-token: ${{ github.token }}
           path: full-source-audit
+      - name: Recover verified part 3 review index
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-full-size-editorial-review-1.8.9-part3
+          run-id: 48190697731
+          github-token: ${{ github.token }}
+          path: part3-review
+      - name: Recover approved baseline for byte-level preservation check
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-preflight-report
+          run-id: 48267312591
+          github-token: ${{ github.token }}
+          path: approved-baseline
       - name: Recover exact current strict catalog and audit every selected file
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
           python3 catalog/recover_reviewed_expansion.py
+          python3 catalog/check_expansion_preservation.py --baseline approved-baseline/catalog-report.json --expanded catalog-report.json --photos app/src/main/assets/portraits
           python3 catalog/audit_editorial.py --catalog catalog-report.json --photos app/src/main/assets/portraits --out full-source-audit
       - name: Prepare exact source evidence ledger without approving unresolved entries
         run: |
@@ -108,7 +123,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.9
+          name: Midan-Studio-full-source-audit-1.8.10
           path: full-source-audit/
           if-no-files-found: error
           retention-days: 30
