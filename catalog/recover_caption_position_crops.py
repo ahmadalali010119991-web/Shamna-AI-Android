@@ -2,7 +2,7 @@
 Use source caption positions, never facial recognition or identity inference.
 Only exactly two detected frontal regions are considered; visual review remains mandatory.
 """
-import collections,hashlib,io,json,pathlib,re,time,urllib.parse,urllib.request,urllib.error
+import collections,hashlib,io,json,os,pathlib,re,time,urllib.parse,urllib.request,urllib.error
 import cv2,numpy as np
 from PIL import Image,ImageOps,ImageDraw
 from solo_catalog import load_screen
@@ -20,6 +20,16 @@ TARGETS={
 'p141-v2':('right','Cyril Ramaphosa'),'p145-v5':('right','Ursula von der Leyen'),
 'p145-v7':('right','Ursula von der Leyen'),'p147-v5':('left','Kaja Kallas'),
 'p147-v6':('left','Kaja Kallas')}
+# Additional explicit two-person source captions in the verified 182-photo baseline.
+TARGETS.update({'p006-v1':('right','Hind Kabawat'),
+'p038-v3':('left','Mohammad Mustafa'),
+'p082-v4':('left','Boris Pistorius'),
+'p102-v8':('right','Bart De Wever'),
+'p112-v7':('left','Donald Tusk')})
+if os.environ.get('MIDAN_CAPTION_TARGET_IDS'):
+    selected=set(os.environ['MIDAN_CAPTION_TARGET_IDS'].split(','))
+    assert selected<=TARGETS.keys(), 'Unknown caption target ID'
+    TARGETS={k:v for k,v in TARGETS.items() if k in selected}
 AGENT='MidanStudio/explicit-caption-crop-review (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)'
 def get(url,limit=35_000_000):
  u=urllib.parse.urlsplit(url)
