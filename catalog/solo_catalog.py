@@ -118,6 +118,36 @@ assert len(set(PART3['approved'])|set(PART3['holds']))==86
 for ident,reason in PART3['holds'].items():
     SOURCE_EXCLUDED.setdefault(ident,'Full-frame part 3 hold: '+reason)
 
+# Composition-only thumbnail review of the 37 newly acquired photographs
+# in artifact 16269960607 (run 48269146803). Clear rejects are withheld;
+# the other 15 are candidates, not approvals, until full-size/source review.
+THUMBNAIL_HOLDS_1810 = {
+    "p001-v1": "Two people shaking hands",
+    "p043-v3": "Several people in meeting scene",
+    "p068-v12": "Printed photograph of other people dominates composition",
+    "p079-v17": "Dark, distant podium scene",
+    "p079-v18": "Downward-looking subject in dim scene",
+    "p083-v8": "Multiple visible people and partial heads",
+    "p091-v6": "Multiple people in meeting scene",
+    "p097-v10": "Second person clearly visible",
+    "p099-v2": "Street scene, not a portrait",
+    "p106-v15": "Camera and foreground head dominate scene",
+    "p107-v5": "Two people in meeting scene",
+    "p110-v9": "Two people outdoors",
+    "p132-v14": "Multiple people at dinner table",
+    "p138-v14": "Downward-looking subject reading",
+    "p139-v7": "Two visible people on stage",
+    "p143-v6": "Multiple people in gallery",
+    "p144-v6": "Distant ceremonial group, not a portrait",
+    "p144-v7": "Two people shaking hands",
+    "p144-v8": "Two people shaking hands",
+    "p144-v9": "Two people shaking hands",
+    "p144-v10": "Two people shaking hands",
+    "p148-v13": "Distant podium view similar to p148-v12"
+}
+for ident,reason in THUMBNAIL_HOLDS_1810.items():
+    SOURCE_EXCLUDED.setdefault(ident,'1.8.10 thumbnail review hold: '+reason)
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
