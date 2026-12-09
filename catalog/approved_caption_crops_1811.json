@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "artifact": 16283408855,
+  "run": 48303487188,
+  "approved": [
+    {
+      "id": "p082-v4-caption-crop",
+      "originalId": "p082-v4",
+      "personId": "p082",
+      "source": "https://commons.wikimedia.org/wiki/File:Visit_of_Henna_Virkkunen,_to_Germany_(P-067290-00-09).jpg",
+      "captionPosition": "left",
+      "sourceName": "Boris Pistorius",
+      "referenceDescription": "Boris Pistorius, on the left, and Henna Virkkunen.",
+      "license": "CC BY 4.0",
+      "author": "© European Union, 2025",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "crop": [
+        778,
+        524,
+        2058,
+        2444
+      ],
+      "width": 1280,
+      "height": 1920,
+      "originalSha256": "40d80470a3680a3d79eb0140879b894872a3c86caf062112488bd8eea47563b2",
+      "sha256": "f9c1e75d0e7cf0fe32051842e5a38e92516c08785fabb0fc7b9cdc9e888e1829",
+      "thumbSha256": "75dd4aecb0bb86670e1d3d96361b5685e3388a0bb60b2a138a2caf6f42cd60c1"
+    }
+  ],
+  "review": "Original and derivative comparison inspected; composition isolated; subject attribution only from explicit source caption; exact derivative hashes verified"
+}
