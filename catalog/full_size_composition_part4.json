@@ -1,0 +1,135 @@
+{
+  "version": 1,
+  "artifact": 16276388053,
+  "run": 48288871299,
+  "indexSha256": "ba7839ec027fb1bf066b86c7907ab264a928b6b6c9faa6d7a3bd9259e15b7f64",
+  "scope": "Full-frame downscaled composition previews; 28 packaged files verified against exact digests; no facial identity inference",
+  "approved": [
+    {
+      "id": "p110-v8",
+      "personId": "p110",
+      "source": "https://commons.wikimedia.org/wiki/File:Petteri_Orpo_(Petteri-Orpo-O45A3018).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "70150d3f683d8b8c1f3109f6ca27a69c980b44bc85f2a3085ac0bd535287dcc8",
+      "thumbSha256": "5f40baa9a7885fe07642ba1655a8bb145e8dcb2e219197cc1699e91b87111c99",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p068-v11",
+      "personId": "p068",
+      "source": "https://commons.wikimedia.org/wiki/File:Masoud_Pezeshkian_2024_(G).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "2287c0acde077f0e0b879e7f9fc23f824c4605de846cd821a31a84295f5087ed",
+      "thumbSha256": "8e1e1a962226ca5ca74f41737d26a77ae2ea932abaed07ecb5a220e6711b2fd2",
+      "width": 2157,
+      "height": 1439
+    },
+    {
+      "id": "p097-v9",
+      "personId": "p097",
+      "source": "https://commons.wikimedia.org/wiki/File:Sergio_Mattarella,_end_of_the_year_speech,_2022_(09).jpg",
+      "license": "Attribution",
+      "sha256": "5a9ee83336461ce815ecfafdeb40656bceb85392830596f7e66b40a8d170db9d",
+      "thumbSha256": "e90e3914f2afa4c2df796c691776bcd1f4c321b5c8bf0dc436bdde492c0aa76c",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p146-v6",
+      "personId": "p146",
+      "source": "https://commons.wikimedia.org/wiki/File:Ant%C3%B3nio_Costa_at_the_podium_during_the_European_Ceremony_of_Honour_for_Jacques_Delors_(2024).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "02805d61f8b4fc2c33b0285aa5f06eadf2e39c8b76c2edafa57ead0e883c1d0f",
+      "thumbSha256": "af3e01420ddf99ac1099eac917869ee1b360e83dfbfba4b0c5ee34c7724b13e0",
+      "width": 2133,
+      "height": 3200
+    },
+    {
+      "id": "p073-v10",
+      "personId": "p073",
+      "source": "https://commons.wikimedia.org/wiki/File:Donald_Trump_(53066688047).jpg",
+      "license": "CC BY-SA 2.0",
+      "sha256": "466fd013b11c973b851f82c2e67cc867786c16e28f0fa44c36f84127e636379c",
+      "thumbSha256": "182f581d8db275aa9088129a1f51492800262d912763cc11f1fd44d133f5ac6e",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p077-v13",
+      "personId": "p077",
+      "source": "https://commons.wikimedia.org/wiki/File:Mike_Johnson_-_55021573452.jpg",
+      "license": "CC BY-SA 4.0",
+      "sha256": "5f5b884ba827a7ff3db6201c9da9b19fc2d7f294caef289af1405a5bd02c8766",
+      "thumbSha256": "e8690ded38398ef25e680da2e99347502b124e516ec728506e888853718cfb68",
+      "width": 3200,
+      "height": 2134
+    },
+    {
+      "id": "p094-v15",
+      "personId": "p094",
+      "source": "https://commons.wikimedia.org/wiki/File:Official_portrait_of_Yvette_Cooper_crop_1.jpg",
+      "license": "CC BY 3.0",
+      "sha256": "0fa885421f3918dc8e6c277414cd6290d1255285b2dce8c87b6779526d1d335a",
+      "thumbSha256": "8a7f399419eef9014659f45f424d0ec01507f440a7c74a4aba94ed18af02e4a8",
+      "width": 3088,
+      "height": 2072
+    },
+    {
+      "id": "p123-v9",
+      "personId": "p123",
+      "source": "https://commons.wikimedia.org/wiki/File:The_President_of_India,_Smt_Droupadi_Murmu_addressing_the_members_of_the_Indian_Community_at_Luanda,_in_Angola_on_November_10,_2025_01.jpg",
+      "license": "GODL-India",
+      "sha256": "d1b2f995b6ed43f7af63a5b80f016770fe903f187f2206b9ebd81e2f895053a7",
+      "thumbSha256": "2d1bc61e30b44ceb145457ad169fbaed0e9b3b51dbcc460349e7ef1edfc8300d",
+      "width": 2200,
+      "height": 1404
+    },
+    {
+      "id": "p137-v11",
+      "personId": "p137",
+      "source": "https://commons.wikimedia.org/wiki/File:220428-D-XI929-1033_(52036587903).jpg",
+      "license": "Public domain",
+      "sha256": "1667f19abbc6e44eadf3a26eb53f16fff20e65615dae022e66cf51da97edf7ff",
+      "thumbSha256": "032ce63da5a50d3ae6778335eb90791ff3ed0e7032aaa692b38b8aa428b296f5",
+      "width": 3200,
+      "height": 2133
+    },
+    {
+      "id": "p147-v15",
+      "personId": "p147",
+      "source": "https://commons.wikimedia.org/wiki/File:Visit_of_Kaja_Kallas,_High_Representative_of_the_Union_for_Foreign_Affairs_and_Security_Policy_and_Vice-President_of_the_European_Commissio,_to_Lithuania_(P-070406-00-07).jpg",
+      "license": "CC BY 4.0",
+      "sha256": "bdf0ab9fc9edc7eec505b507f7f314d388a830de6b44cf7c22d41678e4c994dc",
+      "thumbSha256": "9dbf2dc3ce80d051416be724536f34aa7348c1598b10896ac1361059bf549ee4",
+      "width": 2133,
+      "height": 3200
+    },
+    {
+      "id": "p076-v20",
+      "personId": "p076",
+      "source": "https://commons.wikimedia.org/wiki/File:250207-D-FN350-1272_(54313118615).jpg",
+      "license": "Public domain",
+      "sha256": "6ea38a4bb32444a9db271fb5663601af1d99ec5b17189c7efd8fb0f2d33ed855",
+      "thumbSha256": "0d0711231b8dd38c2f85cc55eecaa2a0e18d0ab7ab3db7be5286f3116b198d23",
+      "width": 3200,
+      "height": 2133
+    }
+  ],
+  "holds": [
+    {
+      "id": "p148-v12",
+      "reason": "Foreground monitor and desk obscure most of the subject"
+    },
+    {
+      "id": "p145-v11",
+      "reason": "Distant podium framing with dominant empty background"
+    },
+    {
+      "id": "p076-v19",
+      "reason": "Excessively tight head framing for intended editorial library"
+    }
+  ],
+  "completedReviewPack": true,
+  "reviewedCount": 14
+}
