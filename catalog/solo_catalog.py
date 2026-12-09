@@ -172,6 +172,25 @@ THUMBNAIL_HOLDS_1811 = {
 for ident,reason in THUMBNAIL_HOLDS_1811.items():
     SOURCE_EXCLUDED.setdefault(ident,'1.8.11 thumbnail review hold: '+reason)
 
+# Visual composition decisions for 14 new thumbnails in artifact 16285716093.
+# p079-v21 and p145-v12 require independent source and full-frame review.
+THUMBNAIL_HOLDS_1812 = {
+    "p009-v3": "Wide meeting room with many people",
+    "p033-v4": "Multiple people seated at meeting",
+    "p040-v1": "Crowd and flags, not portrait",
+    "p076-v21": "Second person occupies foreground",
+    "p079-v20": "Downward-looking distant podium composition",
+    "p080-v7": "Wide ceremonial group",
+    "p098-v9": "Multiple people conversing",
+    "p101-v2": "Group walking",
+    "p108-v10": "Two seated people",
+    "p131-v15": "Multiple people at ceremony",
+    "p148-v15": "Subject obscured by broad desk and distant framing",
+    "p148-v16": "Foreground monitor obscures subject; composition similar to other held frames"
+}
+for ident,reason in THUMBNAIL_HOLDS_1812.items():
+    SOURCE_EXCLUDED.setdefault(ident,'1.8.12 thumbnail review hold: '+reason)
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
