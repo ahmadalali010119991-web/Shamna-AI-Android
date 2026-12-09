@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.10-bulk100
-          run-id: 48269146803
+          name: Midan-Studio-expanded-catalog-1.8.11-bulk100
+          run-id: 48289606231
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -71,8 +71,8 @@ jobs:
       - name: Recover full current source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.10
-          run-id: 48287455531
+          name: Midan-Studio-full-source-audit-1.8.11
+          run-id: 48293424281
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover independent medium preview audit
@@ -100,7 +100,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: Midan-Studio-strict-preflight-report
-          run-id: 48267312591
+          run-id: 48292093077
           github-token: ${{ github.token }}
           path: approved-baseline
       - name: Recover reviewed catalog without building or signing an APK
@@ -122,12 +122,12 @@ jobs:
         run: |
           PYTHONPATH=catalog python3 - <<'PY'
           import json,pathlib,hashlib
-          from solo_catalog import VISUAL_MULTI,VISUAL_UNCERTAIN,THUMBNAIL_HOLDS_1810
+          from solo_catalog import VISUAL_MULTI,VISUAL_UNCERTAIN,THUMBNAIL_HOLDS_1810,THUMBNAIL_HOLDS_1811
           root=pathlib.Path('.');a=root/'app/src/main/assets'
           r=json.loads((root/'catalog-report.json').read_text());h=(a/'index.html').read_text()
           catalog=json.loads(h.split('const bundledCatalog=',1)[1].split('; /* CI_CATALOG */',1)[0])
           assert catalog==r['groups']
-          blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN)|set(THUMBNAIL_HOLDS_1810);count=0
+          blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN)|set(THUMBNAIL_HOLDS_1810)|set(THUMBNAIL_HOLDS_1811);count=0
           for g in catalog:
               assert len(g['variants'])<=5
               for v in g['variants']:
@@ -181,7 +181,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-size-editorial-review-1.8.10-part4
+          name: Midan-Studio-full-size-editorial-review-1.8.11-part5
           path: full-size-review/
           if-no-files-found: error
           retention-days: 30
