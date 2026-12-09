@@ -17,8 +17,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.11-bulk100
-          run-id: 48289606231
+          name: Midan-Studio-expanded-catalog-1.8.12-bulk100
+          run-id: 48300589106
           github-token: ${{ github.token }}
           path: previous
       - name: Recover source-audited official portrait ledger
@@ -66,8 +66,8 @@ jobs:
       - name: Recover full current source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.11
-          run-id: 48293424281
+          name: Midan-Studio-full-source-audit-1.8.12
+          run-id: 48309846505
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover completed independently verified bulk crops
@@ -84,11 +84,18 @@ jobs:
           run-id: 48190697731
           github-token: ${{ github.token }}
           path: part3-review
+      - name: Recover reviewed caption-positioned native crop
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-caption-position-crop-review-1.8.11-extra
+          run-id: 48303487188
+          github-token: ${{ github.token }}
+          path: caption-crops-1811
       - name: Recover last verified portrait baseline
         uses: actions/download-artifact@v4
         with:
           name: Midan-Studio-strict-preflight-report
-          run-id: 48292093077
+          run-id: 48305083602
           github-token: ${{ github.token }}
           path: approved-baseline
       - name: Expand and audit source-linked photo groups
@@ -111,7 +118,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.12-bulk100
+          name: Midan-Studio-expanded-catalog-1.8.13-bulk100
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -154,7 +161,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.12-bulk100
+          name: Midan-Studio-editorial-review-1.8.13-bulk100
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
