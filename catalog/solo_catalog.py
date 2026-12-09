@@ -454,6 +454,42 @@ def merge_verified_bulk_crops(report,photos,screen):
             group['variants'].append(v);added+=1
     return added
 
+def merge_caption_crops_1811(report,photos,screen):
+    import shutil,urllib.parse
+    directory=ROOT/'caption-crops-1811'
+    audit=directory/'position-crop-report.json'
+    ledger=ROOT/'catalog/approved_caption_crops_1811.json'
+    if not audit.is_file() or not ledger.is_file():return 0
+    rows={r['id']:r for r in json.loads(audit.read_text())}
+    blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN)|set(SOURCE_EXCLUDED)
+    def key(s):return urllib.parse.unquote(s or '').replace(' ','_')
+    added=0
+    for d in json.loads(ledger.read_text())['approved']:
+        ident=d['id'];r=rows.get(ident)
+        if not r or any(r.get(k)!=v for k,v in d.items()):continue
+        if ident in blocked or r.get('status')!='pending visual editorial review' or r.get('derivative') is not True or r.get('synthetic') is not False:continue
+        group=next((g for g in report['groups'] if g['id']==d['personId']),None)
+        if not group:continue
+        original=next((v for v in group['legacy']+group['variants'] if v['id']==d['originalId']),None)
+        if not original or original.get('quarantined') or original.get('source')!=d['source'] or original.get('license')!=d['license'] or original.get('description')!=d['referenceDescription']:continue
+        existing=next((v for v in group['variants'] if v['id']==ident),None)
+        if not existing and len(group['variants'])>=5:continue
+        if any(key(v.get('source'))==key(d['source']) for g in report['groups'] for v in g['variants'] if v['id']!=ident):continue
+        full=directory/(ident+'.jpg');thumb=directory/(ident+'-thumb.jpg')
+        if not full.is_file() or not thumb.is_file():continue
+        if hashlib.sha256(full.read_bytes()).hexdigest()!=d['sha256'] or hashlib.sha256(thumb.read_bytes()).hexdigest()!=d['thumbSha256']:continue
+        with Image.open(full) as im:
+            if im.size!=(d['width'],d['height']) or min(im.size)<1080 or max(im.size)<1920 or screen(im.convert('RGB'),'formal'):continue
+        with Image.open(thumb) as im:im.verify()
+        for p in (full,thumb):
+            shutil.copyfile(p,photos/p.name)
+        v=dict(id=ident,asset=True,source=d['source'],license=d['license'],licenseUrl=d['licenseUrl'],author=d['author'],width=d['width'],height=d['height'],kind='formal',description=d['referenceDescription'],originalId=d['originalId'],originalSha256=d['originalSha256'],sha256=d['sha256'],thumbSha256=d['thumbSha256'],crop=d['crop'],derivative=True,synthetic=False,editDescription='Native source crop, explicitly positioned subject in caption; no generative alteration',soloExcluded=False,soloScreen='editorial-original-single-person',editorialSoloVerified=True,editorialCompositionVerified=True,editorialIdentityConfirmed=False,sourceMetadataPassed=True,sourceReview='Live caption and license matched, exact source crop reviewed',sourceEvidence='explicit-caption-position',reviewRequired=True)
+        if existing:existing.update(v)
+        else:
+            group['legacy']=[x for x in group['legacy'] if x['id']!=ident]
+            group['variants'].append(v);added+=1
+    return added
+
 def approved_screen_cache(report,photos,baseline_path):
     """Reuse a prior successful review only for unchanged, independently approved bytes.
 
@@ -516,6 +552,8 @@ def rescreen(report,photos,screen):
     if added_linked:reasons['documented linked crop recovery']+=added_linked
     added_native=merge_native_hd(report,photos,screen)
     if added_native:reasons['reviewed native resolution recovery']+=added_native
+    added_caption=merge_caption_crops_1811(report,photos,screen)
+    if added_caption:reasons['reviewed explicit caption crops']+=added_caption
     added_bulk=merge_verified_bulk_crops(report,photos,screen)
     if added_bulk:reasons['reviewed bulk native crops']+=added_bulk
     from checked_photos import merge as merge_checked_photos
