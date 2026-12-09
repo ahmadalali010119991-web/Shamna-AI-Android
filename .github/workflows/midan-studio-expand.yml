@@ -84,6 +84,13 @@ jobs:
           run-id: 48190697731
           github-token: ${{ github.token }}
           path: part3-review
+      - name: Recover last verified portrait baseline
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-strict-preflight-report
+          run-id: 48267312591
+          github-token: ${{ github.token }}
+          path: approved-baseline
       - name: Expand and audit source-linked photo groups
         env:
           MIDAN_TARGET_NEW: '100'
@@ -94,6 +101,8 @@ jobs:
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
           python3 catalog/editorial_depicts.py
+      - name: Guard previously approved portraits before packaging
+        run: python3 catalog/check_expansion_preservation.py --baseline approved-baseline/catalog-report.json --expanded catalog-report.json --photos app/src/main/assets/portraits
       - name: Package verified catalog data and images
         run: |
           mkdir -p expansion-output
