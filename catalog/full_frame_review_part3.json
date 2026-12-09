@@ -2,7 +2,7 @@
   "version": 1,
   "artifact": 16230418065,
   "run": 48190697731,
-  "indexSha256": "d1f22216d932cbb7faf60656aa6e76865f1fa0f4fb473d53a271035a3c34d1",
+  "indexSha256": "d1f22216d932cbbcb7faf60656aa6e76865f1fa0f4fb473d53a271035a3c34d1",
   "scope": "Human-visible full-frame downscaled previews, exact original and thumbnail SHA-256 checked; no facial identity inference. 64 composition acceptances, 22 conservative holds.",
   "approved": [
     "p132-v12",
