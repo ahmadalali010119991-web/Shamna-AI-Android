@@ -173,6 +173,11 @@ class HistoricalMisattributionTest(unittest.TestCase):
   self.assertFalse(self.eligible(self.page('File:Portrait de Charles III Duc de Lorraine estampe.jpg')))
  def test_remote_participant_not_photographic_attribution(self):
   self.assertFalse(self.eligible(self.page('File:Salome Zourabichvili Talking to Emmanuel Macron.jpg')))
+ def test_explicit_nonportrait_compositions(self):
+  for title in ('File:Official group photo.jpg','File:Officials shaking hands.jpg','File:Photo de groupe.jpg','File:Gruppenfoto.jpg','File:Escultura do presidente.jpg','File:صورة جماعية.jpg'):
+   self.assertFalse(self.eligible(self.page(title)),title)
+ def test_individual_portrait_at_meeting_still_eligible(self):
+  self.assertTrue(self.eligible(self.page('File:Minister speaks at bilateral meeting.jpg')))
  def test_explicit_historical_date(self):
   self.assertFalse(self.eligible(self.page('File:Portrait.jpg',date='1595')))
  def test_valid_camera_serial(self):
