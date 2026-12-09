@@ -291,6 +291,7 @@ def merge_source_reviews(report,photos):
     report['fullSizeCompositionMerged']=merge(report,photos)
     report['part3CompositionMerged']=merge_part3(report,photos)
     report['part4CompositionMerged']=merge(report,photos,PART4_LEDGER)
+    report['part5CompositionMerged']=merge(report,photos,ROOT/'catalog/full_size_composition_part5.json')
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
