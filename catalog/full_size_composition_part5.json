@@ -1,0 +1,45 @@
+{
+  "version": 1,
+  "artifact": 16281737338,
+  "run": 48298531850,
+  "indexSha256": "71d037a4567133c349229f8c1e335d7100b839524193536cabda61022b6dcfa8",
+  "scope": "Three individually inspected downscaled full-frame previews; exact original and thumbnail digests and native dimensions verified; attribution follows source metadata, no facial identification",
+  "approved": [
+    {
+      "id": "p129-v1",
+      "personId": "p129",
+      "source": "https://commons.wikimedia.org/wiki/File:Menteri_Luar_Negeri_Sugiono.jpg",
+      "license": "CC BY 4.0",
+      "author": "Unknown author Unknown author",
+      "width": 2134,
+      "height": 3200,
+      "sha256": "23478ec34dd3ae90420716fee3c1eabed7e03cd52f7b6e70062a9667bdd907f7",
+      "thumbSha256": "f366ad8d514610e9f30bcead5109b3365e5b3bfbde3f00510580626f388d2d53"
+    },
+    {
+      "id": "p009-v2",
+      "personId": "p009",
+      "source": "https://commons.wikimedia.org/wiki/File:Tamim_bin_Hamad_Al_Thani_in_October_2026.jpg",
+      "license": "CC BY 4.0",
+      "author": "President.az",
+      "width": 3200,
+      "height": 2796,
+      "sha256": "814f6fe7abac5ff2a9b1dc6397af1116dc1460340f5e99443f920e6e0d8c46e9",
+      "thumbSha256": "9d776836d8ec43918fe1b4330c0f4a9eba0f0d78cda76bfa249ef66b7784f3bd"
+    },
+    {
+      "id": "p068-v13",
+      "personId": "p068",
+      "source": "https://commons.wikimedia.org/wiki/File:Masoud_Pezeshkian_2025_(G).jpg",
+      "license": "CC BY 4.0",
+      "author": "Khamenei.ir",
+      "width": 2550,
+      "height": 1700,
+      "sha256": "42c73f25335e3155a3f5c7b27be44ee2d8ff610673f42b64b4c25740d057b186",
+      "thumbSha256": "b6678df2c5e121b48ecde0d26efeed4df22bb22ac0e4258d000a168cd98f69dc"
+    }
+  ],
+  "holds": [],
+  "completedReviewPack": true,
+  "reviewedCount": 3
+}
