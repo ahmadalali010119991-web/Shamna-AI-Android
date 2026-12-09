@@ -228,6 +228,11 @@ def normalized_name(s):
 def caption_risk(title,desc):
  s=norm(title+' '+desc)
  if re.search(r'\btalking to\b',norm(title)):return True
+ # Only explicit descriptions of a group composition in the filename are
+ # screened out here; normal meeting portraits remain eligible for inspection.
+ filename=norm(title).replace('-',' ')
+ if re.search(r'\b(group (?:photo(?:graph)?|portrait|picture)|family photo|shak(?:e|es|ing) hands|handshake|raising hands together|photo de groupe|gruppenfoto|foto de grupo|foto coletiva|gruppfoto|estatua|escultura|scultura|busto)\b',filename):return True
+ if re.search(r'(صورة جماعية|مصافحة|تمثال|مجسم شمعي)',filename):return True
  if re.search(r'\b(phone call|telephone call|telephonic|on the phone|via phone|speaking by telephone|speaking by phone|phone conversation|telephone conversation|videoconference|video conference|virtually|earlier in the day|quote by|quotation by|quote from|quotes by|wax figure|on screens|garden of lights)\b',s):return True
  if re.search(r'(مكالمة هاتفية|اتصال هاتفي|عبر الهاتف|عن بعد|اقتباس من|لوحة فنية)',s):return True
  return False
@@ -646,13 +651,12 @@ def retry_distinct_frames():
      event_retry_ledger.add(marker)
   except Exception as ex:
    print('Distinct-frame metadata retry',str(ex)[:140],flush=True)
-retry_distinct_frames()
-
 from language_portraits import collect as collect_language_portraits
 language_ledger = {tuple(pair) for pair in old.get('languageLeadLedger', [])}
 collect_language_portraits([e for e in ranked() if len(groups[e['id']]['variants']) < 5],
                           person_qids, canonical_labels, api, getpages, metadata, evidence_for,
                           eligible_caption, durable_attempts, add, stop, language_ledger)
+retry_distinct_frames()
 retry_formal_framing()
 primary_portraits()
 # Named source pages researched separately. Exact titles are required, and
