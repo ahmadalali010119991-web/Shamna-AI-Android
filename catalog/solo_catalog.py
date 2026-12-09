@@ -112,6 +112,39 @@ def apply_full_frame_holds(ledger, excluded):
         excluded.setdefault(row['id'], 'Full-frame review hold: '+row['reason'])
 
 apply_full_frame_holds(json.loads((ROOT/'catalog/full_size_composition_187.json').read_text()), SOURCE_EXCLUDED)
+PART3=json.loads((ROOT/'catalog/full_frame_review_part3.json').read_text())
+assert len(PART3['approved'])==64 and len(PART3['holds'])==22
+assert len(set(PART3['approved'])|set(PART3['holds']))==86
+for ident,reason in PART3['holds'].items():
+    SOURCE_EXCLUDED.setdefault(ident,'Full-frame part 3 hold: '+reason)
+
+def merge_part3(report,photos):
+    # This reviewed pack is optional for older recovery jobs; no approvals
+    # are invented when its exact immutable index is not present.
+    index=ROOT/'part3-review'/'full-size-review-index.json'
+    if not index.is_file():return 0
+    assert hashlib.sha256(index.read_bytes()).hexdigest()==PART3['indexSha256']
+    rows={r['id']:r for r in json.loads(index.read_text())['records']}
+    assert len(rows)==86 and set(rows)==set(PART3['approved'])|set(PART3['holds'])
+    count=0
+    for g in report['groups']:
+        for v in g['variants']:
+            if v['id'] not in PART3['approved']:continue
+            r=rows[v['id']]
+            if r['personId']!=g['id'] or v.get('sourceMetadataPassed') is not True or r.get('sourceMetadataPassed') is not True:continue
+            if any(v.get(k)!=r[k] for k in ('source','license','width','height')):continue
+            if any(v.get(k) for k in ('soloExcluded','quarantined','synthetic')):continue
+            full=photos/(v['id']+'.jpg');thumb=photos/(v['id']+'-thumb.jpg')
+            if not full.is_file() or not thumb.is_file():continue
+            if any(hashlib.sha256(p.read_bytes()).hexdigest()!=r[k] for p,k in ((full,'sha256'),(thumb,'thumbSha256'))):continue
+            with Image.open(full) as im:
+                if im.size!=(r['width'],r['height']) or min(im.size)<1080 or max(im.size)<1920:continue
+                im.load()
+            with Image.open(thumb) as im:im.verify()
+            v.update(sha256=r['sha256'],thumbSha256=r['thumbSha256'],editorialCompositionVerified=True,editorialIdentityConfirmed=False,compositionReview='Individually reviewed downscaled full-frame preview; original and thumbnail bytes verified; no facial identification')
+            count+=1
+    return count
+
 
 def load_screen():
     source=ast.parse((ROOT/'catalog/editorial_depicts.py').read_text())
@@ -202,6 +235,7 @@ def merge_source_reviews(report,photos):
     apply_source_holds(report)
     from reviewed_composition import merge
     report['fullSizeCompositionMerged']=merge(report,photos)
+    report['part3CompositionMerged']=merge_part3(report,photos)
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
