@@ -150,11 +150,15 @@ class CrossPersonSourceTest(unittest.TestCase):
 
 
 class CoveragePriorityTest(unittest.TestCase):
- def test_uncovered_people_before_covered_except_syria_priority(self):
+ def test_uncovered_people_first_syria_breaks_ties(self):
   seed=[{'id':'p001','country':'سورية'},{'id':'p002','country':'فرنسا'},{'id':'p003','country':'تركيا'},{'id':'p004','country':'ألمانيا'}]
   groups={k:{'variants':[{}]*n} for k,n in [('p001',2),('p002',4),('p003',0),('p004',1)]}
   rank=isolated_function('ranked',dict(seed=seed,groups=groups,priority=['سورية','تركيا','ألمانيا','فرنسا']))
+  self.assertEqual([x['id'] for x in rank()],['p003','p004','p001','p002'])
+  groups['p001']['variants']=[]
   self.assertEqual([x['id'] for x in rank()],['p001','p003','p004','p002'])
+  groups['p001']['variants']=[{}]*5
+  self.assertEqual([x['id'] for x in rank()],['p003','p004','p002','p001'])
 
 
 class HistoricalMisattributionTest(unittest.TestCase):
