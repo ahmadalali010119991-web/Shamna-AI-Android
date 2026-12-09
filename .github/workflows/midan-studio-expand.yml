@@ -77,6 +77,13 @@ jobs:
           run-id: 48069542204
           github-token: ${{ github.token }}
           path: bulk-crop-verified
+      - name: Recover exact reviewed part 3 index
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-full-size-editorial-review-1.8.9-part3
+          run-id: 48190697731
+          github-token: ${{ github.token }}
+          path: part3-review
       - name: Expand and audit source-linked photo groups
         env:
           MIDAN_TARGET_NEW: '100'
