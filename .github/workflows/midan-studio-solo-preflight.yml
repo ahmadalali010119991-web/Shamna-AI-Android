@@ -96,6 +96,13 @@ jobs:
           run-id: 48190697731
           github-token: ${{ github.token }}
           path: part3-review
+      - name: Recover reviewed caption-positioned native crop
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-caption-position-crop-review-1.8.11-extra
+          run-id: 48303487188
+          github-token: ${{ github.token }}
+          path: caption-crops-1811
       - name: Recover approved baseline
         uses: actions/download-artifact@v4
         with:
@@ -137,9 +144,11 @@ jobs:
                   assert v.get('soloScreen')=='single-frontal-no-separate-profile' or (v.get('soloScreen')=='editorial-original-single-person' and v.get('editorialSoloVerified') is True and v.get('sourceMetadataPassed') is True), (v['id'],v.get('soloScreen'),v.get('sourceReview'))
                   for suf in ('.jpg','-thumb.jpg'):
                       n=v['id']+suf
-                      assert (a/'portraits'/n).read_bytes()==(root/'previous/portraits'/n).read_bytes(),n
+                      source=root/'caption-crops-1811'/n if v['id']=='p082-v4-caption-crop' else root/'previous/portraits'/n
+                      assert (a/'portraits'/n).read_bytes()==source.read_bytes(),n
                   count+=1
-          assert count==r['newPhotos'] and count>0
+          assert count==r['newPhotos'] and count==183
+          assert any(v['id']=='p082-v4-caption-crop' and v.get('sourceMetadataPassed') is True and v.get('editorialCompositionVerified') is True for g in catalog for v in g['variants'])
           print('Preflight: selectable candidates',count,'missing to 740',740-count,'groups',len(catalog),'blocked',len(blocked))
           PY
       - name: Report exact individual composition merges
