@@ -161,6 +161,8 @@ jobs:
           assert not (active & {v['id'] for v in part4['holds']})
           assert r.get('part4CompositionMerged')==11, ('Part 4 approval merge mismatch',r.get('part4CompositionMerged'))
           print('Part 4 decisions: 14; merged: 11; holds: 3')
+          assert r.get('part5CompositionMerged')==3, ('Part 5 approval merge mismatch',r.get('part5CompositionMerged'))
+          print('Part 5 decisions: 3; merged: 3; holds: 0')
 
           print('Individually reviewed composition ledger matches:',r.get('fullSizeCompositionMerged',0))
           print('Source audit holds:',[x['id'] for x in r.get('sourceAuditHolds',[])])
@@ -181,7 +183,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-size-editorial-review-1.8.11-part5
+          name: Midan-Studio-full-size-editorial-review-1.8.11-post-part5
           path: full-size-review/
           if-no-files-found: error
           retention-days: 30
