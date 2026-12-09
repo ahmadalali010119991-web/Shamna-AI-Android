@@ -219,7 +219,7 @@ def add(e,m):
 priority=['سورية','قطر','السعودية','الأردن','تركيا','الولايات المتحدة','ألمانيا','سويسرا','فرنسا','روسيا','الإمارات','العراق','لبنان']
 def ranked():
  # Spread coverage across missing people first; Syria remains highest priority.
- return sorted(seed,key=lambda e:(0 if e['country']=='سورية' else 1,len(groups[e['id']]['variants']),priority.index(e['country']) if e['country'] in priority else len(priority)))
+ return sorted(seed,key=lambda e:(len(groups[e['id']]['variants']),0 if e['country']=='سورية' else 1,priority.index(e['country']) if e['country'] in priority else len(priority),e['id']))
 def stop():return limited or time.monotonic()>deadline or download_count>=max_downloads or stats['new']>=target_new
 def getpages(**args):
  return list(api('commons.wikimedia.org',action='query',prop='imageinfo',iiprop='url|size|extmetadata',iiurlwidth=2560,redirects=1,**args).get('query',{}).get('pages',{}).values())
