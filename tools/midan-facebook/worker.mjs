@@ -1,5 +1,6 @@
 // Separate Cloudflare worker. No Telegram mutation; disabled by default.
 import {postgres} from './pg.mjs';
+import {probe} from './provider-probe.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError} from './facebook-delivery.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
@@ -84,5 +85,5 @@ export default {
   if(req.method!=='GET'||u.pathname!=='/health'||u.search)return new Response(null,{status:404});
   return Response.json({configured:Boolean(env.WOOPSOCIAL_API_KEY&&env.BUFFER_API_KEY),liveSwitch:env.FACEBOOK_LIVE==='1'},{headers:{'cache-control':'no-store'}});
  },
- async scheduled(controller,env,ctx){ctx.waitUntil(run(env).catch(()=>console.log('midan-facebook run deferred')))}
+ async scheduled(controller,env,ctx){ctx.waitUntil((env.FACEBOOK_LIVE==='0'?probe(env):run(env)).catch(()=>console.log('midan-facebook run deferred')))}
 };
