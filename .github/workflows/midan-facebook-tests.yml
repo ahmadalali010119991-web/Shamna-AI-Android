@@ -1,0 +1,21 @@
+name: Midan Facebook isolated regression
+on:
+  push:
+    branches: [midan-facebook-dual-publisher-20261211]
+    paths:
+      - "tools/midan-facebook/**"
+      - ".github/workflows/midan-facebook-tests.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node --check tools/midan-facebook/worker.mjs
+      - run: node --test tools/midan-facebook/facebook-delivery.test.mjs
