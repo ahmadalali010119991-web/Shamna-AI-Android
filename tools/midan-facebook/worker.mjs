@@ -82,6 +82,9 @@ export async function run(env){
 export default {
  async fetch(req,env){
   const u=new URL(req.url);
+  if(req.method==='POST'&&u.hostname==='midan-facebook.internal'&&u.pathname==='/internal/tick'&&!u.search){
+   try{const r=env.FACEBOOK_LIVE==='0'?await probe(env):await run(env);return Response.json({state:r?.state||'probe_complete'},{headers:{'cache-control':'no-store'}})}catch{return new Response(null,{status:503})}
+  }
   if(req.method!=='GET'||u.pathname!=='/health'||u.search)return new Response(null,{status:404});
   return Response.json({configured:Boolean(env.WOOPSOCIAL_API_KEY&&env.BUFFER_API_KEY),liveSwitch:env.FACEBOOK_LIVE==='1'},{headers:{'cache-control':'no-store'}});
  },
