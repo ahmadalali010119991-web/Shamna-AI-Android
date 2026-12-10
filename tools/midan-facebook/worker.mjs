@@ -1,7 +1,7 @@
 // Separate Cloudflare worker. No Telegram mutation; disabled by default.
 import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
-import {route,prepareMedia,submit,reconcile,DeliveryError} from './facebook-delivery.mjs';
+import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
 function normalized(j){
@@ -24,7 +24,7 @@ async function claim(sql){
    await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_news n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
    const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer from midan_facebook.outbox");
    if(usage.daily>=c.page_daily_limit)return null;
-   const [r]=await q(tx,"select o.message_id,o.job from midan_facebook.outbox o where state='pending' and next_check<=now() order by case when o.job->>'priority' in ('urgent','critical','important') then 0 else 1 end,o.message_id for update skip locked limit 1");
+   const [r]=await q(tx,"select o.message_id,o.job from midan_facebook.outbox o where state='pending' and next_check<=now() order by case when o.job->>'priority' in ('urgent','critical','important','high') then 0 else 1 end,o.message_id for update skip locked limit 1");
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_news where message_id=$1",[r.message_id]);
    const job=normalized(fresh?.job||r.job);
@@ -44,7 +44,7 @@ async function update(sql,r,state,diagnostic=null,receipt=null){
 }
 async function deliver(sql,r,env){
  let ids;
- try{ids=await prepareMedia(r.job,r.provider,env)}catch(e){await update(sql,r,'hold',e instanceof DeliveryError?e.kind:'media_failed');return}
+ try{ids=await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env))}catch(e){await update(sql,r,'hold',e instanceof DeliveryError?e.kind:'media_failed');return}
  // Publication intent persisted before external call.
  const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_news where message_id=$1) returning message_id",[r.messageId,r.attempt]);
  if(!claimed.length)return;
