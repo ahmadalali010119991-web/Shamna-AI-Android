@@ -83,7 +83,13 @@ export default {
  async fetch(req,env){
   const u=new URL(req.url);
   if(req.method==='POST'&&u.hostname==='midan-facebook.internal'&&u.pathname==='/internal/tick'&&!u.search){
-   try{const r=env.FACEBOOK_LIVE==='0'?await probe(env):await run(env);return Response.json({state:r?.state||'probe_complete'},{headers:{'cache-control':'no-store'}})}catch{return new Response(null,{status:503})}
+   try{
+    const j=await req.json();if(!Number.isSafeInteger(j.slot)||Math.abs(Math.floor(Date.now()/60000)-j.slot)>2)return new Response(null,{status:403});
+    const sql=db(env);let accepted;
+    try{accepted=await q(sql,"insert into midan_facebook.tick_gate(id,last_slot) values(true,$1) on conflict(id) do update set last_slot=excluded.last_slot where midan_facebook.tick_gate.last_slot<excluded.last_slot returning last_slot",[j.slot])}finally{await sql.end({timeout:2})}
+    if(!accepted.length)return Response.json({state:'duplicate_tick'});
+    const r=env.FACEBOOK_LIVE==='0'?await probe(env):await run(env);return Response.json({state:r?.state||'probe_complete'},{headers:{'cache-control':'no-store'}})
+   }catch{return new Response(null,{status:503})}
   }
   if(req.method!=='GET'||u.pathname!=='/health'||u.search)return new Response(null,{status:404});
   return Response.json({configured:Boolean(env.WOOPSOCIAL_API_KEY&&env.BUFFER_API_KEY),liveSwitch:env.FACEBOOK_LIVE==='1'},{headers:{'cache-control':'no-store'}});
