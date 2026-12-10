@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {route,validImage,woopBody,bufferMutation,submit,reconcile,IDS,DeliveryError} from './facebook-delivery.mjs';
+const img='https://midan-archive.midan-khabar.workers.dev/media/final-cards/'+'a'.repeat(64)+'.jpg';
+const j={messageId:'4104',confirmed:true,text:'خبر تجريبي',kind:'news',priority:'normal',images:[]};
+test('ordinary text goes to Woop',()=>assert.equal(route(j),'woop'));
+test('urgent goes to Buffer only when local allocation permits',()=>{assert.equal(route({...j,priority:'urgent'}),'buffer');assert.equal(route({...j,priority:'urgent'},false),'woop')});
+test('rates and awareness prefer Buffer',()=>{assert.equal(route({...j,kind:'rates'}),'buffer');assert.equal(route({...j,kind:'awareness'}),'buffer')});
+test('videos are manual',()=>{assert.equal(route({...j,hasVideo:true}),'manual_video');assert.equal(route({...j,mediaKind:'mixed'}),'manual_video')});
+test('unconfirmed and empty news held',()=>{assert.equal(route({...j,confirmed:false}),'hold');assert.equal(route({...j,text:''}),'hold')});
+test('photos required and restricted to branded archive',()=>{assert.equal(route({...j,imageExpected:true}),'hold');assert.equal(route({...j,imageExpected:true,images:[img]}),'woop');assert.equal(route({...j,images:['https://example.com/image.jpg']}),'hold');assert.equal(validImage(img+'?x=1'),false)});
+test('Woop album is one post, automatic cleanup',()=>{const p=woopBody(j,['a','b']);assert.equal(p.content.length,1);assert.equal(p.content[0].media.length,2);assert.equal(p.autoDeleteMediaAfterPublish,true);assert.equal(p.socialAccounts[0].socialAccountId,IDS.woop)});
+test('Buffer immediate with escaped text and one post',()=>{const s=bufferMutation({...j,text:'"x"\\n'},['asset']);assert.match(s,/mode:shareNow/);assert.match(s,/schedulingType:automatic/);assert.match(s,/assets:\[/);assert.match(s,/\\\"x\\\"/)});
+test('Woop acceptance is not publication',async()=>{const r=await submit(j,'woop',[],{WOOPSOCIAL_API_KEY:'fake'},async()=>new Response(JSON.stringify({id:'job1',socialAccountPosts:[{socialAccountId:IDS.woop,deliveryStatus:'NOT_STARTED'}]})));assert.equal(r.state,'submitted')});
+test('ambiguous timeout must not be blindly retried',async()=>{await assert.rejects(submit(j,'woop',[],{WOOPSOCIAL_API_KEY:'fake'},async()=>{throw Error('timeout')}),e=>e instanceof DeliveryError&&e.kind==='unknown')});
+test('rate limit distinguished',async()=>{await assert.rejects(submit(j,'buffer',[],{BUFFER_API_KEY:'fake'},async()=>new Response('',{status:429})),e=>e.kind==='rate_limited')});
+test('Buffer sent is publication',async()=>{const r=await submit(j,'buffer',[],{BUFFER_API_KEY:'fake'},async()=>new Response(JSON.stringify({data:{createPost:{post:{id:'b1',status:'sent'}}}})));assert.equal(r.state,'published')});
+test('reconciliation follows provider receipt only',async()=>{const r=await reconcile('woop','job1',{WOOPSOCIAL_API_KEY:'fake'},async()=>new Response(JSON.stringify({socialAccountPosts:[{socialAccountId:IDS.woop,deliveryStatus:'PUBLISHED',externalPostUrl:'https://facebook.com/example'}]})));assert.equal(r.state,'published')});
