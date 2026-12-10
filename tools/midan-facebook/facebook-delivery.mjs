@@ -7,7 +7,7 @@ export function route(j, bufferAvailable=true){
   if(typeof j.text!=="string"||!j.text.trim())return "hold";
   if(j.imageExpected===true && (!Array.isArray(j.images)||!j.images.length))return "hold";
   if(Array.isArray(j.images)&&j.images.some(x=>!validImage(x)))return "hold";
-  const special=["rates","awareness"].includes(j.kind)||["urgent","critical","important","عاجل","هام"].includes(String(j.priority||"").toLowerCase());
+  const special=["rates","awareness"].includes(j.kind)||["urgent","critical","important","high","عاجل","هام"].includes(String(j.priority||"").toLowerCase());
   return special&&bufferAvailable?"buffer":"woop";
 }
 export function validImage(raw){
@@ -82,3 +82,6 @@ export async function reconcile(provider,id,env,fetcher=fetch){
 }
 // A persistent ledger MUST atomically claim the message and persist submission intent
 // before submit(). An unknown outcome is never blindly retried or sent via another provider.
+
+// Fetch only approved card paths via private archive service binding; never open website access.
+export function archiveMediaFetcher(env){return (url,init={})=>{if(!validImage(url)||!env.ARCHIVE_MEDIA)throw new DeliveryError("image_unavailable");return env.ARCHIVE_MEDIA.fetch(new Request("https://archive.internal"+new URL(url).pathname,{method:"GET",signal:init.signal,redirect:"manual"}))}}
