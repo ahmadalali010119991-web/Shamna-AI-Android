@@ -21,12 +21,12 @@ async function responseJson(r,submission=false){
  try{return await r.json()}catch{throw new DeliveryError(submission?"unknown":"temporary")}
 }
 async function request(fetcher,url,init,submission=false){
- let r;try{r=await fetcher(url,{...init,redirect:"error",signal:AbortSignal.timeout(25000)})}catch{throw new DeliveryError(submission?"unknown":"temporary")};
+ let r;try{r=await fetcher(url,{...init,redirect:"manual",signal:AbortSignal.timeout(25000)})}catch{throw new DeliveryError(submission?"unknown":"temporary")};
  return responseJson(r,submission)
 }
 async function loadImage(url,fetcher){
  if(!validImage(url))throw new DeliveryError("rejected");
- let r;try{r=await fetcher(url,{redirect:"error",signal:AbortSignal.timeout(20000)})}catch{throw new DeliveryError("temporary")}
+ let r;try{r=await fetcher(url,{redirect:"manual",signal:AbortSignal.timeout(20000)})}catch{throw new DeliveryError("temporary")}
  const mime=(r.headers.get("content-type")||"").split(";")[0];
  if(!r.ok||!["image/jpeg","image/png"].includes(mime))throw new DeliveryError("image_unavailable");
  const limit=10*1024*1024;const declared=Number(r.headers.get("content-length")||0);
