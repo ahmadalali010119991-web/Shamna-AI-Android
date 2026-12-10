@@ -1,0 +1,88 @@
+// Separate Cloudflare worker. No Telegram mutation; disabled by default.
+import {postgres} from './pg.mjs';
+import {route,prepareMedia,submit,reconcile,DeliveryError} from './facebook-delivery.mjs';
+const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
+const q=(sql,text,args=[])=>sql.unsafe(text,args);
+function normalized(j){
+ const tags=Array.isArray(j.hashtags)?j.hashtags.filter(x=>typeof x==='string'&&/^#[^\s#]{1,120}$/u.test(x)):[];
+ const text=String(j.text||'').trim();return {...j,text:[text,[...new Set(tags)].filter(x=>!text.includes(x)).join(' ')].filter(Boolean).join('\n\n')};
+}
+function ready(j){
+ if(j.hasVideo===true||/video|reel|mixed/i.test(String(j.mediaKind||'')))return 'manual_video';
+ if(j.imageExpected===true&&(j.mediaRightsVerified!==true||!Number.isInteger(j.expectedCount)||j.expectedCount<1||j.images?.length!==j.expectedCount))return 'hold';
+ return route(j);
+}
+async function claim(sql){
+ return sql.begin(async tx=>{
+   await q(tx,"select pg_advisory_xact_lock(1343527822)");
+   const [c]=await q(tx,"select * from midan_facebook.control where id");
+   if(!c?.enabled)return null;
+   // Expired sends are ambiguous. Never automatically resubmit.
+   await q(tx,"update midan_facebook.outbox set state='unknown',diagnostic='expired_send_lease',updated_at=now() where state='sending' and lease_until<now()");
+   await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
+   await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_news n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
+   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer from midan_facebook.outbox");
+   if(usage.daily>=c.page_daily_limit)return null;
+   const [r]=await q(tx,"select o.message_id,o.job from midan_facebook.outbox o where state='pending' and next_check<=now() order by case when o.job->>'priority' in ('urgent','critical','important') then 0 else 1 end,o.message_id for update skip locked limit 1");
+   if(!r)return null;
+   const [fresh]=await q(tx,"select job from midan_facebook.confirmed_news where message_id=$1",[r.message_id]);
+   const job=normalized(fresh?.job||r.job);
+   const policy=fresh?ready(job):'hold';
+   if(policy==='hold'||policy==='manual_video'){
+      await q(tx,"update midan_facebook.outbox set state=$1,diagnostic=$2,updated_at=now() where message_id=$3",[policy,fresh?'policy':'withdrawn_or_unconfirmed',r.message_id]);
+      return {skip:true}
+   }
+   const provider=route(job,usage.buffer<c.buffer_30d_limit);
+   const attempt=crypto.randomUUID();
+   await q(tx,"update midan_facebook.outbox set job=$1::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),state='preparing',lease_until=now()+interval '10 minutes',updated_at=now() where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id]);
+   return {messageId:r.message_id,job,provider,attempt}
+ });
+}
+async function update(sql,r,state,diagnostic=null,receipt=null){
+ await q(sql,"update midan_facebook.outbox set state=$1,diagnostic=$2,provider_id=coalesce($3,provider_id),external_url=coalesce($4,external_url),next_check=now()+interval '5 minutes',updated_at=now(),lease_until=null where message_id=$5 and attempt=$6::uuid",[state,diagnostic,receipt?.id||null,receipt?.externalUrl||null,r.messageId,r.attempt]);
+}
+async function deliver(sql,r,env){
+ let ids;
+ try{ids=await prepareMedia(r.job,r.provider,env)}catch(e){await update(sql,r,'hold',e instanceof DeliveryError?e.kind:'media_failed');return}
+ // Publication intent persisted before external call.
+ const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_news where message_id=$1) returning message_id",[r.messageId,r.attempt]);
+ if(!claimed.length)return;
+ let receipt;
+ try{receipt=await submit(r.job,r.provider,ids,env)}catch(e){
+   // Do not switch providers after rejection or ambiguous delivery.
+   const k=e instanceof DeliveryError?e.kind:'unknown';
+   await update(sql,r,k==='unknown'?'unknown':'hold',k);
+   return;
+ }
+ await update(sql,r,receipt.state,null,receipt);
+}
+async function poll(sql,env){
+ const rows=await q(sql,"select message_id,provider,provider_id,attempt,checks from midan_facebook.outbox where state='submitted' and provider_id is not null and next_check<=now() and checks<3 order by next_check limit 3");
+ for(const r of rows){
+   const reserved=await q(sql,"update midan_facebook.outbox set checks=checks+1,next_check=now()+interval '10 minutes' where message_id=$1 and state='submitted' and checks=$2 returning checks",[r.message_id,r.checks]);
+   if(!reserved.length)continue;
+   try{const p=await reconcile(r.provider,r.provider_id,env);
+    if(p.state!=='submitted')await update(sql,{messageId:r.message_id,attempt:r.attempt},p.state,null,p);
+   }catch{/* provider read failure never re-submits */}
+ }
+}
+export async function run(env){
+ if(!env.WOOPSOCIAL_API_KEY||!env.BUFFER_API_KEY||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
+ const sql=db(env);
+ try{
+   const [c]=await q(sql,"select enabled from midan_facebook.control where id");
+   if(!c?.enabled)return {state:'disabled'};
+   await poll(sql,env);
+   const start=Date.now();let processed=0;
+   for(let i=0;i<5&&Date.now()-start<20000;i++){const r=await claim(sql);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
+   return {state:'ok',processed};
+ }finally{await sql.end({timeout:2})}
+}
+export default {
+ async fetch(req,env){
+  const u=new URL(req.url);
+  if(req.method!=='GET'||u.pathname!=='/health'||u.search)return new Response(null,{status:404});
+  return Response.json({configured:Boolean(env.WOOPSOCIAL_API_KEY&&env.BUFFER_API_KEY),liveSwitch:env.FACEBOOK_LIVE==='1'},{headers:{'cache-control':'no-store'}});
+ },
+ async scheduled(controller,env,ctx){ctx.waitUntil(run(env).catch(()=>console.log('midan-facebook run deferred')))}
+};
