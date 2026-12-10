@@ -1,0 +1,84 @@
+// Independent Facebook delivery adapter. No Telegram mutation. No credentials in source.
+export const IDS=Object.freeze({page:"1343527822187968",woop:"204727252389199872",project:"204726143981453312",buffer:"6b1b2ce15ead0a865d8a3489",org:"6b1b2a31a418c28a3d820030"});
+const ARCHIVE="https://midan-archive.midan-khabar.workers.dev";
+export function route(j, bufferAvailable=true){
+  if(!j || !/^[1-9]\d{0,15}$/.test(String(j.messageId)) || j.confirmed!==true) return "hold";
+  if(j.hasVideo===true || /video|reel|mixed/i.test(String(j.mediaKind||""))) return "manual_video";
+  if(typeof j.text!=="string"||!j.text.trim())return "hold";
+  if(j.imageExpected===true && (!Array.isArray(j.images)||!j.images.length))return "hold";
+  if(Array.isArray(j.images)&&j.images.some(x=>!validImage(x)))return "hold";
+  const special=["rates","awareness"].includes(j.kind)||["urgent","critical","important","عاجل","هام"].includes(String(j.priority||"").toLowerCase());
+  return special&&bufferAvailable?"buffer":"woop";
+}
+export function validImage(raw){
+ try{const u=new URL(raw);return u.origin===ARCHIVE&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/media\/(?:final-cards\/[a-f0-9]{64}\.(?:jpg|jpeg|png)|awareness\/[1-9]\d?\.png|channel\/[1-9]\d*\/photo(?:\/[1-9]\d*)?)$/.test(u.pathname)}catch{return false}
+}
+export class DeliveryError extends Error{constructor(kind){super(kind);this.kind=kind}}
+const safeId=(x)=>{if(!/^[a-zA-Z0-9_-]{1,120}$/.test(String(x||"")))throw new DeliveryError("unknown");return String(x)};
+const headers=(key)=>{if(!key)throw new DeliveryError("unconfigured");return {"Authorization":"Bearer "+key}};
+async function responseJson(r,submission=false){
+ if(!r.ok){if(r.status===429)throw new DeliveryError("rate_limited");if([400,401,403,404,413,415,422].includes(r.status))throw new DeliveryError("rejected");throw new DeliveryError(submission?"unknown":"temporary");}
+ try{return await r.json()}catch{throw new DeliveryError(submission?"unknown":"temporary")}
+}
+async function request(fetcher,url,init,submission=false){
+ let r;try{r=await fetcher(url,{...init,redirect:"error",signal:AbortSignal.timeout(25000)})}catch{throw new DeliveryError(submission?"unknown":"temporary")};
+ return responseJson(r,submission)
+}
+async function loadImage(url,fetcher){
+ if(!validImage(url))throw new DeliveryError("rejected");
+ let r;try{r=await fetcher(url,{redirect:"error",signal:AbortSignal.timeout(20000)})}catch{throw new DeliveryError("temporary")}
+ const mime=(r.headers.get("content-type")||"").split(";")[0];
+ if(!r.ok||!["image/jpeg","image/png"].includes(mime))throw new DeliveryError("image_unavailable");
+ const limit=10*1024*1024;const declared=Number(r.headers.get("content-length")||0);
+ if(declared>limit)throw new DeliveryError("image_unavailable");
+ const reader=r.body?.getReader();if(!reader)throw new DeliveryError("image_unavailable");
+ let n=0,parts=[];try{while(true){const {done,value}=await reader.read();if(done)break;n+=value.byteLength;if(n>limit){await reader.cancel();throw new DeliveryError("image_unavailable")}parts.push(value)}}finally{reader.releaseLock()}
+ if(!n)throw new DeliveryError("image_unavailable");
+ return {blob:new Blob(parts,{type:mime}),name:mime==="image/png"?"midan.png":"midan.jpg"};
+}
+export async function uploadWoop(image,env,fetcher=fetch){
+ const f=new FormData();f.append("file",image.blob,image.name);
+ const r=await request(fetcher,"https://api.woopsocial.com/v1/media?projectId="+IDS.project,{method:"POST",headers:headers(env.WOOPSOCIAL_API_KEY),body:f});
+ return safeId(r.mediaId)
+}
+export async function uploadBuffer(image,env,fetcher=fetch){
+ const r=await request(fetcher,"https://uploads.buffer.com/uploads",{method:"POST",headers:{...headers(env.BUFFER_API_KEY),"Tus-Resumable":"1.0.0","Content-Type":"application/offset+octet-stream","Upload-Length":String(image.blob.size),"Upload-Metadata":"filename "+btoa(image.name)+",organizationId "+btoa(IDS.org)},body:image.blob});
+ if(r.status!=="ready")throw new DeliveryError("image_unavailable");
+ return safeId(r.id)
+}
+export async function prepareMedia(job,provider,env,fetcher=fetch,imageFetcher=fetcher){
+ const ids=[];for(const url of job.images||[]){const img=await loadImage(url,imageFetcher);ids.push(await (provider==="buffer"?uploadBuffer:uploadWoop)(img,env,fetcher))}
+ return ids
+}
+export function woopBody(job,ids){
+ return {content:[{text:job.text,...(ids.length?{media:ids.map(mediaId=>({type:"MEDIA_LIBRARY",mediaId}))}:{})}],schedule:{type:"PUBLISH_NOW"},autoDeleteMediaAfterPublish:ids.length>0,socialAccounts:[{platform:"FACEBOOK",postType:ids.length?"IMAGE":"TEXT_ONLY",socialAccountId:IDS.woop}]}
+}
+export function bufferMutation(job,ids){
+ const assets=ids.map(id=>"{image:{id:"+JSON.stringify(id)+"}}").join(",");
+ return "mutation { createPost(input:{text:"+JSON.stringify(job.text)+",channelId:"+JSON.stringify(IDS.buffer)+",schedulingType:automatic,mode:shareNow,metadata:{facebook:{type:post}},assets:["+assets+"]}){... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }";
+}
+export async function submit(job,provider,ids,env,fetcher=fetch){
+ if(provider==="woop"){
+   const r=await request(fetcher,"https://api.woopsocial.com/v1/posts",{method:"POST",headers:{...headers(env.WOOPSOCIAL_API_KEY),"Content-Type":"application/json"},body:JSON.stringify(woopBody(job,ids))},true);
+   const child=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
+   return {id:safeId(r.id),state:child?.deliveryStatus==="PUBLISHED"?"published":"submitted",externalUrl:child?.externalPostUrl||null}
+ }
+ if(provider!=="buffer")throw new DeliveryError("unconfigured");
+ const r=await request(fetcher,"https://api.buffer.com",{method:"POST",headers:{...headers(env.BUFFER_API_KEY),"Content-Type":"application/json"},body:JSON.stringify({query:bufferMutation(job,ids)})},true);
+ const p=r.data?.createPost?.post;if(!p){throw new DeliveryError(r.data?.createPost?.message?"rejected":"unknown")}
+ return {id:safeId(p.id),state:p.status==="sent"?"published":"submitted",externalUrl:p.externalLink||null}
+}
+export async function reconcile(provider,id,env,fetcher=fetch){
+ safeId(id);
+ if(provider==="woop"){
+ const r=await request(fetcher,"https://api.woopsocial.com/v1/posts/"+id,{headers:headers(env.WOOPSOCIAL_API_KEY)});
+ const p=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
+ return {state:p?.deliveryStatus==="PUBLISHED"?"published":p?.deliveryStatus==="FAILED"?"failed":"submitted",externalUrl:p?.externalPostUrl||null};
+ }
+ if(provider!=="buffer")throw new DeliveryError("unconfigured");
+ const r=await request(fetcher,"https://api.buffer.com",{method:"POST",headers:{...headers(env.BUFFER_API_KEY),"Content-Type":"application/json"},body:JSON.stringify({query:"query { post(input:{id:"+JSON.stringify(id)+"}){id status externalLink} }"})});
+ const p=r.data?.post;if(!p)throw new DeliveryError("temporary");
+ return {state:p.status==="sent"?"published":p.status==="error"?"failed":"submitted",externalUrl:p.externalLink||null};
+}
+// A persistent ledger MUST atomically claim the message and persist submission intent
+// before submit(). An unknown outcome is never blindly retried or sent via another provider.
