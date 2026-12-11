@@ -7,10 +7,14 @@ export function route(j, bufferAvailable=true){
   if(typeof j.text!=="string"||!j.text.trim())return "hold";
   if(j.imageExpected===true && (!Array.isArray(j.images)||!j.images.length))return "hold";
   if(Array.isArray(j.images)&&j.images.some(x=>!validImage(x)))return "hold";
+  if(Array.isArray(j.images)&&j.images.some(x=>scheduledImage(x)&&(!['rates','awareness'].includes(j.kind)||x!==scheduledImageUrl(j.messageId))))return 'hold';
   const special=["rates","awareness"].includes(j.kind)||["urgent","critical","important","high","عاجل","هام"].includes(String(j.priority||"").toLowerCase());
   return special&&bufferAvailable?"buffer":"woop";
 }
+export function scheduledImageUrl(id){return 'https://publisher.internal/internal/facebook-scheduled-photo/'+String(id)}
+function scheduledImage(raw){try{const u=new URL(raw);return u.origin==='https://publisher.internal'&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/internal\/facebook-scheduled-photo\/[1-9]\d{0,14}$/.test(u.pathname)}catch{return false}}
 export function validImage(raw){
+ if(scheduledImage(raw))return true;
  try{const u=new URL(raw);return u.origin===ARCHIVE&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/media\/(?:final-cards\/[a-f0-9]{64}\.(?:jpg|jpeg|png)|awareness\/[1-9]\d?\.png|channel\/[1-9]\d*\/photo(?:\/[1-9]\d*)?)$/.test(u.pathname)}catch{return false}
 }
 export class DeliveryError extends Error{constructor(kind){super(kind);this.kind=kind}}
@@ -53,9 +57,9 @@ export async function prepareMedia(job,provider,env,fetcher=fetch,imageFetcher=f
 export function woopBody(job,ids){
  return {content:[{text:job.text,...(ids.length?{media:ids.map(mediaId=>({type:"MEDIA_LIBRARY",mediaId}))}:{})}],schedule:{type:"PUBLISH_NOW"},autoDeleteMediaAfterPublish:ids.length>0,socialAccounts:[{platform:"FACEBOOK",postType:ids.length?"IMAGE":"TEXT_ONLY",socialAccountId:IDS.woop}]}
 }
-export function bufferMutation(job,ids){
+export function bufferMutation(job,ids,draft=false){
  const assets=ids.map(id=>"{image:{id:"+JSON.stringify(id)+"}}").join(",");
- return "mutation { createPost(input:{text:"+JSON.stringify(job.text)+",channelId:"+JSON.stringify(IDS.buffer)+",schedulingType:automatic,mode:shareNow,metadata:{facebook:{type:post}},assets:["+assets+"]}){... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }";
+ return "mutation { createPost(input:{text:"+JSON.stringify(job.text)+",channelId:"+JSON.stringify(IDS.buffer)+",schedulingType:automatic,mode:"+(draft?"addToQueue,saveToDraft:true":"shareNow")+",metadata:{facebook:{type:post}},assets:["+assets+"]}){... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }";
 }
 export async function submit(job,provider,ids,env,fetcher=fetch){
  if(provider==="woop"){
@@ -84,4 +88,4 @@ export async function reconcile(provider,id,env,fetcher=fetch){
 // before submit(). An unknown outcome is never blindly retried or sent via another provider.
 
 // Fetch only approved card paths via private archive service binding; never open website access.
-export function archiveMediaFetcher(env){return (url,init={})=>{if(!validImage(url)||!env.ARCHIVE_MEDIA)throw new DeliveryError("image_unavailable");return env.ARCHIVE_MEDIA.fetch(new Request("https://archive.internal"+new URL(url).pathname,{method:"GET",signal:init.signal,redirect:"manual"}))}}
+export function archiveMediaFetcher(env){return (url,init={})=>{if(!validImage(url)||!env.ARCHIVE_MEDIA)throw new DeliveryError("image_unavailable");const u=new URL(url);if(scheduledImage(url)){if(!env.SCHEDULED_MEDIA)throw new DeliveryError('image_unavailable');return env.SCHEDULED_MEDIA.fetch(new Request(url,{method:'GET',signal:init.signal,redirect:'manual'}))}return env.ARCHIVE_MEDIA.fetch(new Request("https://archive.internal"+u.pathname,{method:"GET",signal:init.signal,redirect:"manual"}))}}
