@@ -62,6 +62,7 @@ export function bufferMutation(job,ids,draft=false){
  return "mutation { createPost(input:{text:"+JSON.stringify(job.text)+",channelId:"+JSON.stringify(IDS.buffer)+",schedulingType:automatic,mode:"+(draft?"addToQueue,saveToDraft:true":"shareNow")+",metadata:{facebook:{type:post}},assets:["+assets+"]}){... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }";
 }
 export async function submit(job,provider,ids,env,fetcher=fetch){
+ if(!Array.isArray(ids)||!ids.length||ids.some(x=>typeof x!=="string"||!x.trim()))throw new DeliveryError("image_required");
  if(provider==="woop"){
    const r=await request(fetcher,"https://api.woopsocial.com/v1/posts",{method:"POST",headers:{...headers(env.WOOPSOCIAL_API_KEY),"Content-Type":"application/json"},body:JSON.stringify(woopBody(job,ids))},true);
    const child=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
