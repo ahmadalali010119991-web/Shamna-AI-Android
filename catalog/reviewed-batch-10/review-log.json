@@ -1,0 +1,122 @@
+{
+  "attempts": [
+    {
+      "id": "p034-cop-1",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p034-cop-2",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p034-ec-13",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p034-ec-12",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p025-sybiha",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p025-oman14",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p027-us-52362526088",
+      "source": "https://www.flickr.com/photos/statephotos/52362526088/",
+      "licenseId": [
+        "8"
+      ],
+      "original": "https://live.staticflickr.com/65535/52362526088_f1d9a28d3d_o.jpg",
+      "size": [
+        1024,
+        935
+      ],
+      "sha256": "8c9b2a711de317acd8e80e2bc342df6d03e3d7f45ec41d39375cbf6828abcbd0"
+    },
+    {
+      "id": "p027-us-52361353402",
+      "source": "https://www.flickr.com/photos/statephotos/52361353402/",
+      "licenseId": [
+        "8"
+      ],
+      "original": "https://live.staticflickr.com/65535/52361353402_44a1eaca70_o.jpg",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p025-uk2018",
+      "source": "https://www.flickr.com/photos/foreignoffice/38805257935/",
+      "licenseId": [
+        "4"
+      ],
+      "original": "https://live.staticflickr.com/4632/38805257935_057731216d_o.jpg",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p034-lb2025",
+      "source": "https://www.flickr.com/photos/93339309@N06/54271437019/",
+      "licenseId": [
+        "0"
+      ],
+      "error": "No permitted image license from Flickr file metadata"
+    },
+    {
+      "id": "p034-davos26",
+      "source": "https://www.flickr.com/photos/rhcjo/55055360684/",
+      "licenseId": [
+        "0"
+      ],
+      "error": "No permitted image license from Flickr file metadata"
+    },
+    {
+      "id": "p034-nawaf-unga26",
+      "source": "https://audiovisual.ec.europa.eu/en/media/photo/P-070489/00-13",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/04/89/P-070489_00-13_01-ORIGINAL-603001.jpg",
+      "size": [
+        8256,
+        5504
+      ],
+      "sha256": "37af052c1fc0a8c65bd7a3c1e129b34b036065cd979ff320dd8a69129d235509"
+    },
+    {
+      "id": "ec-original12",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/04/89/P-070489_00-12_01-ORIGINAL-825309.jpg",
+      "sha256": "506cc194c5e58224cf8e5c673097d4863e89bda41078dd51469d18c0e477cc82",
+      "note": "Interrupted transfer; contact sheet showed overlapping individuals."
+    },
+    {
+      "id": "ec-med14",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/04/89/P-070489_00-14_03-MED-753968.jpg",
+      "sha256": "d6e8ff1480f73c8a4e16f8d4c76ebd0cb118660cd27c0a1297a4c887a65269b5",
+      "note": "Only 799×532."
+    },
+    {
+      "id": "ec-high14",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/04/89/P-070489_00-14_02-HIGH-548216.jpg",
+      "sha256": "30a99eb9ec2ca0e973a3f43bbee6b13ddfad5b9eaa9354b145953dc66d6827e4",
+      "note": "Only 1200×799; needs original, not upscale."
+    }
+  ],
+  "approvedSources": [
+    "p034-nawaf-unga26"
+  ],
+  "excluded": {
+    "p034-cop-1": "HTTP Error 429: Too Many Requests",
+    "p034-cop-2": "HTTP Error 429: Too Many Requests",
+    "p034-ec-13": "HTTP Error 429: Too Many Requests",
+    "p034-ec-12": "HTTP Error 429: Too Many Requests",
+    "p025-sybiha": "HTTP Error 429: Too Many Requests",
+    "p025-oman14": "HTTP Error 429: Too Many Requests",
+    "p027-us-52362526088": "Below native size threshold 1080×1920.",
+    "p027-us-52361353402": "HTTP Error 429: Too Many Requests",
+    "p025-uk2018": "HTTP Error 429: Too Many Requests",
+    "p034-lb2025": "No permitted image license from Flickr file metadata",
+    "p034-davos26": "No permitted image license from Flickr file metadata",
+    "ec-original12": "Interrupted transfer; contact sheet showed overlapping individuals.",
+    "ec-med14": "Only 799×532.",
+    "ec-high14": "Only 1200×799; needs original, not upscale."
+  }
+}
