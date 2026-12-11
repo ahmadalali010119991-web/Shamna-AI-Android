@@ -33,7 +33,7 @@ def fetch_json(open_request, *, deadline, clock=time.monotonic, wall=time.time, 
             if ex.code not in (429,503):raise
             retry=ex.headers.get('Retry-After') if ex.headers else None
             reason='HTTP '+str(ex.code)
-        wait=max(5*(2**attempt),retry_seconds(retry,wall))
+        wait=max(5*(2**attempt),retry_seconds(retry,wall()))
         if attempt+1>=attempts or clock()+wait+1>=deadline:
             raise SourceCooldown(reason+'; retry deferred')
         print(reason+'; respecting retry interval '+str(round(wait,1))+'s',flush=True)
