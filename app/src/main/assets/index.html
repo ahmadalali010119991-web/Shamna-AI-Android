@@ -113,8 +113,6 @@ function localPhoto(e,thumb=false){if(e.data)return e.data;if(e.localAsset&&nati
 try{const raw=nativeLibraryV2?MidanNative.libraryLoadV2():window.MidanNative&&typeof MidanNative.libraryLoad==='function'?MidanNative.libraryLoad():localStorage.getItem('midan-library-v1');if(nativeLibraryV2&&(!raw||raw==='null'))throw Error('load');const a=JSON.parse(raw||'[]');if(!Array.isArray(a))throw Error('load');userLibrary=a.filter(x=>typeof x.name==='string'&&isLocal(x)).map(e=>{if(!e.country){const hits=curated.filter(c=>norm(c.name)===norm(e.name));if(hits.length===1)return {...e,country:hits[0].country};}return e;});}catch(e){libraryStorageError=true;}
 
 for(const name of countryNames){for(const id of ['libraryCountry','newCountry']){const o=document.createElement('option');o.value=name;o.textContent=name;$(id).append(o);}}
-const libraryPending=new Map();let librarySerial=0;
-window.midanLibraryResult=(id,result)=>{const p=libraryPending.get(id);if(p){clearTimeout(p.timer);libraryPending.delete(id);result.ok?p.resolve(result.data):p.reject(Error(result.error));}};
 function libraryMessage(t){$('libraryInfo').textContent=t;}
 function norm(s){return String(s||'').normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').toLowerCase().trim();}
 function personKey(e){return norm(e.name)+'|'+(e.country||'')+'|'+e.category;}
@@ -125,11 +123,6 @@ function entries(){const groups=new Map();for(const e of [...curated,...userLibr
 
 let pageSize=30,portraitObserver=null,libraryGeneration=0;
 const portraitCache=new Map();let galleryPerson=null,galleryEpoch=0;const photoKinds={statement:'تصريح / مؤتمر',meeting:'لقاء / اجتماع',field:'زيارة / نشاط',formal:'صورة رسمية',general:'صورة عامة'};
-function remotePortrait(e,thumb){return new Promise((resolve,reject)=>{
- if(!window.MidanNative||typeof MidanNative.catalogPhoto!=='function'){reject(Error('native only'));return;}
- const id=String(++librarySerial),timer=setTimeout(()=>{libraryPending.delete(id);reject(Error('timeout'));},90000);
- libraryPending.set(id,{resolve,reject,timer});try{MidanNative.catalogPhoto(id,e.id,e.title||'',!!thumb);}catch(err){clearTimeout(timer);libraryPending.delete(id);reject(err);}
-});}
 async function portraitData(e,thumb){
  if(isLocal(e))return {data:localPhoto(e,thumb)};
  if(e.asset){
@@ -137,8 +130,7 @@ async function portraitData(e,thumb){
   if(window.MidanNative){if(typeof MidanNative.catalogAsset!=='function')throw Error('catalog asset reader unavailable');const data=MidanNative.catalogAsset(e.id,!!thumb);if(!data)throw Error('catalog asset missing');return {data,...metadata};}
   return {data:'portraits/'+e.id+(thumb?'-thumb':'')+'.jpg',...metadata};
  }
- if(e.category==='person')throw Error('unscreened remote person image');
- return remotePortrait(e,thumb);
+ throw Error('local catalog photo unavailable');
 }
 async function fillPortrait(e,img,placeholder,generation){
  try{let p=portraitCache.get(e.id);if(!p){p=portraitData(e,true);portraitCache.set(e.id,p);if(portraitCache.size>80)portraitCache.delete(portraitCache.keys().next().value);}const r=await p;if(!r?.data)throw Error('missing');if(generation!==libraryGeneration||!img.isConnected)return;img.src=r.data;img.hidden=false;placeholder.hidden=true;img.onerror=()=>{img.hidden=true;placeholder.hidden=false;placeholder.textContent='تعذر عرض الصورة';};}
@@ -188,9 +180,12 @@ function persistLibrary(next){
  return next;
 }
 async function decodeData(data){const img=new Image();img.src=data;await img.decode();return img;}
-async function fetchLibrary(e){if(e.category==='person'&&!isLocal(e)&&!e.asset)throw Error('unscreened remote person image');if(e.title||e.asset){const r=await portraitData(e,false);if(!r?.data)throw Error('no photo');Object.assign(e,{author:r.author||e.author,license:r.license||e.license,licenseUrl:r.licenseUrl||e.licenseUrl,source:r.source||e.source,restrictions:r.restrictions||e.restrictions});return r.data;}if(isLocal(e))return localPhoto(e);if(window.MidanNative&&typeof MidanNative.libraryPhoto==='function'){return new Promise((resolve,reject)=>{const id=String(++librarySerial),timer=setTimeout(()=>{libraryPending.delete(id);reject(Error('timeout'));},30000);libraryPending.set(id,{resolve,reject,timer});try{MidanNative.libraryPhoto(id,e.id);}catch(err){clearTimeout(timer);libraryPending.delete(id);reject(err);}});}
- const endpoint='https://commons.wikimedia.org/w/api.php?action=query&titles='+encodeURIComponent('File:'+e.file)+'&prop=imageinfo&iiprop=url&format=json&origin=*';const res=await fetch(endpoint,{signal:AbortSignal.timeout(12000)});if(!res.ok)throw Error('metadata');const data=await res.json(),url=Object.values(data.query.pages)[0]?.imageinfo?.[0]?.url;if(!url||!url.startsWith('https://upload.wikimedia.org/'))throw Error('url');const p=await fetch(url,{signal:AbortSignal.timeout(15000)});if(!p.ok)throw Error('photo');const b=await p.blob();if(b.size>10_000_000||!b.type.startsWith('image/'))throw Error('photo');return dataURL(b);}
-async function chooseLibrary(e){if(e.mediumPreview){libraryMessage('هذه صورة للمعاينة فقط، ولا تدخل ضمن مكتبة الصور عالية الدقة.');return;}if(e.soloExcluded||(e.category==='person'&&!isLocal(e)&&e.soloScreen!=='single-frontal-no-separate-profile'&&e.editorialSoloVerified!==true)){libraryMessage('الصورة غير مجتازة لشرط ظهور الشخصية منفردة. اختر صورة أخرى.');return;}if(e.quarantined){libraryMessage('الصورة مستبعدة لعدم تأكيد مصدرها. اختر صورة أخرى.');return;}if(!e.file&&!isLocal(e)&&!e.title&&!e.asset){openLibraryEditor(e);libraryMessage('أضف صورة حقيقية لهذا الاسم. لا توجد صورة افتراضية غير موثقة.');return;}
+async function fetchLibrary(e){
+ const r=await portraitData(e,false);if(!r?.data)throw Error('no local photo');
+ Object.assign(e,{author:r.author||e.author,license:r.license||e.license,licenseUrl:r.licenseUrl||e.licenseUrl,source:r.source||e.source,restrictions:r.restrictions||e.restrictions});
+ return r.data;
+}
+async function chooseLibrary(e){if(e.mediumPreview){libraryMessage('هذه صورة للمعاينة فقط، ولا تدخل ضمن مكتبة الصور عالية الدقة.');return;}if(e.soloExcluded||(e.category==='person'&&!isLocal(e)&&e.soloScreen!=='single-frontal-no-separate-profile'&&e.editorialSoloVerified!==true)){libraryMessage('الصورة غير مجتازة لشرط ظهور الشخصية منفردة. اختر صورة أخرى.');return;}if(e.quarantined){libraryMessage('الصورة مستبعدة لعدم تأكيد مصدرها. اختر صورة أخرى.');return;}if(!isLocal(e)&&!e.asset){openLibraryEditor(e);libraryMessage('أضف صورة حقيقية لهذا الاسم. لا توجد صورة افتراضية غير موثقة.');return;}
  const ticket=++seq,slot=librarySlot;libraryMessage('جاري تجهيز الصورة…');try{let data=await fetchLibrary(e);const img=await decodeData(data);if(ticket!==seq||$('imageMode').value!=='library'||slot!==librarySlot)return;
  img.midanIllustration=e.synthetic===true;
  if(slot===2){if(templateMode!=='official')return;setSecond(img,data,e.name,[e.author,e.license].filter(Boolean).join(' · '),[e.source,e.licenseUrl].filter(Boolean).join(' | '),true);libraryMessage('تم اختيار الصورة الثانية.');return;}
