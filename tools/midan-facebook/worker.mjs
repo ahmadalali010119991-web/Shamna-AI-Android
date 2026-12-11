@@ -2,7 +2,7 @@
 import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
 import {mediaProbe} from './media-probe.mjs';
-import {requiresStudio,prepareStudioMedia,studioProbe} from './studio-render.mjs';
+import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
@@ -45,6 +45,7 @@ async function claim(sql,env){
      if(r.studio_attempts>=6){await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='studio_retry_exhausted',updated_at=now() where message_id=$1",[r.message_id]);return {skip:true}}
      const [t]=await q(tx,"select title from midan_facebook.studio_news_input where message_id=$1",[r.message_id]);
      job.studioText=fresh.job.text;job.studioTitle=t?.title||'';
+     job.text=normalized({...job,text:editorialText(job).caption}).text;
    }
    const provider=route(job,usage.buffer<c.buffer_30d_limit);
    const attempt=crypto.randomUUID();
@@ -67,7 +68,7 @@ async function deliver(sql,r,env){
  }
  if(!Array.isArray(ids)||ids.length===0||ids.length!==(r.studio?1:r.job.images.length)){await update(sql,r,'hold','image_required');return}
  // Publication intent persisted before external call.
- const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob)]);
+ const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) and (not $4::boolean or coalesce((select title from midan_facebook.studio_news_input where message_id=$1),'')=$5::text) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob),r.studio,r.job.studioTitle||'']);
  if(!claimed.length){await update(sql,r,'hold','withdrawn_or_changed');return;}
  let receipt;
  try{receipt=await submit(r.job,r.provider,ids,env)}catch(e){
