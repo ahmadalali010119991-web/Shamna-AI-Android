@@ -61,11 +61,11 @@ async function claim(sql,env){
  });
 }
 async function update(sql,r,state,diagnostic=null,receipt=null){
- await q(sql,"update midan_facebook.outbox set state=$1,diagnostic=$2,provider_id=coalesce($3,provider_id),external_url=coalesce($4,external_url),next_check=now()+interval '5 minutes',updated_at=now(),lease_until=null where message_id=$5 and attempt=$6::uuid",[state,diagnostic,receipt?.id||null,receipt?.externalUrl||null,r.messageId,r.attempt]);
+ await q(sql,"update midan_facebook.outbox set state=$1,diagnostic=$2,provider_id=coalesce($3,provider_id),external_url=coalesce($4,external_url),next_check=now()+case when $1='submitted' then interval '1 minute' else interval '5 minutes' end,updated_at=now(),lease_until=null where message_id=$5 and attempt=$6::uuid",[state,diagnostic,receipt?.id||null,receipt?.externalUrl||null,r.messageId,r.attempt]);
 }
 async function deliver(sql,r,env){
  let ids;
- try{ids=r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env))}catch(e){
+ try{ids=r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env,r.job))}catch(e){
    const reason=e instanceof DeliveryError?e.kind:'media_failed';
    if(r.studio&&r.studioAttempts<6&&!['studio_input','studio_text_overflow'].includes(reason)){
      const delay=[2,5,15,30,60][r.studioAttempts-1]||60;
@@ -89,7 +89,7 @@ async function deliver(sql,r,env){
 async function poll(sql,env){
  const rows=await q(sql,"select message_id,provider,provider_id,attempt,checks from midan_facebook.outbox where state='submitted' and provider_id is not null and next_check<=now() and checks<3 order by next_check limit 3");
  for(const r of rows){
-   const reserved=await q(sql,"update midan_facebook.outbox set checks=checks+1,next_check=now()+interval '10 minutes' where message_id=$1 and state='submitted' and checks=$2 returning checks",[r.message_id,r.checks]);
+   const reserved=await q(sql,"update midan_facebook.outbox set checks=checks+1,next_check=now()+case when checks=0 then interval '2 minutes' else interval '5 minutes' end where message_id=$1 and state='submitted' and checks=$2 returning checks",[r.message_id,r.checks]);
    if(!reserved.length)continue;
    try{const p=await reconcile(r.provider,r.provider_id,env);
     if(p.state!=='submitted')await update(sql,{messageId:r.message_id,attempt:r.attempt},p.state,null,p);
@@ -103,9 +103,9 @@ export async function run(env){
    const [c]=await q(sql,"select enabled from midan_facebook.control where id");
    if(!c?.enabled)return {state:'disabled'};
    await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));
-   await poll(sql,env);
    const start=Date.now();let processed=0;
    for(let i=0;i<5&&Date.now()-start<20000;i++){const r=await claim(sql,env);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
+   await poll(sql,env);
    return {state:'ok',processed};
  }finally{await sql.end({timeout:2})}
 }
