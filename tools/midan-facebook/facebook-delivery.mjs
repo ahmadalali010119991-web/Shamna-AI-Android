@@ -89,4 +89,20 @@ export async function reconcile(provider,id,env,fetcher=fetch){
 // before submit(). An unknown outcome is never blindly retried or sent via another provider.
 
 // Fetch only approved card paths via private archive service binding; never open website access.
-export function archiveMediaFetcher(env){return (url,init={})=>{if(!validImage(url)||!env.ARCHIVE_MEDIA)throw new DeliveryError("image_unavailable");const u=new URL(url);if(scheduledImage(url)){if(!env.SCHEDULED_MEDIA)throw new DeliveryError('image_unavailable');return env.SCHEDULED_MEDIA.fetch(new Request(url,{method:'GET',signal:init.signal,redirect:'manual'}))}return env.ARCHIVE_MEDIA.fetch(new Request("https://archive.internal"+u.pathname,{method:"GET",signal:init.signal,redirect:"manual"}))}}
+export function archiveMediaFetcher(env,job=null){return async (url,init={})=>{
+ if(!validImage(url)||!env.ARCHIVE_MEDIA)throw new DeliveryError("image_unavailable");
+ const u=new URL(url);
+ if(scheduledImage(url)){if(!env.SCHEDULED_MEDIA)throw new DeliveryError('image_unavailable');return env.SCHEDULED_MEDIA.fetch(new Request(url,{method:'GET',signal:init.signal,redirect:'manual'}))}
+ if(job?.kind==='awareness'&&job.awarenessAssetId!=null){
+  const id=job.awarenessAssetId,size=job.awarenessBytes,sha=job.awarenessSha256;
+  if(!Number.isInteger(id)||id<1||id>53||!Number.isInteger(size)||size<8||size>8388608||!(/^[a-f0-9]{64}$/).test(sha)||u.pathname!=='/media/awareness/'+id+'.png')throw new DeliveryError('image_unavailable');
+  const r=await env.ARCHIVE_MEDIA.fetch(new Request('https://archive.internal/media/awareness-original/'+id+'.png',{method:'GET',signal:init.signal,redirect:'manual'}));
+  if(!r.ok||r.headers.get('content-type')?.split(';')[0]!=='image/png'||Number(r.headers.get('content-length'))!==size||!r.body){await r.body?.cancel();throw new DeliveryError('image_unavailable')}
+  const bytes=new Uint8Array(size),reader=r.body.getReader();let n=0;
+  try{for(;;){const x=await reader.read();if(x.done)break;if(n+x.value.length>size){await reader.cancel();throw new DeliveryError('image_unavailable')}bytes.set(x.value,n);n+=x.value.length}}finally{reader.releaseLock()}
+  const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(n!==size||actual!==sha||![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))throw new DeliveryError('image_unavailable');
+  return new Response(bytes,{headers:{'content-type':'image/png','content-length':String(size),'cache-control':'no-store'}})
+ }
+ return env.ARCHIVE_MEDIA.fetch(new Request("https://archive.internal"+u.pathname,{method:"GET",signal:init.signal,redirect:"manual"}))
+}}
