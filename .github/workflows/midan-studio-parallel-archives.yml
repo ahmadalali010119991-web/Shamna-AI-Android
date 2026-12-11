@@ -8,12 +8,12 @@ permissions:
   actions: read
 jobs:
   collect:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[parallel-archives]')
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[parallel-archives]') || contains(github.event.head_commit.message, '[eu-cards]')
     strategy:
       fail-fast: false
       max-parallel: 3
       matrix:
-        source: [eu, uk, az]
+        source: ${{ fromJSON(contains(github.event.head_commit.message, '[eu-cards]') && '["eu"]' || '["eu","uk","az"]') }}
     concurrency:
       group: midan-independent-archive-${{ matrix.source }}
       cancel-in-progress: false
@@ -35,13 +35,22 @@ jobs:
           python3 -m pip install 'Pillow>=11,<14' 'requests>=2.32,<3' 'beautifulsoup4>=4.12,<5'
           python3 -m py_compile catalog/independent_official_archives.py
           PYTHONPATH=catalog python3 - <<'PY'
-          from independent_official_archives import named, safe
+          from independent_official_archives import named, safe, eu_cards
+          from bs4 import BeautifulSoup
           p=[dict(id='p027',name='أيمن الصفدي',title='Ayman Safadi'),dict(id='p001',name='أحمد الشرع',title='Ahmed al-Sharaa')]
           assert named('Ayman Al Safadi, Minister for Foreign Affairs',p)==['p027']
           assert named('Ahmed al-Sharaa with Ayman Safadi',p)==['p027','p001']
           assert named('Unidentified speaker',p)==[]
           assert not safe('https://ec.europa.eu.evil.example/a.jpg','eu')
           assert safe('https://ec.europa.eu/avservices/repository/photo/a.jpg','eu')
+          album='P-068684'
+          page='https://audiovisual.ec.europa.eu/en/media/photo/'+album
+          photo='https://ec.europa.eu/avservices/repository/photo/06/86/84/P-068684_00-03_03-MED-540922.jpg'
+          html='<section><article><img src="'+photo+'"><h2>Ursula von der Leyen</h2></article><article><img src="https://ec.europa.eu/avservices/repository/photo/06/86/84/P-068684_00-04_04-MED-540922.jpg"><h2>Other subject</h2></article></section>'
+          cards=list(eu_cards(BeautifulSoup(html,'html.parser'),page,album))
+          assert len(cards)==2 and cards[0][1]=='Ursula von der Leyen' and cards[0][3]==[photo]
+          assert all(not card[4] for card in cards), 'No generic license inferred'
+          assert not list(eu_cards(BeautifulSoup('<div><h2>Album title</h2><h2>Unrelated caption</h2><img src="'+photo+'"></div>','html.parser'),page,album)), 'Ambiguous cards rejected'
           PY
       - name: Collect exact source-linked native HD candidates
         run: |
