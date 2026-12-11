@@ -1,0 +1,52 @@
+name: Midan Studio exact original OPCW archive
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acquire:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[opcw-originals]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    concurrency:
+      group: midan-opcw-originals
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-editorial-review-1.8.19-reviewed-48811918673
+          run-id: 48811918673
+          github-token: ${{ github.token }}
+          path: coverage-input
+      - name: Validate exact source parser and unchanged image gate
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3' 'requests>=2.32,<3' 'beautifulsoup4>=4.12,<5'
+          python3 -m py_compile catalog/acquire_exact_opcw_archive.py
+          PYTHONPATH=catalog python3 - <<'PY'
+          from acquire_exact_opcw_archive import *
+          ident='54367136871'
+          name=PREFIX+' ('+ident+').jpg'
+          page=COMMONS+urllib.parse.quote(name.replace(' ','_'))
+          url='https://upload.wikimedia.org/wikipedia/commons/d/dc/'+urllib.parse.quote(name.replace(' ','_'))
+          html='<div class="mw-filepage-content"><table class="fileinfotpl-type-information"><tr><td id="fileinfotpl_desc">Description</td><td>H.E. Mr Asaad al-Shaibani addresses EC-108.</td></tr><tr><td id="fileinfotpl_aut">Author</td><td>OPCW</td></tr><tr><td>Source</td><td><a href="https://www.flickr.com/photos/opcw/'+ident+'/">Original</a></td></tr></table><div class="licensetpl"><a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></div></div><div class="fullImageLink"><a href="'+url+'">Original</a></div>'
+          assert parse(BeautifulSoup(html,'html.parser'),page,ident)['originalUrl']==url
+          for wrong in [html.replace('by/2.0','by-nc/2.0'),html.replace('Asaad al-Shaibani','Unidentified person'),html.replace('upload.wikimedia.org','upload.wikimedia.org.evil.example')]:
+              try:parse(BeautifulSoup(wrong,'html.parser'),page,ident)
+              except ValueError:pass
+              else:raise AssertionError('unsafe source was accepted')
+          PY
+      - name: Retrieve exact original files and screen native solo compositions
+        run: python3 catalog/acquire_exact_opcw_archive.py --coverage coverage-input/coverage.json --out opcw-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Midan-Studio-opcw-original-review-${{ github.run_id }}
+          path: opcw-review/
+          if-no-files-found: warn
+          retention-days: 30
