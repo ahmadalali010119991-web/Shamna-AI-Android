@@ -1,0 +1,38 @@
+{
+  "runId": 48710972632,
+  "artifactId": 16486136923,
+  "catalogSha256": "6f4b17b46e3ee643cc057292da85ada81809a9525239464d932f62db80bbb7ba",
+  "reviewMethod": "All 24 original images decoded and inspected in full-frame downscaled panels; exact full and thumbnail bytes matched catalog SHA256. Source title, license, attribution and native dimensions retained.",
+  "approved": [
+    "b003-v1",
+    "b005-v1",
+    "b005-v2",
+    "b005-v3",
+    "b006-v1",
+    "b007-v1",
+    "b008-v1",
+    "b009-v1",
+    "b010-v1",
+    "b011-v1",
+    "b011-v2",
+    "b012-v2",
+    "b012-v3",
+    "b013-v2",
+    "b014-v1",
+    "b014-v2",
+    "b014-v3",
+    "b015-v1",
+    "b015-v2",
+    "b016-v1",
+    "b016-v2"
+  ],
+  "holds": {
+    "b012-v1": "Pumpjack too small in broad distant landscape",
+    "b013-v1": "Subject too distant and obscured by darkness and fog",
+    "b014-v4": "Soft distracting monochrome foreground; retain clearer crop pictures"
+  },
+  "historicalOnly": [
+    "b016-v1",
+    "b016-v2"
+  ]
+}
