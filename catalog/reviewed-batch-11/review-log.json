@@ -1,0 +1,162 @@
+{
+  "attempts": [
+    {
+      "id": "museum-main",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/17/Damascus_National_Museum_exterior_view_%282%29_-_2009-12.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Damascus_National_Museum_exterior_view_(2)_-_2009-12.jpg",
+      "size": [
+        3700,
+        2100
+      ],
+      "sha256": "09597fc576b5790bfe351d76f8103c044f94616cbf7c29b78229759d1d89967b"
+    },
+    {
+      "id": "museum-front-alt",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fd/View_onto_Damascus_National_Museum.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:View_onto_Damascus_National_Museum.JPG",
+      "size": [
+        3648,
+        2736
+      ],
+      "sha256": "0afb14a0066fd2a3c5e62936b9892dbafb94f2e887f92bf4e5d410642ee6b424"
+    },
+    {
+      "id": "museum-old",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Damascus-National-Museum.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Damascus-National-Museum.JPG",
+      "size": [
+        2048,
+        1536
+      ],
+      "sha256": "908a8233d4e1b8ef5b82f6a0b214a73d6430a58ed7b9f248a25877e910d2fcfe"
+    },
+    {
+      "id": "aleppo-museum",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/61/Entrance_of_the_National_Museum_Aleppo_Syria.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Entrance_of_the_National_Museum_Aleppo_Syria.jpg",
+      "size": [
+        2272,
+        1704
+      ],
+      "sha256": "fd7feca6f79b62a7b24758dc3073b8e1b676cb7c24a57b91df6369451579956b"
+    },
+    {
+      "id": "aleppo-museum-alt",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/24/National_Museum_of_Aleppo.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:National_Museum_of_Aleppo.jpg",
+      "size": [
+        604,
+        453
+      ],
+      "sha256": "9e36ffde517b7be57186c72016ac742bea57a07d8bad40248e4f6e1e3e01f1a7"
+    },
+    {
+      "id": "hejaz-station",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a6/Damascus_Hejaz_railway_station_7630.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Damascus_Hejaz_railway_station_7630.jpg",
+      "size": [
+        2832,
+        4256
+      ],
+      "sha256": "765a6bc2caa2c92db20597a76491ee705a6721ccea847299dae5f6676f8177c8"
+    },
+    {
+      "id": "hejaz-alt",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/78/Hejaz_Railway_Station.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:Hejaz_Railway_Station.JPG",
+      "size": [
+        4288,
+        3216
+      ],
+      "sha256": "d5810379f401a7ed37f7b2f4a9ece98a582c354486fb8f7e896082df59bedbc1"
+    },
+    {
+      "id": "aleppo-station",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f1/Aleppo_Bagdad-Railway-Station.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Aleppo_Bagdad-Railway-Station.jpg",
+      "size": [
+        2592,
+        1944
+      ],
+      "sha256": "f7e4ab34ee936195283a8fedb7daef0293e0e317d733e578fff5a0e2329c9a5d"
+    },
+    {
+      "id": "aleppo-serail",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/67/Aleppo_Governorate_Building_or_Grand_Serail_9029.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Aleppo_Governorate_Building_or_Grand_Serail_9029.jpg",
+      "size": [
+        4256,
+        2832
+      ],
+      "sha256": "7a2224a760647f7c787203aa86efdf09f37e2cd372b251cb9fa1922996cf75d2"
+    },
+    {
+      "id": "latakia-port",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a5/Latakia._Looking_across_the_harbour_to_the_town_%28from_the_S.%29_LOC_matpc.03548.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Latakia._Looking_across_the_harbour_to_the_town_(from_the_S.)_LOC_matpc.03548.jpg",
+      "size": [
+        5779,
+        4266
+      ],
+      "sha256": "bd3d4d35ece52dcd33190d4d9f82c48e2a6c81219b22f9195ccbffd5f531b72a"
+    },
+    {
+      "id": "hejaz-facade",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/64/Damascus-Hejaz_station.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Damascus-Hejaz_station.jpg",
+      "size": [
+        2048,
+        1536
+      ],
+      "sha256": "cc5dc4e9096bbcb134df6e6e532da9066438e53111c82fb089819fec20a84a1d"
+    },
+    {
+      "id": "hejaz-7625",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/38/Damascus_Hejaz_railway_station_7625.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Damascus_Hejaz_railway_station_7625.jpg",
+      "size": [
+        4256,
+        2832
+      ],
+      "sha256": "8841f5352c7dc46cd7eef0044b2d55e3d6a1682114902c9e9616e3d75b68eccd"
+    },
+    {
+      "id": "hejaz-arabic",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/7d/%D9%85%D8%AD%D8%B7%D8%A9_%D8%A7%D9%84%D8%AD%D8%AC%D8%A7%D8%B2_%D9%81%D9%8A_%D8%AF%D9%85%D8%B4%D9%82.JPG",
+      "source": "https://commons.wikimedia.org/wiki/File:%D9%85%D8%AD%D8%B7%D8%A9_%D8%A7%D9%84%D8%AD%D8%AC%D8%A7%D8%B2_%D9%81%D9%8A_%D8%AF%D9%85%D8%B4%D9%82.JPG",
+      "size": [
+        3264,
+        2448
+      ],
+      "sha256": "f5b7278303882afa6998737e74d0b3a197b76bf3aba331efc98bec445290c7ab"
+    },
+    {
+      "id": "aleppo-atrium",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/31/Atrio_stazione_di_Aleppo.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Atrio_stazione_di_Aleppo.jpg",
+      "size": [
+        1996,
+        2736
+      ],
+      "sha256": "4e9a255a108c76aed964c9e41f0e66d35b080e3f28c0022a13157ea6249c8b31"
+    }
+  ],
+  "approvedSources": [
+    "museum-main",
+    "aleppo-museum",
+    "aleppo-serail",
+    "aleppo-station",
+    "hejaz-facade"
+  ],
+  "excluded": {
+    "museum-front-alt": "Distant elevated view; chose clearer main façade.",
+    "museum-old": "Same landmark view as selected, smaller.",
+    "aleppo-museum-alt": "Only 604×453 px.",
+    "hejaz-station": "Interior ceiling detail, not the exterior.",
+    "hejaz-alt": "Date stamp and heavy foreground traffic; chose whole frontal exterior.",
+    "latakia-port": "Two separate composite negatives from 1936, not suitable to represent present-day harbour.",
+    "hejaz-7625": "Historic interior; not selected for exterior entry.",
+    "hejaz-arabic": "Slanted partial close-up; preferred wide exterior.",
+    "aleppo-atrium": "Interior; selected exterior for same station."
+  }
+}
