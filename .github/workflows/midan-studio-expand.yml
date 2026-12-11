@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   expand:
-    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[expand-catalog]') || contains(github.event.head_commit.message, '[catalog-release]'))
+    if: github.event_name == 'workflow_dispatch' || (contains(github.event.head_commit.message, '[expand-catalog]') || contains(github.event.head_commit.message, '[catalog-release]') || contains(github.event.head_commit.message, '[merge-government]'))
     runs-on: ubuntu-latest
     timeout-minutes: 65
     concurrency:
@@ -133,6 +133,7 @@ jobs:
           path: approved-baseline
       - name: Expand and audit source-linked photo groups
         env:
+          MERGE_ONLY: ${{ contains(github.event.head_commit.message, '[merge-government]') }}
           MIDAN_TARGET_NEW: '740'
           MIDAN_MAX_DOWNLOADS: '600'
           MIDAN_BATCH_SECONDS: '3000'
@@ -141,7 +142,87 @@ jobs:
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
           python3 -m unittest discover -s catalog -p test_language_portraits.py -v
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
-          python3 catalog/editorial_depicts.py
+          if [ "$MERGE_ONLY" = true ]; then
+            mkdir -p app/src/main/assets/portraits
+            cp -a previous/portraits/. app/src/main/assets/portraits/
+            cp previous/catalog-report.json catalog-report.json
+          else
+            python3 catalog/editorial_depicts.py
+          fi
+      - name: Recover independently reviewed original government photos
+        if: contains(github.event.head_commit.message, '[merge-government]')
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-government-original-review-48810530242
+          run-id: 48810530242
+          github-token: ${{ github.token }}
+          path: government-review
+      - name: Merge exact source and full-frame reviewed originals
+        if: contains(github.event.head_commit.message, '[merge-government]')
+        run: |
+          PYTHONPATH=catalog python3 - <<'PY'
+          import hashlib,json,pathlib,shutil
+          from PIL import Image
+          from solo_catalog import load_screen
+          from check_expansion_preservation import verify
+          root=pathlib.Path('.')
+          src=root/'government-review'
+          dst=root/'app/src/main/assets/portraits'
+          report_path=root/'catalog-report.json'
+          report=json.loads(report_path.read_text())
+          baseline=json.loads((root/'previous/catalog-report.json').read_text())
+          decisions={
+              'p075-gov-d7d9e2ccc896478f':('p075','addc73e021d55fa442f0adcaac93ee7cff20ac1437c7fdf3bf58f0e4679c95b3','9c6b6315045d68cdd1ca999627320c69c9452dc15e13109c9c5ccf0d5d053aae','https://www.whitehouse.gov/wp-content/uploads/2026/05/P20260505MR-0897.jpg','Molly Riley','Single speaker behind lectern; no additional visible people'),
+              'p076-gov-cae68423ef0c7426':('p076','c3a04bcf25472c2822045aa96885841f7dd8a1f683b812ae7528eb503abb783f','0c5938ecd5e7bd10dab9b429353526f99f013657155e178a1bc3664ab27305c2','https://www.whitehouse.gov/wp-content/uploads/2025/06/P20250610DT-1020.jpg','Daniel Torok','Single speaker in profile at lectern; no additional visible people')
+          }
+          def sha(p):return hashlib.sha256(p.read_bytes()).hexdigest()
+          def dhash(im):
+              a=list(im.convert('L').resize((9,8)).getdata())
+              return sum(1<<i for i in range(64) if a[(i//8)*9+i%8]>a[(i//8)*9+i%8+1])
+          screen=load_screen()
+          rows={r['id']:r for r in json.loads((src/'index.json').read_text())['records']}
+          groups={g['id']:g for g in report['groups']}
+          assert len(groups)==148
+          seen={v['id'] for g in groups.values() for v in g['variants']+g['legacy']}
+          active_hashes={sha(dst/(v['id']+'.jpg')) for g in groups.values() for v in g['variants']}
+          added=[]
+          for ident,(pid,full,thumb,url,author,note) in decisions.items():
+              row=rows[ident]
+              assert row['personId']==pid and row['originalUrl']==url and row['author']==author
+              assert row['sourceMetadataPassed'] is True and row['license']=='Public domain' and row['synthetic'] is False
+              assert row['licenseUrl']=='https://www.whitehouse.gov/copyright/' and row['source'].startswith('https://www.whitehouse.gov/gallery/')
+              assert row['derivative'] is False and row['crop'] is None
+              assert row['sha256']==full and row['thumbSha256']==thumb
+              assert sha(src/(ident+'.jpg'))==full and sha(src/(ident+'-thumb.jpg'))==thumb
+              g=groups[pid]
+              if ident in seen:
+                  old=next(v for v in g['variants'] if v['id']==ident)
+                  assert old['sha256']==full and old['thumbSha256']==thumb and old['editorialCompositionVerified'] is True
+                  continue
+              assert len(g['variants'])<5 and full not in active_hashes
+              with Image.open(src/(ident+'.jpg')) as im:
+                  im.load();assert im.size==(row['width'],row['height'])==(3000,2000)
+                  assert not screen(im.convert('RGB'),'general')
+                  sig=dhash(im)
+              for v in g['variants']:
+                  assert v.get('originalUrl')!=url
+                  with Image.open(dst/(v['id']+'.jpg')) as im:
+                      assert (sig^dhash(im)).bit_count()>6,'near duplicate of '+v['id']
+              for suffix in ('.jpg','-thumb.jpg'):
+                  dest=dst/(ident+suffix);assert not dest.exists()
+                  shutil.copyfile(src/(ident+suffix),dest)
+              v=dict(row,asset=True,kind='statement',sourceReview='exact official source caption and full-frame composition review',editorialCompositionVerified=True,editorialIdentityConfirmed=False,editorialSoloVerified=True,soloScreen='single-frontal-no-separate-profile',soloExcluded=False,quarantined=False,quality='reviewed',reviewRequired=True,reviewNote=note,approved=True)
+              g['variants'].append(v);seen.add(ident);active_hashes.add(full);added.append(ident)
+          counts={g['id']:len(g['variants']) for g in groups.values()}
+          active=[v for g in groups.values() for v in g['variants']]
+          report.update(coverage=counts,newPhotos=sum(counts.values()),peopleWithNew=sum(n>0 for n in counts.values()),peopleWithFive=sum(n==5 for n in counts.values()),sourceCoverage=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active)),perPersonReviewCoverage={g['id']:dict(candidates=len(g['variants']),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in g['variants']),missing=5-len(g['variants'])) for g in groups.values()})
+          report['governmentReviewMerged']=added
+          verify(baseline,report,dst)
+          assert all(len(g['variants'])<=5 for g in groups.values())
+          assert all(v.get('sourceMetadataPassed') is True and v.get('editorialCompositionVerified') is True for v in active)
+          report_path.write_text(json.dumps(report,ensure_ascii=False,indent=2))
+          print('Merged exact reviewed government originals:',added,'total:',report['newPhotos'],'missing:',740-report['newPhotos'],flush=True)
+          PY
       - name: Guard previously approved portraits before packaging
         run: |
           python3 catalog/check_expansion_preservation.py --baseline approved-baseline/catalog-report.json --expanded catalog-report.json --photos app/src/main/assets/portraits
