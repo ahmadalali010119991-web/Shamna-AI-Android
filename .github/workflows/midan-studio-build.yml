@@ -56,8 +56,8 @@ jobs:
       - name: Recover exact reviewed institutional catalog
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-institution-catalog-expanded-48746288951
-          run-id: 48746288951
+          name: Midan-Studio-institution-catalog-expanded-48760083536
+          run-id: 48760083536
           github-token: ${{ github.token }}
           path: institution-input
       - name: Recover source-audited official portrait ledger
@@ -235,8 +235,8 @@ jobs:
       - name: Restore previous institutional asset checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-institution-catalog-expanded-48746288951
-          run-id: 48746288951
+          name: Midan-Studio-institution-catalog-expanded-48760083536
+          run-id: 48760083536
           github-token: ${{ github.token }}
           path: institution-previous
       - name: Screen exact public institution photos
