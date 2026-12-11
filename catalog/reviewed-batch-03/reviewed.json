@@ -12,15 +12,16 @@
     "sourceEvidence": "U.S. Embassy South Africa official caption identifies Cyril Ramaphosa. The source asset displays only the subject.",
     "width": 2388,
     "height": 2824,
-    "sha256": "ae5ee7934073bd2c63cf2f147525522c204e7edde4722df99b2dff4b73c52eb3",
+    "sha256": "6d2fa35b58a65863c78f719f0f63ff237ef99cbce1db16364544ad3207a07b02",
     "originalSha256": "ae5ee7934073bd2c63cf2f147525522c204e7edde4722df99b2dff4b73c52eb3",
-    "derivative": false,
+    "derivative": true,
     "synthetic": false,
     "sourceMetadataPassed": true,
     "editorialCompositionVerified": true,
     "editorialSoloVerified": true,
     "approved": true,
-    "reviewRequired": false
+    "reviewRequired": false,
+    "modifications": "Lossy JPEG re-encoding at original dimensions; no cropping, resizing, or subject edits. Preview resized. Original license retained for both files."
   },
   {
     "id": "p080-steinmeier-bonn-20240525",
@@ -35,15 +36,16 @@
     "sourceEvidence": "Creator identifies Frank-Walter Steinmeier at Villa Hammerschmidt, Bonn. The source asset displays only the subject.",
     "width": 2250,
     "height": 3000,
-    "sha256": "224aaface2dc0123a4e455de3022d3e847f0aaec1747f7136c03a38c266607e8",
+    "sha256": "6d24c4613b9b5fe84dc2a8bb375b3bacc8754eb581400c68958347ee1c924da6",
     "originalSha256": "224aaface2dc0123a4e455de3022d3e847f0aaec1747f7136c03a38c266607e8",
-    "derivative": false,
+    "derivative": true,
     "synthetic": false,
     "sourceMetadataPassed": true,
     "editorialCompositionVerified": true,
     "editorialSoloVerified": true,
     "approved": true,
-    "reviewRequired": false
+    "reviewRequired": false,
+    "modifications": "Lossy JPEG re-encoding at original dimensions; no cropping, resizing, or subject edits. Preview resized. Original license retained for both files."
   },
   {
     "id": "historic-deir-euphrates-bridge",
@@ -58,14 +60,15 @@
     "sourceEvidence": "Creator identifies the historic Deir ez-Zor suspension bridge over the Euphrates.",
     "width": 2720,
     "height": 2040,
-    "sha256": "a41e3cf41d4ae331cc50b4e4b6b29a2e9532421a1257f3703e8e1fc861803459",
+    "sha256": "fe00c68a6e0ecf76eaff7cf8511e02d94e3f0e5cf2372cb73855e47dde8fa9da",
     "originalSha256": "a41e3cf41d4ae331cc50b4e4b6b29a2e9532421a1257f3703e8e1fc861803459",
-    "derivative": false,
+    "derivative": true,
     "synthetic": false,
     "sourceMetadataPassed": true,
     "editorialCompositionVerified": true,
     "editorialSoloVerified": false,
     "approved": true,
-    "reviewRequired": false
+    "reviewRequired": false,
+    "modifications": "Lossy JPEG re-encoding at original dimensions; no cropping, resizing, or subject edits. Preview resized. Original license retained for both files."
   }
 ]

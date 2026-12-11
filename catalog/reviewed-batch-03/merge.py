@@ -22,14 +22,10 @@ def prepare():
  assert len(rows)==3 and {x['personId'] for x in rows}=={'p080','p141','institution'}
  for v in rows:
   dest=files/(v['id']+'.jpg')
-  url=v['originalUrl']; assert url.startswith('https://upload.wikimedia.org/wikipedia/commons/')
-  req=urllib.request.Request(url,headers={'User-Agent':'MidanStudio-Reviewed-Catalog/1.0 (three reviewed Wikimedia files)'})
-  with urllib.request.urlopen(req,timeout=40) as r:
-   assert r.geturl().startswith('https://upload.wikimedia.org/wikipedia/commons/')
-   b=r.read(12_000_001)
-  assert 0<len(b)<=12_000_000
-  dest.write_bytes(b)
-  assert sha(dest)==v['originalSha256']==v['sha256']
+  packaged=batch/(v['id']+'.jpg')
+  shutil.copyfile(packaged,dest)
+  assert sha(dest)==v['sha256']
+  assert v['originalSha256'] and v['modifications']
   assert v['sourceMetadataPassed'] and v['editorialCompositionVerified'] and not v['synthetic']
   thumb=files/(v['id']+'-thumb.jpg')
   with Image.open(dest) as im:

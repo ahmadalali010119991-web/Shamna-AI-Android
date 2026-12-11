@@ -1,0 +1,75 @@
+{
+  "reviewedOriginals": 20,
+  "newPortraits": 2,
+  "newInstitutions": 1,
+  "rejected": [
+    [
+      "barrot",
+      "below native size"
+    ],
+    [
+      "barrot2",
+      "others visible; not a clean full-size crop"
+    ],
+    [
+      "jordan1",
+      "audience visible; no clean crop at target size"
+    ],
+    [
+      "jordan2",
+      "audience visible; face too small for a clean crop"
+    ],
+    [
+      "jordan3",
+      "below native size"
+    ],
+    [
+      "safadi",
+      "group at meeting; centered on room, not subject"
+    ],
+    [
+      "safadi2",
+      "below native size"
+    ],
+    [
+      "qatar",
+      "both group and below native size"
+    ],
+    [
+      "deir2",
+      "same bridge as selected and off-center composition"
+    ],
+    [
+      "stubb",
+      "separate people visible in both viable crops"
+    ],
+    [
+      "stubb2",
+      "group photo"
+    ],
+    [
+      "ram",
+      "below native size"
+    ],
+    [
+      "stein2",
+      "below native size"
+    ],
+    [
+      "jordan",
+      "group photo, too small for native crop"
+    ],
+    [
+      "jordan4",
+      "below native size"
+    ],
+    [
+      "qatar2",
+      "multiple people and overlapping handshake"
+    ],
+    [
+      "bashir",
+      "below native size and distant framing"
+    ]
+  ]
+}
