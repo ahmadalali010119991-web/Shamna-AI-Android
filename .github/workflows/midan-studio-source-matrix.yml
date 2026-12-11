@@ -1,0 +1,98 @@
+name: Midan Studio seven-source discovery queue
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  discovery:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[seven-source-discovery]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover latest completed coverage (no fallback to older checkpoint)
+        id: coverage
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          def api(path):return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+path]))
+          runs=api('actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100')['workflow_runs']
+          for r in sorted(runs,key=lambda r:r['created_at'],reverse=True):
+              items=[a for a in api('actions/runs/'+str(r['id'])+'/artifacts?per_page=100')['artifacts'] if a['name'].startswith('Midan-Studio-editorial-review-')]
+              if not items:continue
+              a=max(items,key=lambda a:a['created_at'])
+              if a['expired'] or r['id']<48768454420:raise SystemExit('Expired or outdated coverage')
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                  print('run='+str(r['id']),file=f);print('name='+a['name'],file=f)
+              break
+          else:raise SystemExit('No current coverage')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.coverage.outputs.name }}
+          run-id: ${{ steps.coverage.outputs.run }}
+          github-token: ${{ github.token }}
+          path: coverage-input
+      - name: Build a seven-source research queue and source-reviewed landing leads
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,urllib.parse,csv
+          def q(s):return urllib.parse.quote_plus(s)
+          seeds=json.loads(pathlib.Path('catalog/seed.json').read_text())
+          coverage={x['id']:x for x in json.loads(pathlib.Path('coverage-input/coverage.json').read_text())}
+          assert len(seeds)==len(coverage)==148 and set(coverage)=={p['id'] for p in seeds}
+          out=pathlib.Path('source-queue');out.mkdir(exist_ok=True)
+          rows=[]
+          for p in sorted(seeds,key=lambda p:(coverage[p['id']]['screened'],p['country']!='سورية',p['id'])):
+              active=coverage[p['id']]['screened']
+              assert isinstance(active,int) and 0<=active<=5
+              if active==5:continue
+              name=p['title'].split(' (')[0]
+              ar=p['name'];s='"'+name+'"'
+              # Search/navigation URLs only. No prohibited automated scraping or implication of license.
+              searches={
+                'pinterest':('https://www.pinterest.com/search/pins/?q='+q(ar+' '+name), 'discovery only; trace original'),
+                'google_images':('https://www.google.com/search?tbm=isch&q='+q(s+' portrait'), 'discovery only; trace original'),
+                'wikimedia_commons':('https://commons.wikimedia.org/w/index.php?search='+q(s)+'&title=Special:MediaSearch&type=image','existing automated exact-file review'),
+                'openverse':('https://openverse.org/search/image?q='+q(name),'existing API discovery; original license required'),
+                'government':('https://www.google.com/search?q='+q(s+' official photo (site:gov.uk OR site:state.gov OR site:gov OR site:gouv.fr OR site:gov.sy)'),'government source; item rights review'),
+                'international':('https://www.google.com/search?q='+q(s+' photo (site:audiovisual.ec.europa.eu OR site:media.un.org OR site:un.org OR site:europarl.europa.eu)'),'institutional source; item rights review'),
+                'licensed_media':('https://www.google.com/search?q='+q(s+' portrait (site:flickr.com OR site:europeana.eu OR site:loc.gov)'),'media library; explicit redistribution rights required')
+              }
+              for provider,(url,policy) in searches.items():
+                  rows.append(dict(personId=p['id'],name=ar,englishName=name,country=p['country'],current=active,missing=5-active,provider=provider,searchUrl=url,policy=policy,status='research_pending'))
+          assert len(rows)==7*sum(x['screened']<5 for x in coverage.values())
+          assert all(len({r['provider'] for r in rows if r['personId']==p['id']})==7 for p in seeds if coverage[p['id']]['screened']<5)
+          leads=[
+              {'personId':'p001','source':'international','originalPage':'https://audiovisual.ec.europa.eu/en/media/photo/P-068684','note':'Official event album, 2026-01-09; group photographs; inspect individual files and rights before any use'},
+              {'personId':'p002','source':'international','originalPage':'https://audiovisual.ec.europa.eu/en/media/photo/P-068684','note':'Official event album with named minister; no automatic solo approval'},
+              {'personId':'p001','source':'international','originalPage':'https://audiovisual.ec.europa.eu/en/media/photo/P-065139','note':'Official event album; inspect individual image and rights'},
+              {'personId':'p001','source':'international','originalPage':'https://audiovisual.ec.europa.eu/en/media/photo/P-070500','note':'Official UNGA album; inspect individual image and rights'},
+              {'personId':'p002','source':'government','originalPage':'https://www.flickr.com/photos/statephotos/55093856251/','note':'State Department original; check existing catalog, exact attribution and distinctness'},
+              {'personId':'p007','source':'government','originalPage':'https://www.gov.uk/government/news/foreign-secretary-meets-leader-of-the-syrian-white-helmets','note':'Official 2018 event; archive context; inspect actual photograph and rights'},
+              {'personId':'p007','source':'government','originalPage':'https://www.flickr.com/photos/foreignoffice/54633801357','note':'Official FCDO source; group context; inspect resolution, licensing and composition'},
+              {'personId':'p007','source':'international','originalPage':'https://www.flickr.com/photos/un_photo/54196898102/in/photostream','note':'UN Photo briefing; reuse permission not established; hold until checked'}
+          ]
+          for l in leads:
+              l.update(status='unverified-source-lead',reviewRequired=True,approved=False)
+          (out/'queue.json').write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          (out/'original-source-leads.json').write_text(json.dumps(leads,ensure_ascii=False,indent=2))
+          with (out/'queue.csv').open('w',encoding='utf-8-sig',newline='') as f:
+              w=csv.DictWriter(f,fieldnames=list(rows[0]));w.writeheader();w.writerows(rows)
+          report={'people':148,'peopleIncomplete':len(rows)//7,'missing':sum(5-x['screened'] for x in coverage.values()),'researchTasks':len(rows),'originalSourceLeads':len(leads),'approvedNewPhotos':0,'automaticSources':['wikimedia_commons','openverse'],'discoveryOnly':['pinterest','google_images'],'manualSourceReview':['government','international','licensed_media'],'rules':['verify original author and redistribution rights','no fabricated portraits','native resolution at least 1080 x 1920 on short/long axes','single person visible','distinct exact bytes and composition','do not promote without independent editorial review']}
+          (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2));print(json.dumps(report,ensure_ascii=False),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-seven-source-queue-${{ github.run_id }}
+          path: source-queue/
+          if-no-files-found: error
+          retention-days: 30
