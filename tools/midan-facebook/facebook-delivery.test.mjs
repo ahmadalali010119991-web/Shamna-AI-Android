@@ -159,3 +159,31 @@ test('awareness original rejects mismatched content length before reading',async
  const env={ARCHIVE_MEDIA:{fetch:async()=>new Response(new Uint8Array(13),{headers:{'content-type':'image/png','content-length':'13'}})}};
  await assert.rejects(archiveMediaFetcher(env,job)('https://midan-archive.midan-khabar.workers.dev/media/awareness/28.png'),e=>e.kind==='image_unavailable');
 });
+
+import {wakeFacebook} from './instant-wake-sender.mjs';
+import {hooks,patchModule} from './qa/instant-wake-source-patch.mjs';
+test('confirmed event sends only the message id to the private binding',async()=>{
+ const ids=[];const env={FACEBOOK_WAKE:{wake:async mid=>{ids.push(mid);return {accepted:true}}}};
+ assert.equal(await wakeFacebook(env,4217),true);
+ assert.equal(await wakeFacebook(env,'4218'),true);
+ for(const bad of [null,undefined,0,-1,'1e6','https://example.com','1'.repeat(16)])assert.equal(await wakeFacebook(env,bad),false);
+ assert.deepEqual(ids,['4217','4218']);
+});
+test('failed or absent event binding cannot fail Telegram confirmation',async()=>{
+ assert.equal(await wakeFacebook({},4217),false);
+ assert.equal(await wakeFacebook({FACEBOOK_WAKE:{wake:async()=>{throw Error('offline')}}},4217),false);
+ assert.equal(await wakeFacebook({FACEBOOK_WAKE:{wake:async()=>({accepted:false})}},4217),false);
+});
+test('confirmation hooks are unique, gated and reject unexpected source',()=>{
+ for(const [name,hook] of Object.entries(hooks)){
+  const patched=patchModule(name,'// existing\n'+hook.before+'\n// end');
+  assert.match(patched,/import \{wakeFacebook\}/);
+  assert.match(patched,/await wakeFacebook\(env,/);
+  assert.throws(()=>patchModule(name,patched));
+  assert.throws(()=>patchModule(name,hook.before+'\n'+hook.before));
+  assert.throws(()=>patchModule(name,'changed'));
+ }
+ assert.match(hooks['pg-sender.mjs'].after,/r\?\.state==='indexed'/);
+ assert.match(hooks['awareness-postgres.mjs'].after,/result.state==='sent'/);
+ assert.match(hooks['rates-postgres.mjs'].after,/out\[kind\]\?\.state==='sent'/);
+});
