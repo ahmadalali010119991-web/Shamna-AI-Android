@@ -1,0 +1,189 @@
+[
+  {
+    "id": "p033-aoun",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d2/Official_Portrait_of_the_President_of_the_Republic_of_Lebanon.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Official_Portrait_of_the_President_of_the_Republic_of_Lebanon.jpg",
+    "size": [
+      995,
+      1280
+    ],
+    "sha256": "6776b2fd72f7f0d8fe55f3faf395f4c896ee82b6e44a8af0892de503dfc92311",
+    "outcome": "995×1280 below native minimum"
+  },
+  {
+    "id": "p089-pfister-2025",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/9/93/Martin_Pfister_%282025%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Martin_Pfister_(2025).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "644befe2e24c98a401205ef7f16937253bc5dbfd2fff99ca12bc395fc37d5e13",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p089-pfister-2026",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/f/fb/Martin_Pfister_%282026%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Martin_Pfister_(2026).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "e6fce329b35f5ea8cff3454fd6b5b9d09f4ce577e5ce72c64d0d7dc9c9e21a72",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p089-pfister-mar2025",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/2/2f/20250311-Martin-Pfister.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:20250311-Martin-Pfister.jpg",
+    "size": [
+      3333,
+      1875
+    ],
+    "sha256": "7acaeefb3f2d30e4272941037649eb6223cc969aaff5591f366f74a6499f0e0c",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p088-jans-2026",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Beat_Jans_%282026%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Beat_Jans_(2026).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "9e5d095004df771e9143a6cb9963499b257dc5041c06ac279fc41ffb50ccacf6",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p086-rosti-2026",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Albert_R%C3%B6sti_%282026%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Albert_R%C3%B6sti_(2026).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "2ecdd0ee32e64a581939a8c691bc0c6f83c8901478cbb34fc5a6ac622cde55af",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p086-rosti-2023",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Albert_R%C3%B6sti_%282023%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Albert_R%C3%B6sti_(2023).jpg",
+    "size": [
+      3200,
+      4000
+    ],
+    "sha256": "0126e959da88258b2b30e338363e04679267a04d588e997e868e34916adfceb0",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p083-parmelin-2026",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Guy_Parmelin_%282026%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Guy_Parmelin_(2026).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "954d8f195bd8d2a174d77f4b6c4d659adbd4d5ad6287bfc2d4336c31b5a2ba3f",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p083-parmelin-2022",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/1/11/Guy_Parmelin_%282022%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Guy_Parmelin_(2022).jpg",
+    "size": [
+      2480,
+      2953
+    ],
+    "sha256": "3ef9647b0d61fe1f3935f0ed3284279cca4b7d9e2b0c6f0dd0782ef5cc28e0ae",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p083-parmelin-2023",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/8a/Guy_Parmelin_%282023%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Guy_Parmelin_(2023).jpg",
+    "size": [
+      3200,
+      4000
+    ],
+    "sha256": "28bb2f7c639940069eb48f62dced0a192672a1d30aa58412921744ab73c4f835",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p084-cassis-2026",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/7/77/Ignazio_Cassis_%282026%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ignazio_Cassis_(2026).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "17f89b32e25b86b0236800235ba37d8ce9a939791e377befa3be2ee413694fcd",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p084-cassis-2025",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/c/cb/Ignazio_Cassis_%282025%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ignazio_Cassis_(2025).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "eb0cc7ec78cd015da432f7ec208b047eb2306d9c15151edc74d7709e44111bca",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p084-cassis-2023",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/0/0a/Ignazio_Cassis_%282023%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Ignazio_Cassis_(2023).jpg",
+    "size": [
+      3200,
+      4000
+    ],
+    "sha256": "47d30345744a18c76160fcb4154e1aea582931338eab47aeed3fc8c01d1c2674",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p085-sutter-2022",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/d/d4/Karin_Keller-Sutter_%282022%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Karin_Keller-Sutter_(2022).jpg",
+    "size": [
+      2480,
+      2953
+    ],
+    "sha256": "afd4902475b72bcabcb858f5115a0fe0e646931e33845690b374792d53850966",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p085-sutter-2023",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Karin_Keller-Sutter_%282023%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Karin_Keller-Sutter_(2023).jpg",
+    "size": [
+      3200,
+      4000
+    ],
+    "sha256": "5a18e7b1f6660823c6495e128db871db403a2d8eed450d6fabe6217ffebbbb57",
+    "outcome": "Only two slots open; 2022 and 2025 selected as a more varied pair"
+  },
+  {
+    "id": "p085-sutter-2025",
+    "original": "https://upload.wikimedia.org/wikipedia/commons/8/80/Karin_Keller-Sutter_%282025%29.jpg",
+    "source": "https://commons.wikimedia.org/wiki/File:Karin_Keller-Sutter_(2025).jpg",
+    "size": [
+      6000,
+      4000
+    ],
+    "sha256": "f5e4a47f909289a9e510345fc8b29b5205aaf83bad6f669362f1b6a7a3e59954",
+    "outcome": "visual and source review passed; awaiting baseline collision check"
+  },
+  {
+    "id": "p027-safadi",
+    "original": "https://live.staticflickr.com/65535/53540997473_20dae9225c_o.jpg",
+    "source": "https://www.flickr.com/photos/vladars/53540997473/",
+    "size": [
+      1024,
+      683
+    ],
+    "sha256": "739cfc27abc374d7e3ad886cec8667912b8c1cb2d0ec61ec19af0edceaff327d",
+    "outcome": "1024×683 exact Flickr original returned; cannot use upscaled copy"
+  }
+]
