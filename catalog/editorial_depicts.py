@@ -14,7 +14,7 @@ prev=root/'previous';old=json.loads((prev/'catalog-report.json').read_text())
 byid={e['id']:e for e in seed};groups={e['id']:{'id':e['id'],'variants':[],'legacy':[]} for e in seed}
 agent='MidanStudio/structured-catalog (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)'
 limited=False;requests=0;download_count=0;max_downloads=min(600,max(1,int(os.environ.get('MIDAN_MAX_DOWNLOADS','300'))))
-target_new=min(100,max(1,int(os.environ.get('MIDAN_TARGET_NEW','100'))))
+target_new=min(sum(max(0,5-len(g['variants'])) for g in old['groups']),max(1,int(os.environ.get('MIDAN_TARGET_NEW','740'))))
 stats=collections.Counter();details=[];hashes=set()
 # Preserve existing bytes and move repeated-event pictures to the optional review section.
 demote={'p027-v3','p027-v4','p027-v5','p066-v3','p066-v4'}
@@ -61,7 +61,12 @@ def get(host,path,maxsize=8_000_000):
   if ex.code==429:limited=True;print('HTTP 429: stopping; Retry-After',ex.headers.get('Retry-After'),flush=True)
   raise
 def api(host,**params):
- return json.loads(get(host,'/w/api.php?'+urllib.parse.urlencode(dict(params,format='json'))))
+ data=json.loads(get(host,'/w/api.php?'+urllib.parse.urlencode(dict(params,format='json',maxlag=5))))
+ if 'error' in data:
+  global limited
+  if data['error'].get('code') in ('maxlag','ratelimited'):limited=True
+  raise ValueError('API: '+str(data['error'].get('code','error')))
+ return data
 def norm(x):return re.sub(r'\s+',' ',x.replace('_',' ')).strip().casefold()
 def val(m,k):return re.sub(r'\s+',' ',html.unescape(re.sub('<[^>]*>',' ',str(m.get(k,{}).get('value',''))))).strip()
 def safeurl(s,host):
@@ -651,6 +656,13 @@ def retry_distinct_frames():
      event_retry_ledger.add(marker)
   except Exception as ex:
    print('Distinct-frame metadata retry',str(ex)[:140],flush=True)
+# Bulk discovery gets a first pass before the slower per-person fallbacks.
+from bulk_portrait_discovery import discover as discover_bulk_portraits
+bulk_ledger={x for x in old.get('bulkPortraitLedger',[]) if isinstance(x,str) and x.startswith('v1|')}
+def bulk_durable(gid,source):
+ return (gid,source) in durable_attempts or any(v.get('source')==source for v in groups[gid]['variants']+groups[gid]['legacy']) or any(d.get('id')==gid and d.get('source')==source and d.get('reason') in quality_failures for d in details)
+bulk_queries=discover_bulk_portraits(seed,person_qids,api,getpages,metadata,eligible_caption,depicts_ids,resolve_objects,single_named_subject,object_cache,add,stop,bulk_durable,lambda gid:len(groups[gid]['variants']),bulk_ledger)
+print('Bulk canonical queries:',bulk_queries,'completed:',len(bulk_ledger),flush=True)
 from language_portraits import collect as collect_language_portraits
 language_ledger = {tuple(pair) for pair in old.get('languageLeadLedger', [])}
 collect_language_portraits([e for e in ranked() if len(groups[e['id']]['variants']) < 5],
@@ -730,6 +742,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(regionalPortraitLedger=[list(x) for x in sorted(regional_ledger)],regionalPortraitQueries=regional_queries,distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=24,nextSearchPhase=(start_phase+1)%24,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(bulkPortraitLedger=sorted(bulk_ledger),bulkPortraitQueries=bulk_queries,regionalPortraitLedger=[list(x) for x in sorted(regional_ledger)],regionalPortraitQueries=regional_queries,distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=24,nextSearchPhase=(start_phase+1)%24,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople','languageLeadLedger','distinctFrameRetryLedger')},flush=True)
