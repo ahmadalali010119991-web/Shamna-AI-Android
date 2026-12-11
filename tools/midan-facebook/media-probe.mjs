@@ -7,7 +7,15 @@ export async function mediaProbe(env){
  const q=(s,p=[])=>sql.unsafe(s,p);
  try{
   const c=await q("update midan_facebook.media_probe set state='running',started_at=now() where id and state='pending' returning id");
-  if(!c.length)return;
+  if(!c.length){
+   // A separately requested retry checks the renderer only, never creates a second draft.
+   const retry=await q("update midan_facebook.media_probe set rates_http=-1 where id and state='draft_verified' and rates_http is null returning id");
+   if(!retry.length)return;
+   let status=0,mime=null;
+   try{const r=await env.RATES_MEDIA.fetch(new Request('https://midan-card-preparation.internal/prepare-original-rate/fx',{signal:AbortSignal.timeout(26000)}));status=r.status;const x=(r.headers.get('content-type')||'').split(';')[0];mime=['image/png','application/json','text/html','text/plain'].includes(x)?x:null;await r.body?.cancel()}catch{}
+   await q("update midan_facebook.media_probe set rates_http=$1,rates_mime=$2 where id and state='draft_verified' and rates_http=-1",[status,mime]);
+   return;
+  }
   const check=async(fn)=>{try{
     const r=await fn();const mime=(r.headers.get('content-type')||'').split(';')[0];
     const safe=['image/jpeg','image/png','application/json','text/html','text/plain'].includes(mime)?mime:null;
