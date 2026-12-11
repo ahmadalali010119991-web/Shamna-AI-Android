@@ -1,8 +1,8 @@
 {
-  "runId": 48710972632,
-  "artifactId": 16486136923,
-  "catalogSha256": "6f4b17b46e3ee643cc057292da85ada81809a9525239464d932f62db80bbb7ba",
-  "reviewMethod": "All 24 original images decoded and inspected in full-frame downscaled panels; exact full and thumbnail bytes matched catalog SHA256. Source title, license, attribution and native dimensions retained.",
+  "runId": 48746288951,
+  "artifactId": 16502040172,
+  "catalogSha256": "a59b4d819328ce56814f39a433c0d2d97dedb55c6eb74aae1945a8221bda6b2f",
+  "reviewMethod": "Preserve previous 24 exact image and thumbnail bytes and recorded decisions. All nine new originals decoded; full-frame downscaled panels individually inspected, source titles, license and original dimensions checked. All 33 image and thumbnail SHA256 hashes matched the new catalog.",
   "approved": [
     "b003-v1",
     "b005-v1",
@@ -24,15 +24,27 @@
     "b015-v1",
     "b015-v2",
     "b016-v1",
-    "b016-v2"
+    "b016-v2",
+    "b012-v5",
+    "b012-v6",
+    "b012-v7",
+    "b018-v1",
+    "b019-v1",
+    "b020-v1"
   ],
   "holds": {
     "b012-v1": "Pumpjack too small in broad distant landscape",
     "b013-v1": "Subject too distant and obscured by darkness and fog",
-    "b014-v4": "Soft distracting monochrome foreground; retain clearer crop pictures"
+    "b014-v4": "Soft distracting monochrome foreground; retain clearer crop pictures",
+    "b012-v4": "Dark silhouette at sunset obscures the main equipment; clearer alternatives retained",
+    "b018-v2": "Refinery too distant and low contrast; foreground dominates",
+    "b018-v3": "Foreground house and smoke dominate the old industrial scene; retain clearer historical reference"
   },
   "historicalOnly": [
     "b016-v1",
-    "b016-v2"
+    "b016-v2",
+    "b018-v1",
+    "b019-v1",
+    "b020-v1"
   ]
 }
