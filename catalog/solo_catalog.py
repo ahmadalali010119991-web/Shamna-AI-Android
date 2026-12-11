@@ -233,6 +233,96 @@ def merge_incremental_1816(report,photos):
             count+=1
     return count
 
+# Live source audit and full-frame composition review 48750169083.
+SOURCE_EXCLUDED.update({
+    "p022-v6": "Multi-person event caption does not identify sole visible subject",
+    "p022-v7": "Other people visible and ambiguous multi-person source caption",
+    "p076-v23": "Foreground people obscure portrait; fails isolated composition",
+    "p124-v11": "Multi-person caption lacks specific individual attribution for this frame",
+    "p124-v12": "Visible nameplate conflicts with catalog attribution",
+    "p131-v16": "Two visible people, both named in source",
+    "p135-v11": "Two visible people, both named in source"
+})
+INCREMENTAL_REVIEW_1817={
+    "p014-v4": {
+        "personId": "p014",
+        "source": "https://commons.wikimedia.org/wiki/File:HRH_Prince_Mohammed_bin_Salman_Chairs_Extraordinary_Arab_and_Islamic_Summit_in_Riyadh_(2024).jpg",
+        "license": "CC BY-SA 4.0",
+        "width": 3200,
+        "height": 2353,
+        "sha256": "2d1c78355c927a4a2350c70a823fdad28c0fc5ab9f2d0b5332c3cf6f599a0b3b",
+        "thumbSha256": "da257c72821d95e66fbf29a12eb3e1d169ea8804c1aae409ee0d1c97b19ea713"
+    },
+    "p079-v22": {
+        "personId": "p079",
+        "source": "https://commons.wikimedia.org/wiki/File:Friedrich_Merz,_2025.06.26_(03).jpg",
+        "license": "Attribution",
+        "width": 2128,
+        "height": 3190,
+        "sha256": "c701d8704a01d187aef766a13e51f3721985330cee7c136471f6bc2733f371ed",
+        "thumbSha256": "f1681e8e3fbbec1314483993d9a1b2db81312251a566184582b4484df1059a24"
+    },
+    "p106-v16": {
+        "personId": "p106",
+        "source": "https://commons.wikimedia.org/wiki/File:Ulf_Kristersson_Bundeskanzleramt_2025.jpg",
+        "license": "CC BY-SA 4.0",
+        "width": 3200,
+        "height": 2133,
+        "sha256": "cc1bd3c78a95f784dc96ebe0646699b975055461e201d883ec29329987f3360a",
+        "thumbSha256": "a91cf8449c7d59e89e81e725181abe21bc8bc48e4c28177a8621fcdddd911c7f"
+    },
+    "p128-v6": {
+        "personId": "p128",
+        "source": "https://commons.wikimedia.org/wiki/File:Prabowo_Subianto_2024_official_portrait_(3x4_cropped).jpg",
+        "license": "Public domain",
+        "width": 2402,
+        "height": 3200,
+        "sha256": "efbcb302e3dfa0d93291c57ce9d989293aa572894892f6b5a46909b154a8eab1",
+        "thumbSha256": "bfd9059ef38784e5f6a7f7dad686312a1bb5f7bb2f8690f1d64f1ede1e2c8be8"
+    },
+    "p138-v16": {
+        "personId": "p138",
+        "source": "https://commons.wikimedia.org/wiki/File:Foto_oficial_de_Luiz_In%C3%A1cio_Lula_da_Silva_(cropped).jpg",
+        "license": "CC BY 2.0",
+        "width": 1708,
+        "height": 2400,
+        "sha256": "c465601e0f16ffc21270593ee015659ce4156e640141287f077f4cde62805b02",
+        "thumbSha256": "1a8660d3311eac5b2f3a41b54e6293a8b7b7f4d5e5b9f3677ae5ccb2ff8859bc"
+    },
+    "p145-v13": {
+        "personId": "p145",
+        "source": "https://commons.wikimedia.org/wiki/File:Official_Portrait_of_Ursula_von_der_Leyen_(3x4_cropped).jpg",
+        "license": "CC BY 4.0",
+        "width": 2402,
+        "height": 3200,
+        "sha256": "f0cf7509f91e125ad291abc6f3db381c31995b21f451e0b647a76c90c15f2c84",
+        "thumbSha256": "417d2344000ee30fec55fcf2b9081e510af0f89212092f8f558f48cf81a0d758"
+    },
+    "p146-v8": {
+        "personId": "p146",
+        "source": "https://commons.wikimedia.org/wiki/File:Antonio_Costa_Portrait_2024_(3x4_cropped1).jpg",
+        "license": "Attribution",
+        "width": 2399,
+        "height": 3200,
+        "sha256": "396b7c4f4b5a3891b3705f0693dc1bdbc6e709ac8d3796dc959c514c45e953cb",
+        "thumbSha256": "85e0e91ff2fd07deae8379964fcf54e5669c64a24166d1a55ede46278a3320a7"
+    }
+}
+
+def merge_incremental_1817(report,photos):
+    count=0
+    for group in report['groups']:
+        for v in group['variants']:
+            r=INCREMENTAL_REVIEW_1817.get(v['id'])
+            if not r or group['id']!=r['personId']:continue
+            if any(v.get(k)!=r[k] for k in ('source','license','width','height')):continue
+            if v.get('quarantined') or v.get('soloExcluded') or v.get('synthetic'):continue
+            paths=[(photos/(v['id']+suffix),r[key]) for suffix,key in (('.jpg','sha256'),('-thumb.jpg','thumbSha256'))]
+            if not all(p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==digest for p,digest in paths):continue
+            v.update(sourceMetadataPassed=True,sourceReview='Live source audit 48750169083; exact-byte full-frame composition review',editorialCompositionVerified=True,editorialIdentityConfirmed=False,reviewRequired=True,sha256=r['sha256'],thumbSha256=r['thumbSha256'])
+            count+=1
+    return count
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
@@ -354,6 +444,7 @@ def merge_source_reviews(report,photos):
     report['part4CompositionMerged']=merge(report,photos,PART4_LEDGER)
     report['part5CompositionMerged']=merge(report,photos,ROOT/'catalog/full_size_composition_part5.json')
     report['incremental1816Merged']=merge_incremental_1816(report,photos)
+    report['incremental1817Merged']=merge_incremental_1817(report,photos)
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
