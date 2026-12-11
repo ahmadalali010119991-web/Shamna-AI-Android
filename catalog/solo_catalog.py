@@ -214,6 +214,25 @@ for ident,reason in THUMBNAIL_HOLDS_1813.items():
 # p108-v12 and p129-v2 remain provisional until independent full-frame and source audit.
 SOURCE_EXCLUDED['p079-v23']='1.8.16 thumbnail review: two people at podium, not a solo portrait'
 
+# Independent incremental source audit and full-frame review, run 48746380279.
+SOURCE_EXCLUDED['p129-v2']='Irregular cutout and broad white margins reduce suitability for professional portrait layout'
+INCREMENTAL_REVIEW_1816={
+    'p108-v12':dict(personId='p108',source='https://commons.wikimedia.org/wiki/File:Mette_Frederiksen_(55042679535).jpg',license='CC BY-SA 4.0',width=3200,height=2286,sha256='246ab8ea585e38f91e6225e55dfa4ebf6b1a4d6a6d79c7c199a02f7b28259247',thumbSha256='d835d4ca675bb36e0c56193060dcfac77225740e0d7cf70cf75be61a99accd49')
+}
+def merge_incremental_1816(report,photos):
+    count=0
+    for group in report['groups']:
+        for v in group['variants']:
+            r=INCREMENTAL_REVIEW_1816.get(v['id'])
+            if not r or group['id']!=r['personId']:continue
+            if any(v.get(k)!=r[k] for k in ('source','license','width','height')):continue
+            if v.get('quarantined') or v.get('soloExcluded') or v.get('synthetic'):continue
+            paths=[(photos/(v['id']+suffix),r[key]) for suffix,key in (('.jpg','sha256'),('-thumb.jpg','thumbSha256'))]
+            if not all(p.is_file() and hashlib.sha256(p.read_bytes()).hexdigest()==digest for p,digest in paths):continue
+            v.update(sourceMetadataPassed=True,sourceReview='Independent live source audit 48746380279, exact source and bytes',editorialCompositionVerified=True,editorialIdentityConfirmed=False,reviewRequired=True,sha256=r['sha256'],thumbSha256=r['thumbSha256'])
+            count+=1
+    return count
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
@@ -334,6 +353,7 @@ def merge_source_reviews(report,photos):
     report['part3CompositionMerged']=merge_part3(report,photos)
     report['part4CompositionMerged']=merge(report,photos,PART4_LEDGER)
     report['part5CompositionMerged']=merge(report,photos,ROOT/'catalog/full_size_composition_part5.json')
+    report['incremental1816Merged']=merge_incremental_1816(report,photos)
     active=[v for g in report['groups'] for v in g['variants']]
 
     report['sourceCoverage']=dict(candidates=len(active),metadataConfirmed=sum(v.get('sourceMetadataPassed') is True for v in active),identityConfirmed=sum(v.get('editorialIdentityConfirmed') is True for v in active))
