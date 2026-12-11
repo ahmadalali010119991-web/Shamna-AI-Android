@@ -232,13 +232,20 @@ jobs:
         run: |
           node catalog/test_institutions.cjs
           python3 -m py_compile catalog/build_institutions.py catalog/merge_institutions.py
+      - name: Restore previous institutional asset checkpoint
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-institution-catalog
+          run-id: 47689926875
+          github-token: ${{ github.token }}
+          path: institution-previous
       - name: Screen exact public institution photos
         run: |
           python3 -m pip install 'Pillow>=11,<14'
           python3 catalog/build_institutions.py
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-institution-catalog
+          name: Midan-Studio-institution-catalog-expanded-${{ github.run_id }}
           path: institution-output/
           if-no-files-found: error
           retention-days: 30
