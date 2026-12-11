@@ -1,0 +1,37 @@
+name: Midan Studio offline runtime verification
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[offline-test]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node catalog/test_no_ai.cjs
+          node catalog/test_institutions.cjs
+          node catalog/test_geometry.cjs
+          node catalog/test_special.cjs
+          node catalog/test_asset_ids.cjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Compile Android debug without Internet permission
+        run: |
+          gradle --no-daemon :app:assembleDebug
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          B=$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)
+          test -x "$B"
+          "$B" dump permissions "$APK" | tee /tmp/studio-permissions.txt
+          if grep -F 'android.permission.INTERNET' /tmp/studio-permissions.txt; then exit 1; fi
