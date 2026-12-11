@@ -1,0 +1,68 @@
+name: Midan Studio incremental candidate audit
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    if: contains(github.event.head_commit.message, '[incremental-review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.8.16-bulk-all-48707970802
+          run-id: 48707970802
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Extract only the two unresolved new candidates
+        run: |
+          python3 - <<'PY'
+          import json,pathlib,copy,shutil
+          r=json.loads(pathlib.Path('previous/catalog-report.json').read_text())
+          expected={'p108-v12':'p108','p129-v2':'p129'}
+          seen={}
+          for g in r['groups']:
+              g['variants']=[v for v in g['variants'] if v['id'] in expected]
+              g['legacy']=[]
+              for v in g['variants']:seen[v['id']]=g['id']
+          assert seen==expected
+          r['newPhotos']=len(seen)
+          pathlib.Path('candidate-report.json').write_text(json.dumps(r,ensure_ascii=False,indent=2))
+          PY
+      - name: Independently audit source metadata and prepare actual originals
+        run: |
+          python3 -m pip install 'Pillow>=11,<14'
+          python3 catalog/audit_editorial.py --catalog candidate-report.json --photos previous/portraits --out review-output
+          python3 - <<'PY'
+          import json,pathlib,hashlib,shutil
+          from PIL import Image
+          root=pathlib.Path('.')
+          catalog=json.loads((root/'candidate-report.json').read_text())
+          audit=json.loads((root/'review-output/audit.json').read_text())
+          source={x['photoId']:x for x in audit['records']}
+          records=[]
+          for g in catalog['groups']:
+              for v in g['variants']:
+                  ident=v['id'];a=source[ident]
+                  assert a['personId']==g['id'] and a['source']==v['source']
+                  for suf in ('.jpg','-thumb.jpg'):
+                      p=root/'previous/portraits'/(ident+suf)
+                      with Image.open(p) as im:im.load()
+                      shutil.copyfile(p,root/'review-output'/p.name)
+                  records.append(dict(id=ident,personId=g['id'],source=v['source'],license=v['license'],width=v['width'],height=v['height'],sha256=hashlib.sha256((root/'review-output'/(ident+'.jpg')).read_bytes()).hexdigest(),thumbSha256=hashlib.sha256((root/'review-output'/(ident+'-thumb.jpg')).read_bytes()).hexdigest(),sourceMetadataPassed=a['sourceStatus'] in ('name-in-source-metadata','sole-structured-subject-confirmed') and not a['problems'],sourceAudit=a,editorialCompositionVerified=False))
+          assert len(records)==2
+          (root/'review-output/index.json').write_text(json.dumps(records,ensure_ascii=False,indent=2))
+          print('Audited new candidates only:',len(records),'source passes:',sum(x['sourceMetadataPassed'] for x in records))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-incremental-review-${{ github.run_id }}
+          path: review-output/
+          if-no-files-found: error
+          retention-days: 30
