@@ -1,0 +1,81 @@
+{
+  "attempts": [
+    {
+      "id": "p001-lahbib",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p033-whitehouse",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/85/President_of_Lebanon_Joseph_Aoun_signs_the_guest_book_in_the_Roosevelt_Room_of_the_White_House_%2855413082987%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:President_of_Lebanon_Joseph_Aoun_signs_the_guest_book_in_the_Roosevelt_Room_of_the_White_House_(55413082987).jpg",
+      "size": [
+        3000,
+        2000
+      ],
+      "sha256": "ae6bd37378ed246185ac53c37866f5bff1bdd0ba4323496a3386cb383d347f70"
+    },
+    {
+      "id": "p069-interview",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p081-bangalore",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p081-1249",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a4/Wadephul%2C_Johann-1249.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Wadephul%2C_Johann-1249.jpg",
+      "size": [
+        1847,
+        2775
+      ],
+      "sha256": "5e5b433c4961c29dc63e75d0cd00d3506439bb807e76850b498a9de7c68c1149"
+    },
+    {
+      "id": "p112-brussels",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p115-kyiv",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p115-poland",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/49/Andrii_Sybiha_in_Chobielin_%282025%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Andrii_Sybiha_in_Chobielin_(2025).jpg",
+      "size": [
+        4000,
+        2668
+      ],
+      "sha256": "ff009f1eb9c52cada3654151506a5bedbd59843a2807944bd46d2750fb4d083b"
+    },
+    {
+      "id": "p143-iaea",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p144-official",
+      "error": "HTTP Error 429: Too Many Requests"
+    },
+    {
+      "id": "p144-chatham",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/61/Asiwaju_Bola_Ahmed_Tinubu_%285980497975%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Asiwaju_Bola_Ahmed_Tinubu_(5980497975).jpg",
+      "size": [
+        3872,
+        2592
+      ],
+      "sha256": "bf9080838ff754cda5089154b73dae8e1d3d5c26ad23c5f6aac74ab6e6735b78"
+    }
+  ],
+  "approvedSources": [
+    "p081-1249",
+    "p115-poland",
+    "p144-chatham"
+  ],
+  "compositionExclusions": {
+    "p033-whitehouse": "Downloaded original shows another person prominently; no viable native solo crop. Also hold until rights resolved."
+  },
+  "downloadPolicy": "Sources returning 429 were not retried on the same host; only independently official original repositories were considered."
+}
