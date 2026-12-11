@@ -10,7 +10,7 @@ EU='https://audiovisual.ec.europa.eu'
 AZ='https://president.az'
 UK='https://www.gov.uk'
 POLICIES={'eu':EU+'/en/conditions-of-use','az':AZ+'/en/pages/view/site_info/about','uk':UK+'/help/terms-conditions'}
-EU_ALBUMS=['P-068684','P-060239','P-041072','P-064618','P-065140','P-068994','P-067999','P-061950','P-068358','P-064770','P-057972']
+EU_ALBUMS=['P-068684','P-060239','P-041072','P-064618','P-065140','P-068994','P-067999','P-061950','P-068358','P-064770','P-057972','P-070500','P-066003','P-038230']
 AZ_ARTICLES=['68548','72112','74602','74723','57672','60227','57458']
 ALIASES={'p001':['Ahmad al-Sharaa','Ahmed Hussein al-Sharaa','Ahmed al Sharaa','Ahmad al-Shara’a'],'p002':['Asaad Hassan al-Shaibani','Asaad al-Shaybani','Assad al-Shaibani'],'p026':['Abdullah II','King Abdullah II'],'p027':['Ayman Al Safadi','Ayman al-Safadi'],'p064':['Recep Tayyip Erdogan'],'p117':['Sergueï Lavrov','Sergei Lavrov'],'p057':['Mohamed Ould El-Ghazouani'],'p124':['Subrahmanyam Jaishankar'],'p100':['King Willem-Alexander'],'p123':['Droupadi Murmu']}
 HOSTS={'eu':{'audiovisual.ec.europa.eu','ec.europa.eu'},'az':{'president.az','static.president.az'},'uk':{'www.gov.uk','assets.publishing.service.gov.uk'}}
@@ -86,27 +86,55 @@ def pages_uk(f,people,errors):
                 except Exception as e:errors.append({'page':path,'reason':str(e)[:160]})
         except Cooldown:raise
         except Exception as e:errors.append({'person':p['id'],'reason':str(e)[:160]})
+def eu_cards(soup,page,album):
+    """Match the exact published image asset and its nearest individual heading.
+    A gallery title, generic alt text or an adjacent caption cannot establish attribution.
+    """
+    prefix='/avservices/repository/photo/'
+    for heading in soup.find_all(['h2','h3','h4']):
+        caption=heading.get_text(' ',strip=True)
+        if not caption:continue
+        parent=heading.parent
+        for depth in range(5):
+            if parent is None:break
+            # Only a single unique caption heading within the candidate card.
+            titles=parent.find_all(['h2','h3','h4'])
+            if len(titles)!=1 or titles[0]!=heading:break
+            urls=[]
+            item_links=[]
+            for tag in parent.select('a[href], img[src], img[data-src], img[srcset], source[srcset]'):
+                urls.extend(u for u in image_urls(tag,page,'eu') if urllib.parse.urlsplit(u).path.startswith(prefix) and album+'_' in urllib.parse.urlsplit(u).path)
+                if tag.name=='a':
+                    u=urllib.parse.urljoin(page,tag.get('href',''))
+                    if safe(u,'eu') and re.fullmatch(r'/en/media/photo/'+album+r'/\d{2}-\d{2}/?',urllib.parse.urlsplit(u).path):item_links.append(u)
+            urls=list(dict.fromkeys(urls));item_links=list(dict.fromkeys(item_links))
+            # Different source photo IDs in one card means ambiguous pairing.
+            photo_ids={re.search(r'P-\d{6}_\d{2}-\d{2}',urllib.parse.urlsplit(u).path).group(0) for u in urls if re.search(r'P-\d{6}_\d{2}-\d{2}',urllib.parse.urlsplit(u).path)}
+            if len(photo_ids)>1:break
+            if len(photo_ids)==1 and urls:
+                credits=[]
+                for x in parent.find_all(['p','span','small','div']):
+                    if x.find(['p','span','small','div']):continue
+                    t=x.get_text(' ',strip=True)
+                    if re.search(r'©\s*European Union\b|copyright\s*:?\s*European Union',t,re.I):credits.append(t)
+                credit='; '.join(dict.fromkeys(credits))
+                explicit=bool(credit and re.search(r'20\d\d|19\d\d',credit))
+                yield (item_links[0] if len(item_links)==1 else page),caption,credit,urls,explicit
+                break
+            if len(item_links)==1:
+                yield item_links[0],caption,'',[],False
+                break
+            parent=parent.parent
 def pages_eu(f,errors):
     for album in EU_ALBUMS:
         page=EU+'/en/media/photo/'+album
         try:
             soup=f.soup(page)
-            # Exact published item cards only. Do not infer identity from album title.
-            for link in soup.select('a[href]'):
-                href=urllib.parse.urljoin(page,link['href'])
-                if not safe(href,'eu') or not re.fullmatch(r'/en/media/photo/'+album+r'/\d{2}-\d{2}',urllib.parse.urlsplit(href).path):continue
-                card=link
-                for _ in range(3):
-                    if card.find(['h2','h3','h4']):break
-                    card=card.parent
-                    if card is None:break
-                if card is None:continue
-                title=card.find(['h2','h3','h4'])
-                if title is None:continue
-                caption=title.get_text(' ',strip=True)
-                if not caption:continue
-                # Item page will be read later only for candidates with an exact name.
-                yield href,caption,'',[],False
+            cards=list(eu_cards(soup,page,album))
+            print('EU album',album,'individual cards',len(cards),flush=True)
+            if not cards:
+                errors.append({'page':page,'reason':'No unambiguous individual caption/image pair found in published markup'})
+            yield from cards
         except Cooldown:raise
         except Exception as e:errors.append({'page':page,'reason':str(e)[:160]})
 def pages_az(f,errors):
@@ -156,11 +184,51 @@ def main():
             if len(rows)>=100:break
             matches=named(caption,seed)
             if len(matches)!=1 or matches[0] not in {p['id'] for p in people}:continue
-            pid=matches[0];key=(pid,page,norm(caption))
+            pid=matches[0];key=(pid,page,norm(caption),tuple(urls))
             if key in seen or counts[pid]>=coverage[pid]['missing']*3 or page in known_urls:continue
             seen.add(key)
             try:
-                if a.provider=='eu':credit,urls,explicit=eu_item(f,page,caption)
+                if a.provider=='eu' and not explicit and re.search(r'/P-\d{6}/\d{2}-\d{2}/?
+                if not explicit:
+                    held.append(dict(personId=pid,source=page,caption=caption,publishedImageUrls=urls,reason='individual image ownership or permissions need review'))
+                    continue
+                if re.search(r'all rights reserved|third.party|not for reuse|non.commercial|no derivatives',credit,re.I):raise ValueError('restricted rights')
+                # Only exact URLs published by the source, prefer larger files based on real dimensions.
+                best=None
+                for url in urls[:8]:
+                    try:
+                        raw=f.get(url,35_000_000)
+                        with Image.open(io.BytesIO(raw)) as im:
+                            if im.width*im.height>60_000_000 or min(im.size)<1080 or max(im.size)<1920:continue
+                            im.load();im=ImageOps.exif_transpose(im).convert('RGB')
+                        if best is None or im.width*im.height>best[0].width*best[0].height:best=(im,raw,url)
+                    except Cooldown:raise
+                    except Exception:continue
+                if best is None:raise ValueError('no published native-HD image retrieved')
+                im,raw,url=best;digest=hashlib.sha256(raw).hexdigest()
+                if digest in hashes:continue
+                hashes.add(digest);ident=pid+'-'+a.provider+'-'+digest[:16]
+                (a.out/(ident+'-original.jpg')).write_bytes(raw)
+                im.save(a.out/(ident+'.jpg'),'JPEG',quality=92,optimize=True)
+                t=ImageOps.contain(im,(720,720));t.save(a.out/(ident+'-thumb.jpg'),'JPEG',quality=90)
+                rows.append(dict(id=ident,personId=pid,source=page,originalUrl=url,sourceCaption=caption,author=credit,license='CC BY 4.0' if a.provider=='eu' else 'OGL 3.0',licenseUrl=POLICIES[a.provider],width=im.width,height=im.height,originalSha256=digest,sha256=hashlib.sha256((a.out/(ident+'.jpg')).read_bytes()).hexdigest(),sourceMetadataPassed=False,editorialCompositionVerified=False,reviewRequired=True,approved=False,synthetic=False))
+                counts[pid]+=1
+            except Cooldown:raise
+            except Exception as e:held.append(dict(personId=pid,source=page,caption=caption,reason=str(e)[:180]))
+    except Cooldown as e:errors.append({'reason':str(e)})
+    for off in range(0,len(rows),8):
+        batch=rows[off:off+8];board=Image.new('RGB',(1440,((len(batch)+1)//2)*740),'white');draw=ImageDraw.Draw(board)
+        for i,row in enumerate(batch):
+            with Image.open(a.out/(row['id']+'-thumb.jpg')) as im:
+                x,y=i%2*720,i//2*740;board.paste(im,(x+(720-im.width)//2,y));draw.text((x+10,y+718),row['id'],fill='black')
+        board.save(a.out/f'review-{off//8+1:02}.jpg',quality=90)
+    result=dict(provider=a.provider,requests=f.requests,missing=sum(r['missing'] for r in coverage.values()),matched=len(seen),downloadedReviewCandidates=len(rows),approvedNewPhotos=0,held=held,errors=errors,records=rows)
+    (a.out/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+    print(json.dumps({k:v for k,v in result.items() if k not in ('held','records','errors')},ensure_ascii=False),flush=True)
+    print('Holds:',dict(collections.Counter(r['reason'] for r in held)),'Errors:',errors[:20],flush=True)
+if __name__=='__main__':main()
+,urllib.parse.urlsplit(page).path):
+                    credit,urls,explicit=eu_item(f,page,caption)
                 if not explicit:
                     held.append(dict(personId=pid,source=page,caption=caption,reason='individual image ownership or permissions need review'))
                     continue
