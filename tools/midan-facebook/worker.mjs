@@ -2,6 +2,7 @@
 import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
 import {mediaProbe} from './media-probe.mjs';
+import {requiresStudio,prepareStudioMedia,studioProbe} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
@@ -14,18 +15,19 @@ function ready(j){
  if(j.imageExpected===true&&(j.mediaRightsVerified!==true||!Number.isInteger(j.expectedCount)||j.expectedCount<1||j.images?.length!==j.expectedCount))return 'hold';
  return route(j);
 }
-async function claim(sql){
+async function claim(sql,env){
  return sql.begin(async tx=>{
    await q(tx,"select pg_advisory_xact_lock(1343527822)");
    const [c]=await q(tx,"select * from midan_facebook.control where id");
    if(!c?.enabled)return null;
    // Expired sends are ambiguous. Never automatically resubmit.
    await q(tx,"update midan_facebook.outbox set state='unknown',diagnostic='expired_send_lease',updated_at=now() where state='sending' and lease_until<now()");
+   await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='studio_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where state='preparing' and lease_until<now() and studio_attempts between 1 and 5");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
    await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
    const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer from midan_facebook.outbox");
    if(usage.daily>=c.page_daily_limit)return null;
-   const [r]=await q(tx,"select o.message_id,o.job from midan_facebook.outbox o where state='pending' and next_check<=now() order by case when o.job->>'priority' in ('urgent','critical','important','high') then 0 else 1 end,o.message_id for update skip locked limit 1");
+   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() order by case when o.job->>'priority' in ('urgent','critical','important','high') then 0 else 1 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1']);
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
    const job=normalized(fresh?.job||r.job);
@@ -34,14 +36,20 @@ async function claim(sql){
       await q(tx,"update midan_facebook.outbox set state=$1,diagnostic=$2,updated_at=now() where message_id=$3",[policy,fresh?'policy':'withdrawn_or_unconfirmed',r.message_id]);
       return {skip:true}
    }
+   const studio=requiresStudio(job);
    if(!Array.isArray(job.images)||!job.images.length){
-     await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='studio_image_required',updated_at=now() where message_id=$1",[r.message_id]);
-     return {skip:true};
+     if(!studio||env.STUDIO_ENABLED!=='1'){
+       await q(tx,"update midan_facebook.outbox set state='hold',diagnostic=$2,updated_at=now() where message_id=$1",[r.message_id,studio?'studio_image_required':'image_required']);
+       return {skip:true};
+     }
+     if(r.studio_attempts>=6){await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='studio_retry_exhausted',updated_at=now() where message_id=$1",[r.message_id]);return {skip:true}}
+     const [t]=await q(tx,"select title from midan_facebook.studio_news_input where message_id=$1",[r.message_id]);
+     job.studioText=fresh.job.text;job.studioTitle=t?.title||'';
    }
    const provider=route(job,usage.buffer<c.buffer_30d_limit);
    const attempt=crypto.randomUUID();
-   await q(tx,"update midan_facebook.outbox set job=$1::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),state='preparing',lease_until=now()+interval '10 minutes',updated_at=now() where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id]);
-   return {messageId:r.message_id,job,provider,attempt}
+   await q(tx,"update midan_facebook.outbox set job=$1::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=studio_attempts+case when $5::boolean then 1 else 0 end where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id,studio]);
+   return {messageId:r.message_id,job,provider,attempt,studio,studioAttempts:r.studio_attempts+(studio?1:0),freshJob:fresh.job}
  });
 }
 async function update(sql,r,state,diagnostic=null,receipt=null){
@@ -49,11 +57,18 @@ async function update(sql,r,state,diagnostic=null,receipt=null){
 }
 async function deliver(sql,r,env){
  let ids;
- try{ids=await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env))}catch(e){await update(sql,r,'hold',e instanceof DeliveryError?e.kind:'media_failed');return}
- if(!Array.isArray(ids)||ids.length===0||ids.length!==r.job.images.length){await update(sql,r,'hold','image_required');return}
+ try{ids=r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env))}catch(e){
+   const reason=e instanceof DeliveryError?e.kind:'media_failed';
+   if(r.studio&&r.studioAttempts<6&&!['studio_input','studio_text_overflow'].includes(reason)){
+     const delay=[2,5,15,30,60][r.studioAttempts-1]||60;
+     await q(sql,"update midan_facebook.outbox set state='pending',diagnostic=$1,next_check=now()+($2::integer*interval '1 minute'),lease_until=null,updated_at=now() where message_id=$3 and attempt=$4::uuid and state='preparing'",[reason,delay,r.messageId,r.attempt]);
+   }else await update(sql,r,'hold',reason);
+   return
+ }
+ if(!Array.isArray(ids)||ids.length===0||ids.length!==(r.studio?1:r.job.images.length)){await update(sql,r,'hold','image_required');return}
  // Publication intent persisted before external call.
- const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1) returning message_id",[r.messageId,r.attempt]);
- if(!claimed.length)return;
+ const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::jsonb) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob)]);
+ if(!claimed.length){await update(sql,r,'hold','withdrawn_or_changed');return;}
  let receipt;
  try{receipt=await submit(r.job,r.provider,ids,env)}catch(e){
    // Do not switch providers after rejection or ambiguous delivery.
@@ -79,9 +94,10 @@ export async function run(env){
  try{
    const [c]=await q(sql,"select enabled from midan_facebook.control where id");
    if(!c?.enabled)return {state:'disabled'};
+   await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));
    await poll(sql,env);
    const start=Date.now();let processed=0;
-   for(let i=0;i<5&&Date.now()-start<20000;i++){const r=await claim(sql);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
+   for(let i=0;i<5&&Date.now()-start<20000;i++){const r=await claim(sql,env);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
    return {state:'ok',processed};
  }finally{await sql.end({timeout:2})}
 }
