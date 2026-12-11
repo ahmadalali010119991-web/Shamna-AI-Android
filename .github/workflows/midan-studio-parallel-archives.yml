@@ -1,0 +1,55 @@
+name: Midan Studio parallel independent official archives
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  collect:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[parallel-archives]')
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        source: [eu, uk, az]
+    concurrency:
+      group: midan-independent-archive-${{ matrix.source }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Recover only the small current coverage index
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-editorial-review-1.8.19-reviewed-48811918673
+          run-id: 48811918673
+          github-token: ${{ github.token }}
+          path: coverage-input
+      - name: Install dependencies and verify source attribution and URL rules
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'requests>=2.32,<3' 'beautifulsoup4>=4.12,<5'
+          python3 -m py_compile catalog/independent_official_archives.py
+          PYTHONPATH=catalog python3 - <<'PY'
+          from independent_official_archives import named, safe
+          p=[dict(id='p027',name='أيمن الصفدي',title='Ayman Safadi'),dict(id='p001',name='أحمد الشرع',title='Ahmed al-Sharaa')]
+          assert named('Ayman Al Safadi, Minister for Foreign Affairs',p)==['p027']
+          assert named('Ahmed al-Sharaa with Ayman Safadi',p)==['p027','p001']
+          assert named('Unidentified speaker',p)==[]
+          assert not safe('https://ec.europa.eu.evil.example/a.jpg','eu')
+          assert safe('https://ec.europa.eu/avservices/repository/photo/a.jpg','eu')
+          PY
+      - name: Collect exact source-linked native HD candidates
+        run: |
+          python3 catalog/independent_official_archives.py "${{ matrix.source }}" --coverage coverage-input/coverage.json --out archive-review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Midan-Studio-independent-${{ matrix.source }}-${{ github.run_id }}
+          path: archive-review/
+          if-no-files-found: warn
+          retention-days: 30
