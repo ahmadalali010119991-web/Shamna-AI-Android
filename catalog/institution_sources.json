@@ -333,5 +333,75 @@
     "files": [
       "Cilvegözü Sınır Kapısı.jpg"
     ]
+  },
+  {
+    "id": "b021",
+    "name": "مرفأ اللاذقية — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "مرفأ اللاذقية ميناء اللاذقية",
+    "historicalOnly": true,
+    "files": [
+      "Latakia harbour.jpg",
+      "Lattaquie port 1979.jpg"
+    ]
+  },
+  {
+    "id": "b022",
+    "name": "المسجد الأموي في دمشق — صور مرجعية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "المسجد الأموي الجامع الأموي دمشق",
+    "historicalOnly": true,
+    "files": [
+      "The Umayyad Mosque, Courtyard, Damascus, Syria.jpg",
+      "The Umayyad Mosque, the Courtyard, Damascus, Syria.jpg",
+      "Damascus, Syria, The Umayyad Mosque, The Courtyard.jpg",
+      "Syria, Damascus, The Umayyad Mosque.jpg",
+      "Umayyad Mosque courtyard and main prayer hall facade, Damascus.jpg"
+    ]
+  },
+  {
+    "id": "b023",
+    "name": "قلعة حلب — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "قلعة حلب",
+    "historicalOnly": true,
+    "files": [
+      "Citadel of Aleppo, Aleppo, Syria.jpg",
+      "Citadel of Aleppo, View of the city, Aleppo, Syria.jpg",
+      "Citadel of Aleppo, Top, Aleppo, Syria.jpg",
+      "Citadel of Aleppo, Gate, Aleppo, Syria.jpg",
+      "The Citadel of Aleppo (7680950092).jpg",
+      "The Citadel of Aleppo (7680920176).jpg"
+    ]
+  },
+  {
+    "id": "b024",
+    "name": "نواعير حماة — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "نواعير حماة نهر العاصي",
+    "historicalOnly": true,
+    "files": [
+      "Norias of Hama, Syria.jpg",
+      "Norias of Hama and Orontes River, Hama, Syria.jpg",
+      "Norias of Hama 2, Orontes River, Hama, Syria.jpg",
+      "Noria of Hama, Hama, Syria.jpg",
+      "Norias of Hama, Orontes River, Hama, Syria.jpg"
+    ]
+  },
+  {
+    "id": "b025",
+    "name": "جامعة دمشق — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "جامعة دمشق",
+    "historicalOnly": true,
+    "files": [
+      "Damascus University.jpg",
+      "Damascus university internal view.jpg"
+    ]
   }
 ]
