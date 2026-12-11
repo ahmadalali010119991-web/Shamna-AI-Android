@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.12-bulk100
-          run-id: 48300589106
+          name: Midan-Studio-expanded-catalog-1.8.13-bulk100
+          run-id: 48312989980
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -71,8 +71,8 @@ jobs:
       - name: Recover full current source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.12
-          run-id: 48309846505
+          name: Midan-Studio-full-source-audit-1.8.13
+          run-id: 48690654604
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover independent medium preview audit
@@ -131,12 +131,12 @@ jobs:
         run: |
           PYTHONPATH=catalog python3 - <<'PY'
           import json,pathlib,hashlib
-          from solo_catalog import VISUAL_MULTI,VISUAL_UNCERTAIN,THUMBNAIL_HOLDS_1810,THUMBNAIL_HOLDS_1811,THUMBNAIL_HOLDS_1812
+          from solo_catalog import VISUAL_MULTI,VISUAL_UNCERTAIN,THUMBNAIL_HOLDS_1810,THUMBNAIL_HOLDS_1811,THUMBNAIL_HOLDS_1812,THUMBNAIL_HOLDS_1813
           root=pathlib.Path('.');a=root/'app/src/main/assets'
           r=json.loads((root/'catalog-report.json').read_text());h=(a/'index.html').read_text()
           catalog=json.loads(h.split('const bundledCatalog=',1)[1].split('; /* CI_CATALOG */',1)[0])
           assert catalog==r['groups']
-          blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN)|set(THUMBNAIL_HOLDS_1810)|set(THUMBNAIL_HOLDS_1811)|set(THUMBNAIL_HOLDS_1812)|{'p079-v21'};count=0
+          blocked=set(VISUAL_MULTI+VISUAL_UNCERTAIN)|set(THUMBNAIL_HOLDS_1810)|set(THUMBNAIL_HOLDS_1811)|set(THUMBNAIL_HOLDS_1812)|set(THUMBNAIL_HOLDS_1813)|{'p079-v21'};count=0
           for g in catalog:
               assert len(g['variants'])<=5
               for v in g['variants']:
@@ -147,7 +147,7 @@ jobs:
                       source=root/'caption-crops-1811'/n if v['id']=='p082-v4-caption-crop' else root/'previous/portraits'/n
                       assert (a/'portraits'/n).read_bytes()==source.read_bytes(),n
                   count+=1
-          assert count==r['newPhotos'] and 183<=count<=184
+          assert count==r['newPhotos'] and 183<=count<=186
           assert any(v['id']=='p082-v4-caption-crop' and v.get('sourceMetadataPassed') is True and v.get('editorialCompositionVerified') is True for g in catalog for v in g['variants'])
           print('Preflight: selectable candidates',count,'missing to 740',740-count,'groups',len(catalog),'blocked',len(blocked))
           PY
@@ -194,7 +194,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-size-editorial-review-1.8.12-part6
+          name: Midan-Studio-full-size-editorial-review-1.8.13-part7
           path: full-size-review/
           if-no-files-found: error
           retention-days: 30
