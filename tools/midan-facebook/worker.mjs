@@ -2,6 +2,7 @@
 import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
 import {mediaProbe} from './media-probe.mjs';
+import {facebookCaption} from './caption-policy.mjs';
 import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
@@ -50,6 +51,8 @@ async function claim(sql,env){
      job.studioText=fresh.job.text;job.studioTitle=t?.title||'';
      job.text=normalized({...job,text:editorialText(job).caption}).text;
    }
+   // Final Facebook-only text: Studio uses the unchanged studioText/title.
+   job.text=facebookCaption(job).text;
    const provider=route(job,usage.buffer<c.buffer_30d_limit);
    const attempt=crypto.randomUUID();
    await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=studio_attempts+case when $5::boolean then 1 else 0 end where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id,studio]);
