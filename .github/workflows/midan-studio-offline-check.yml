@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-institution-catalog-expanded-48710972632
-          run-id: 48710972632
+          name: Midan-Studio-institution-catalog-expanded-48746288951
+          run-id: 48746288951
           github-token: ${{ github.token }}
           path: institution-input
       - name: Validate reviewed institutional bundle and exact assets
