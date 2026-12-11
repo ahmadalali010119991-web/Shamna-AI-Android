@@ -188,49 +188,10 @@ def main():
             if key in seen or counts[pid]>=coverage[pid]['missing']*3 or page in known_urls:continue
             seen.add(key)
             try:
-                if a.provider=='eu' and not explicit and re.search(r'/P-\d{6}/\d{2}-\d{2}/?
-                if not explicit:
-                    held.append(dict(personId=pid,source=page,caption=caption,publishedImageUrls=urls,reason='individual image ownership or permissions need review'))
-                    continue
-                if re.search(r'all rights reserved|third.party|not for reuse|non.commercial|no derivatives',credit,re.I):raise ValueError('restricted rights')
-                # Only exact URLs published by the source, prefer larger files based on real dimensions.
-                best=None
-                for url in urls[:8]:
-                    try:
-                        raw=f.get(url,35_000_000)
-                        with Image.open(io.BytesIO(raw)) as im:
-                            if im.width*im.height>60_000_000 or min(im.size)<1080 or max(im.size)<1920:continue
-                            im.load();im=ImageOps.exif_transpose(im).convert('RGB')
-                        if best is None or im.width*im.height>best[0].width*best[0].height:best=(im,raw,url)
-                    except Cooldown:raise
-                    except Exception:continue
-                if best is None:raise ValueError('no published native-HD image retrieved')
-                im,raw,url=best;digest=hashlib.sha256(raw).hexdigest()
-                if digest in hashes:continue
-                hashes.add(digest);ident=pid+'-'+a.provider+'-'+digest[:16]
-                (a.out/(ident+'-original.jpg')).write_bytes(raw)
-                im.save(a.out/(ident+'.jpg'),'JPEG',quality=92,optimize=True)
-                t=ImageOps.contain(im,(720,720));t.save(a.out/(ident+'-thumb.jpg'),'JPEG',quality=90)
-                rows.append(dict(id=ident,personId=pid,source=page,originalUrl=url,sourceCaption=caption,author=credit,license='CC BY 4.0' if a.provider=='eu' else 'OGL 3.0',licenseUrl=POLICIES[a.provider],width=im.width,height=im.height,originalSha256=digest,sha256=hashlib.sha256((a.out/(ident+'.jpg')).read_bytes()).hexdigest(),sourceMetadataPassed=False,editorialCompositionVerified=False,reviewRequired=True,approved=False,synthetic=False))
-                counts[pid]+=1
-            except Cooldown:raise
-            except Exception as e:held.append(dict(personId=pid,source=page,caption=caption,reason=str(e)[:180]))
-    except Cooldown as e:errors.append({'reason':str(e)})
-    for off in range(0,len(rows),8):
-        batch=rows[off:off+8];board=Image.new('RGB',(1440,((len(batch)+1)//2)*740),'white');draw=ImageDraw.Draw(board)
-        for i,row in enumerate(batch):
-            with Image.open(a.out/(row['id']+'-thumb.jpg')) as im:
-                x,y=i%2*720,i//2*740;board.paste(im,(x+(720-im.width)//2,y));draw.text((x+10,y+718),row['id'],fill='black')
-        board.save(a.out/f'review-{off//8+1:02}.jpg',quality=90)
-    result=dict(provider=a.provider,requests=f.requests,missing=sum(r['missing'] for r in coverage.values()),matched=len(seen),downloadedReviewCandidates=len(rows),approvedNewPhotos=0,held=held,errors=errors,records=rows)
-    (a.out/'report.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
-    print(json.dumps({k:v for k,v in result.items() if k not in ('held','records','errors')},ensure_ascii=False),flush=True)
-    print('Holds:',dict(collections.Counter(r['reason'] for r in held)),'Errors:',errors[:20],flush=True)
-if __name__=='__main__':main()
-,urllib.parse.urlsplit(page).path):
+                if a.provider=='eu' and not explicit and re.fullmatch(r'/en/media/photo/P-\d{6}/\d{2}-\d{2}/?',urllib.parse.urlsplit(page).path):
                     credit,urls,explicit=eu_item(f,page,caption)
                 if not explicit:
-                    held.append(dict(personId=pid,source=page,caption=caption,reason='individual image ownership or permissions need review'))
+                    held.append(dict(personId=pid,source=page,caption=caption,publishedImageUrls=urls,reason='individual image ownership or permissions need review'))
                     continue
                 if re.search(r'all rights reserved|third.party|not for reuse|non.commercial|no derivatives',credit,re.I):raise ValueError('restricted rights')
                 # Only exact URLs published by the source, prefer larger files based on real dimensions.
