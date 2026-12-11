@@ -46,7 +46,8 @@ durable_attempts=set(attempted)
 # Only record searches whose returned candidate list was fully consumed.
 search_ledger={tuple(x) for x in old.get('structuredSearchLedger',[]) if isinstance(x,list) and len(x)==2 and isinstance(x[0],str) and type(x[1]) is int and 0<=x[1]<24}
 initial_searches=len(search_ledger)
-def get(host,path,maxsize=8_000_000):
+from source_backoff import fetch_json, SourceCooldown
+def get(host,path,maxsize=8_000_000,*,api_request=False):
  global limited,requests
  if limited:raise ValueError('rate limit cooldown')
  if time.monotonic()>deadline:raise ValueError('batch time budget')
@@ -56,17 +57,18 @@ def get(host,path,maxsize=8_000_000):
   with urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':agent}),timeout=16) as r:
    b=r.read(maxsize+1)
    if len(b)>maxsize:raise ValueError('size')
-   return b
+   return (b,r.headers) if api_request else b
  except urllib.error.HTTPError as ex:
-  if ex.code==429:limited=True;print('HTTP 429: stopping; Retry-After',ex.headers.get('Retry-After'),flush=True)
+  if ex.code==429 and not api_request:limited=True;print('HTTP 429: stopping; Retry-After',ex.headers.get('Retry-After'),flush=True)
   raise
 def api(host,**params):
- data=json.loads(get(host,'/w/api.php?'+urllib.parse.urlencode(dict(params,format='json',maxlag=5))))
- if 'error' in data:
-  global limited
-  if data['error'].get('code') in ('maxlag','ratelimited'):limited=True
-  raise ValueError('API: '+str(data['error'].get('code','error')))
- return data
+ global limited
+ path='/w/api.php?'+urllib.parse.urlencode(dict(params,format='json',maxlag=5))
+ try:return fetch_json(lambda:get(host,path,api_request=True),deadline=deadline)
+ except SourceCooldown as ex:
+  limited=True
+  print('Source cooldown:',str(ex),flush=True)
+  raise
 def norm(x):return re.sub(r'\s+',' ',x.replace('_',' ')).strip().casefold()
 def val(m,k):return re.sub(r'\s+',' ',html.unescape(re.sub('<[^>]*>',' ',str(m.get(k,{}).get('value',''))))).strip()
 def safeurl(s,host):
