@@ -46,7 +46,9 @@
     "category": "place",
     "aliases": "الرئاسة الأمريكية واشنطن",
     "files": [
-      "The White House North Lawn and Fountain in Washington, D.C.jpg"
+      "The White House North Lawn and Fountain in Washington, D.C.jpg",
+      "White House from South Lawn.jpg",
+      "White House (South Lawn).jpeg"
     ]
   },
   {
@@ -202,5 +204,91 @@
     "category": "institution",
     "aliases": "الحكومة مجلس الوزراء",
     "files": []
+  },
+  {
+    "id": "b011",
+    "name": "قاعة مجلس الأمن الدولي",
+    "country": "الأمم المتحدة",
+    "category": "place",
+    "aliases": "مجلس الأمن جلسة مجلس الامن قاعة مجلس الأمن الدولي",
+    "files": [
+      "United Nations Headquarters - Security Council chamber, straight-on view.jpg",
+      "United Nations Headquarters - Security Council chamber, angled view.jpg"
+    ]
+  },
+  {
+    "id": "b012",
+    "name": "مضخات وآبار النفط — صور توضيحية",
+    "country": "عام",
+    "category": "place",
+    "aliases": "مضخة نفط مضخات النفط آبار النفط استخراج النفط",
+    "illustrativeOnly": true,
+    "files": [
+      "Oil pumpjack in the Permian Basin.jpg",
+      "LompocField.jpg",
+      "Oil Well Lake Arrowhead State Park Texas 2024.jpg",
+      "Pumpjacks.JPG"
+    ]
+  },
+  {
+    "id": "b013",
+    "name": "مصافي النفط — صور توضيحية",
+    "country": "عام",
+    "category": "place",
+    "aliases": "مصفاة نفط تكرير النفط مصافي النفط",
+    "illustrativeOnly": true,
+    "files": [
+      "Preemraff Lysekil oil refinery on a foggy night.jpg",
+      "Refinery (160427041).jpeg"
+    ]
+  },
+  {
+    "id": "b014",
+    "name": "حقول القمح — صور توضيحية",
+    "country": "عام",
+    "category": "place",
+    "aliases": "القمح حصاد القمح حقول زراعة المحاصيل",
+    "illustrativeOnly": true,
+    "files": [
+      "A wheat field before harvest.jpg",
+      "Field of Wheat.jpg",
+      "Wheat Field Crop.jpg",
+      "Dappled Wheat Field.jpg"
+    ]
+  },
+  {
+    "id": "b015",
+    "name": "ألواح الطاقة الشمسية — صور توضيحية",
+    "country": "عام",
+    "category": "place",
+    "aliases": "الطاقة الشمسية ألواح شمسية الطاقة المتجددة",
+    "illustrativeOnly": true,
+    "files": [
+      "Photovoltaic Panels at a Solar Farm Near Vulcan, Alberta.jpg",
+      "Photovoltaic Panels at the Travers Solar Farm.jpg"
+    ]
+  },
+  {
+    "id": "b016",
+    "name": "دمشق — مشاهد عامة",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "مدينة دمشق العاصمة السورية",
+    "files": [
+      "Syria, Damascus, Cityscape.jpg",
+      "DamascusSkyline.jpg",
+      "Syria, Panorama of Damascus city.jpg"
+    ]
+  },
+  {
+    "id": "b017",
+    "name": "معبر باب الهوى — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "معبر باب الهوى الحدودي باب الهوى",
+    "historicalOnly": true,
+    "files": [
+      "Bab El Hawa Border.jpg"
+    ]
   }
 ]
