@@ -1,0 +1,165 @@
+name: Midan Studio original government photo acquisition
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  acquire:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[government-originals]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: midan-studio-government-originals
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.8.19-reviewed-48790449457
+          run-id: 48790449457
+          github-token: ${{ github.token }}
+          path: previous
+      - name: Acquire exact native-resolution originals from official galleries, without Wikimedia
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          PYTHONPATH=catalog python3 - <<'PY'
+          import collections,hashlib,html,io,json,pathlib,re,time,urllib.parse,urllib.request,urllib.error
+          from html.parser import HTMLParser
+          from PIL import Image,ImageOps,ImageDraw
+          from solo_catalog import load_screen
+          BASE='https://www.whitehouse.gov'
+          RIGHTS=BASE+'/copyright/'
+          GALLERIES=[
+              '/gallery/president-donald-j-trump-delivers-remarks-during-the-shield-of-the-americas-summit/',
+              '/gallery/president-donald-trump-holds-a-cabinet-meeting-tuesday-december-2-2025/',
+              '/gallery/nato-summit-2026-july-8-2026/',
+              '/gallery/president-trump-hosts-king-abdullah-ii-of-jordan-at-the-white-house/',
+              '/gallery/president-trump-meets-european-leaders/',
+              '/gallery/president-trump-attends-g7-summit-in-canada/',
+              '/gallery/president-donald-trump-delivers-remarks-to-the-80th-session-of-the-united-nations-general-assembly/',
+              '/gallery/president-donald-trump-hosts-a-working-lunch-meeting-with-canadian-prime-minister-mark-carney/',
+              '/gallery/president-donald-trump-participates-in-a-joint-press-conference-with-prime-minister-keir-starmer-at-chequers/'
+          ]
+          # Only official gallery captions, never guessing identity from a face.
+          def norm(s):return ' '.join(re.findall(r'\w+',html.unescape(str(s)).casefold()))
+          def original(url):
+              u=urllib.parse.urlsplit(urllib.parse.urljoin(BASE,url))
+              if u.scheme!='https' or u.hostname!='www.whitehouse.gov' or u.port not in (None,443) or u.username or u.password:return ''
+              if not re.fullmatch(r'/wp-content/uploads/\d{4}/\d{2}/[A-Za-z0-9_.-]+\.(?:jpg|jpeg)',u.path,re.I):return ''
+              return BASE+u.path
+          class Gallery(HTMLParser):
+              def __init__(self):super().__init__(convert_charrefs=True);self.rows=[]
+              def handle_starttag(self,tag,attrs):
+                  if tag!='img':return
+                  a=dict(attrs);caption=a.get('alt','')
+                  urls=[a.get(k,'') for k in ('src','data-src','data-full','data-large_image')]
+                  urls += [p.strip().split(' ')[0] for p in a.get('srcset','').split(',') if p.strip()]
+                  for raw in urls:
+                      u=original(raw)
+                      if u and caption:self.rows.append((u,caption))
+          def dhash(im):
+              a=list(im.convert('L').resize((9,8)).getdata())
+              return sum(1<<i for i in range(64) if a[(i//8)*9+i%8]>a[(i//8)*9+i%8+1])
+          def sha(b):return hashlib.sha256(b).hexdigest()
+          class StopSource(Exception):pass
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs):return None
+          opener=urllib.request.build_opener(NoRedirect)
+          deadline=time.monotonic()+460
+          def get(url,cap):
+              if time.monotonic()>=deadline:raise StopSource('bounded acquisition deadline')
+              time.sleep(1.5)
+              req=urllib.request.Request(url,headers={'User-Agent':'MidanStudio/official-gallery-acquisition (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)','Accept':'*/*'})
+              try:
+                  with opener.open(req,timeout=15) as r:
+                      b=r.read(cap+1)
+                      if len(b)>cap:raise ValueError('response size limit')
+                      return b
+              except urllib.error.HTTPError as e:
+                  if e.code in (429,503):raise StopSource('HTTP '+str(e.code)+'; stop; Retry-After '+str(e.headers.get('Retry-After')))
+                  raise
+          assert original('https://evil.example/wp-content/uploads/2026/03/x.jpg')==''
+          assert original('/wp-content/uploads/2026/03/x.jpg?w=800')==BASE+'/wp-content/uploads/2026/03/x.jpg'
+          assert original('/wp-content/uploads/2026/03/x.svg')==''
+          seed=json.loads(pathlib.Path('catalog/seed.json').read_text())
+          report=json.loads(pathlib.Path('previous/catalog-report.json').read_text())
+          groups={g['id']:g for g in report['groups']}
+          assert len(groups)==148 and sum(len(g['variants']) for g in groups.values())>=191
+          people={p['id']:p for p in seed if len(groups[p['id']]['variants'])<5}
+          # Preserve approved library untouched; only review candidates are emitted.
+          out=pathlib.Path('government-review');out.mkdir(exist_ok=True)
+          seen_hash=set();signatures=collections.defaultdict(list)
+          for g in groups.values():
+              for v in g['variants']:
+                  p=pathlib.Path('previous/portraits')/(v['id']+'.jpg')
+                  b=p.read_bytes();assert sha(b)==v['sha256'];seen_hash.add(sha(b))
+                  with Image.open(io.BytesIO(b)) as im:signatures[g['id']].append(dhash(im))
+          screen=load_screen()
+          rows=[];held=[];found=set();pending=collections.defaultdict(list);errors=[]
+          try:
+              policy=get(RIGHTS,2_000_000).decode('utf-8','replace')
+              rights_text=norm(re.sub('<[^>]+>',' ',policy))
+              if 'government produced materials' not in rights_text or 'not copyright protected' not in rights_text:raise StopSource('official rights statement not verified')
+              for gallery in GALLERIES:
+                  try:
+                      parser=Gallery();parser.feed(get(BASE+gallery,5_000_000).decode('utf-8','replace'))
+                      for url,caption in parser.rows:
+                          # Require individual image caption and explicit government photographer credit.
+                          author=re.search(r'Official White House Photo by ([^.)]+)',caption,re.I)
+                          if not author:continue
+                          named=[p for p in seed if ' '+norm(p['title'].split(' (')[0])+' ' in ' '+norm(caption)+' ']
+                          if len(named)!=1 or named[0]['id'] not in people:continue
+                          pid=named[0]['id']
+                          key=(pid,url)
+                          if key in found:continue
+                          found.add(key);pending[pid].append((url,caption,author.group(1).strip(),BASE+gallery))
+                  except StopSource:raise
+                  except Exception as ex:errors.append(dict(source=gallery,reason=str(ex)[:180]))
+              for roundno in range(max((len(x) for x in pending.values()),default=0)):
+                  for pid,items in sorted(pending.items(),key=lambda x:(len(groups[x[0]]['variants']),x[0])):
+                      if roundno>=len(items) or len(rows)>=100 or sum(r['personId']==pid for r in rows)>=5-len(groups[pid]['variants']):continue
+                      url,caption,author,page=items[roundno]
+                      try:
+                          raw=get(url,30_000_000);digest=sha(raw)
+                          if digest in seen_hash:raise ValueError('duplicate original bytes')
+                          with Image.open(io.BytesIO(raw)) as image:
+                              if image.width*image.height>60_000_000:raise ValueError('pixel safety limit')
+                              im=ImageOps.exif_transpose(image).convert('RGB')
+                          if min(im.size)<1080 or max(im.size)<1920:raise ValueError('native resolution insufficient')
+                          sig=dhash(im)
+                          if any((sig^s).bit_count()<=6 for s in signatures[pid]):raise ValueError('near duplicate composition')
+                          reason=screen(im,'general')
+                          if reason:raise ValueError('unchanged solo screen: '+str(reason))
+                          ident=pid+'-gov-'+digest[:16]
+                          full=out/(ident+'.jpg');thumb=out/(ident+'-thumb.jpg')
+                          im.save(full,'JPEG',quality=92,optimize=True)
+                          t=im.copy();t.thumbnail((320,320));t.save(thumb,'JPEG',quality=88,optimize=True)
+                          rows.append(dict(id=ident,personId=pid,source=page,originalUrl=url,sourceCaption=caption,author=author,license='Public domain',licenseUrl=RIGHTS,sourceEvidence='individual official gallery caption and named government photographer',originalSha256=digest,sha256=sha(full.read_bytes()),thumbSha256=sha(thumb.read_bytes()),width=im.width,height=im.height,sourceMetadataPassed=True,editorialCompositionVerified=False,editorialIdentityConfirmed=False,reviewRequired=True,approved=False))
+                          signatures[pid].append(sig);seen_hash.add(digest)
+                      except StopSource:raise
+                      except Exception as ex:held.append(dict(personId=pid,originalUrl=url,reason=str(ex)[:180]))
+          except StopSource as ex:errors.append(dict(reason=str(ex)))
+          for offset in range(0,len(rows),4):
+              board=Image.new('RGB',(1440,2040),'white');draw=ImageDraw.Draw(board)
+              for i,row in enumerate(rows[offset:offset+4]):
+                  x,y=(i%2)*720,(i//2)*1020
+                  with Image.open(out/(row['id']+'.jpg')) as im:preview=ImageOps.contain(im.convert('RGB'),(700,970))
+                  board.paste(preview,(x+(720-preview.width)//2,y+5))
+                  draw.text((x+10,y+985),row['id'],fill='black')
+              board.save(out/('full-frame-%03d.jpg'%(offset//4+1)),quality=92)
+          result=dict(galleries=len(GALLERIES),namedOriginals=len(found),downloadedReviewCandidates=len(rows),approvedNewPhotos=0,preservedApproved=sum(len(g['variants']) for g in groups.values()),held=held,errors=errors,records=rows)
+          (out/'index.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+          print(json.dumps({k:v for k,v in result.items() if k not in ('records','held')},ensure_ascii=False),flush=True)
+          print('Rejected/held:',len(held),flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-government-original-review-${{ github.run_id }}
+          path: government-review/
+          if-no-files-found: error
+          retention-days: 30
