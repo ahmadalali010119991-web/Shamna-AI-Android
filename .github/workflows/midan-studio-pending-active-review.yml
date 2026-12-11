@@ -1,0 +1,33 @@
+name: Midan Studio pending active portrait review
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[pending-active-review]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.8.17-bulk-all-48747069431
+          run-id: 48747069431
+          github-token: ${{ github.token }}
+          path: previous
+      - run: |
+          python3 -m pip install 'Pillow>=11,<14'
+          python3 -m py_compile catalog/pending_active_review.py
+          python3 catalog/pending_active_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-pending-review-${{ github.run_id }}
+          path: pending-review/
+          if-no-files-found: error
+          retention-days: 30
