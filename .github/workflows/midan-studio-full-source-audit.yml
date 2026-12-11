@@ -16,8 +16,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.12-bulk100
-          run-id: 48300589106
+          name: Midan-Studio-expanded-catalog-1.8.13-bulk100
+          run-id: 48312989980
           github-token: ${{ github.token }}
           path: previous
       - uses: actions/download-artifact@v4
@@ -78,8 +78,8 @@ jobs:
       - name: Recover completed earlier full source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.11
-          run-id: 48293424281
+          name: Midan-Studio-full-source-audit-1.8.12
+          run-id: 48309846505
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover verified part 3 review index
@@ -130,7 +130,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.12
+          name: Midan-Studio-full-source-audit-1.8.13
           path: full-source-audit/
           if-no-files-found: error
           retention-days: 30
