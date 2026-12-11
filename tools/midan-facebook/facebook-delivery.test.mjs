@@ -25,3 +25,45 @@ test('no provider receives a text-only submission',async()=>{for(const provider 
 import {requiresStudio,studioInput} from './studio-render.mjs';
 test('Studio only receives confirmed plain news, never scheduled cards, photo or video',()=>{assert.equal(requiresStudio(j),true);assert.equal(requiresStudio({...j,kind:'rates'}),false);assert.equal(requiresStudio({...j,hasVideo:true}),false);assert.equal(requiresStudio({...j,imageExpected:true}),false);assert.equal(requiresStudio({...j,images:[img]}),false);assert.equal(requiresStudio({...j,confirmed:false}),false)});
 test('Studio keeps original short text and uses only approved headline for long captions',()=>{assert.equal(studioInput({...j,studioText:'النص الأصلي'}).text,'النص الأصلي');assert.equal(studioInput({...j,studioText:'خبر '.repeat(400),studioTitle:'عنوان محرر معتمد'}).text,'عنوان محرر معتمد');assert.throws(()=>studioInput({...j,studioText:'خبر '.repeat(400)}),e=>e.kind==='studio_text_overflow')});
+
+import {editorialText} from './studio-render.mjs';
+const arrest='إلقاء القبض على عدد من المشتبه بتورطهم في مقتل عمر الهزاع بالحسكة خلال احتفالات اليوم الوطن ، باشرنا التحقيق مع المشتبه بهم ونواصل جمع الأدلة لكشف ملابسات الحادثة';
+const officer='قائد الأمن الداخلي بالحسكة مروان العلي';
+test('4128: preserve speaker separately and entire confirmed body',()=>{
+ const title=officer+': إلقاء القبض على عدد من المشتبه بتورطهم في مقتل عمر الهزاع بالحسكة';
+ const job={...j,text:arrest,studioText:arrest,studioTitle:title};
+ assert.equal(studioInput(job).text,officer+':\n\n'+arrest);
+ assert.equal(editorialText(job).caption,title+'\n\n'+arrest);
+});
+test('4129: standalone approved role and name is attribution, not body',()=>{
+ const title='قائد الأمن الداخلي في محافظة الحسكة العميد مروان العلي';
+ const body='قيادة الأمن الداخلي في محافظة الحسكة تتقدم بخالص التعازي وصادق المواساة إلى أسرة الشاب عمر الهزاع\n\nفي إطار متابعة الحادثة ألقت قوى الأمن الداخلي القبض على عدد من المشتبه بتورطهم فيها';
+ const job={...j,studioText:body,studioTitle:title};
+ assert.equal(studioInput(job).text,title+':\n\n'+body);
+ assert.equal(editorialText(job).caption,title+':\n\n'+body);
+});
+test('existing explicit source never repeated or replaced with media outlet',()=>{
+ const speaker='عضو لجنة العلاقات الخارجية في مجلس الشيوخ الأمريكي جين شاهين';
+ const body=speaker+':\n\nنرحب بالحكومة الجديدة';
+ const job={...j,studioText:body,studioTitle:'نرحب بالحكومة الجديدة',source:'صهيب اليعربي'};
+ assert.equal(studioInput(job).text,body);
+ assert.equal(editorialText(job).speaker,speaker);
+ assert(!editorialText(job).caption.includes('صهيب اليعربي'));
+ const already={...job,studioTitle:speaker};
+ assert.equal(editorialText(already).caption,body);
+});
+test('ordinary event headline is not a fabricated speaker',()=>{
+ const job={...j,studioText:'بحث الطرفان سبل التعاون',studioTitle:'وزير الخارجية يبحث سبل التعاون'};
+ assert.equal(editorialText(job).speaker,'');
+ assert.equal(studioInput(job).text,'وزير الخارجية يبحث سبل التعاون\n\nبحث الطرفان سبل التعاون');
+});
+test('speaker-only headline never replaces a long news body',()=>{
+ const body='تواصل فرق التحقيق جمع الأدلة. '.repeat(45);
+ const job={...j,studioText:body,studioTitle:officer};
+ assert.equal(studioInput(job).text,officer+':\n\n'+body.trim());
+});
+test('verified attribution remains in approved headline fallback',()=>{
+ const body='تفاصيل الخبر المعتمد '.repeat(100);
+ const title=officer+': القبض على المشتبه بهم';
+ assert.equal(studioInput({...j,studioText:body,studioTitle:title}).text,officer+':\n\nالقبض على المشتبه بهم');
+});
