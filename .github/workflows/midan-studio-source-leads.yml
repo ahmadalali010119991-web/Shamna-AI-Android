@@ -10,7 +10,7 @@ jobs:
   discover:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[source-leads]')
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     concurrency:
       group: midan-studio-source-leads
       cancel-in-progress: false
@@ -61,7 +61,25 @@ jobs:
           path: lead-input
       - name: Discover original-source leads for lowest-coverage people
         run: |
-          python3 catalog/openverse_leads.py --coverage coverage-input/coverage.json --prior lead-input/leads.json --output lead-output/leads.json --budget 30
+          python3 catalog/openverse_leads.py --coverage coverage-input/coverage.json --prior lead-input/leads.json --output lead-output/leads.json --budget 30 --expanded
+      - name: Acquire actual candidate files and run native resolution and solo checks
+        run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3' 'requests>=2.32,<3'
+          python3 -m py_compile catalog/acquire_openverse_candidates.py
+          PYTHONPATH=catalog python3 - <<'PY'
+          from acquire_openverse_candidates import allowed
+          assert allowed('https://live.staticflickr.com/65535/12345_abcd_o.jpg')
+          assert not allowed('https://live.staticflickr.com.evil.example/65535/12345_abcd_o.jpg')
+          assert not allowed('https://live.staticflickr.com/../private.jpg')
+          PY
+          python3 catalog/acquire_openverse_candidates.py --leads lead-output/leads.json --coverage coverage-input/coverage.json --out candidate-output --budget 80
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Midan-Studio-openverse-candidate-files-${{ github.run_id }}
+          path: candidate-output/
+          if-no-files-found: warn
+          retention-days: 30
       - uses: actions/upload-artifact@v4
         with:
           name: Midan-Studio-source-leads-${{ github.run_id }}
