@@ -70,6 +70,11 @@ def run(seed,coverage,prior,fetch,budget=30,clock=time.monotonic,expanded=False)
                 done.add(key)
             except SourceCooldown:
                 deferred=True;break
+            except urllib.error.HTTPError as e:
+                if e.code in (401,403):
+                    print('Openverse access unavailable: HTTP',e.code,'; stop source without marking query complete',flush=True)
+                    deferred=True;break
+                print('Source lead deferred:',p['id'],str(e)[:100],flush=True)
             except Exception as e:
                 print('Source lead deferred:',p['id'],str(e)[:100],flush=True)
         if deferred:break
