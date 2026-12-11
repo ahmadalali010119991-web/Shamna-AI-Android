@@ -1,0 +1,70 @@
+name: Midan Studio independent source leads
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  discover:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[source-leads]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: midan-studio-source-leads
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 -m unittest discover -s catalog -p test_openverse_leads.py -v
+      - name: Find latest completed coverage and independent lead checkpoints
+        id: checkpoints
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json,os,subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          def api(path): return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+path]))
+          def checkpoint(workflow,prefix,required):
+              runs=api('actions/workflows/'+workflow+'/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100')['workflow_runs']
+              for run in sorted(runs,key=lambda r:r['created_at'],reverse=True):
+                  artifacts=api('actions/runs/'+str(run['id'])+'/artifacts?per_page=100')['artifacts']
+                  found=[a for a in artifacts if a['name'].startswith(prefix)]
+                  if not found:continue
+                  a=max(found,key=lambda a:a['created_at'])
+                  if a['expired']:raise SystemExit('Expired latest checkpoint: '+prefix)
+                  return str(run['id']),a['name']
+              if required:raise SystemExit('Missing checkpoint: '+prefix)
+              return '',''
+          coverage=checkpoint('midan-studio-expand.yml','Midan-Studio-editorial-review-',True)
+          prior=checkpoint('midan-studio-source-leads.yml','Midan-Studio-source-leads-',False)
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              for prefix,(run,name) in [('coverage',coverage),('prior',prior)]:
+                  print(prefix+'_run='+run,file=f)
+                  print(prefix+'_name='+name,file=f)
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.checkpoints.outputs.coverage_name }}
+          run-id: ${{ steps.checkpoints.outputs.coverage_run }}
+          github-token: ${{ github.token }}
+          path: coverage-input
+      - uses: actions/download-artifact@v4
+        if: steps.checkpoints.outputs.prior_run != ''
+        with:
+          name: ${{ steps.checkpoints.outputs.prior_name }}
+          run-id: ${{ steps.checkpoints.outputs.prior_run }}
+          github-token: ${{ github.token }}
+          path: lead-input
+      - name: Discover original-source leads for lowest-coverage people
+        run: |
+          python3 catalog/openverse_leads.py --coverage coverage-input/coverage.json --prior lead-input/leads.json --output lead-output/leads.json --budget 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-source-leads-${{ github.run_id }}
+          path: lead-output/
+          if-no-files-found: error
+          retention-days: 30
