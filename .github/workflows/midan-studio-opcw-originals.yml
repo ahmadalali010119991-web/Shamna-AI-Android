@@ -36,6 +36,17 @@ jobs:
           url='https://upload.wikimedia.org/wikipedia/commons/d/dc/'+urllib.parse.quote(name.replace(' ','_'))
           html='<div class="mw-filepage-content"><table class="fileinfotpl-type-information"><tr><td id="fileinfotpl_desc">Description</td><td>H.E. Mr Asaad al-Shaibani addresses EC-108.</td></tr><tr><td id="fileinfotpl_aut">Author</td><td>OPCW</td></tr><tr><td>Source</td><td><a href="https://www.flickr.com/photos/opcw/'+ident+'/">Original</a></td></tr></table><div class="licensetpl"><a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></div></div><div class="fullImageLink"><a href="'+url+'">Original</a></div>'
           assert parse(BeautifulSoup(html,'html.parser'),page,ident)['originalUrl']==url
+          nested=html.replace('<div class="licensetpl"><a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></div>','<table><tr><td><span class="licensetpl">CC BY 2.0</span></td><td><a href="//creativecommons.org/licenses/by/2.0">Creative Commons Attribution 2.0</a></td></tr></table>')
+          assert nested!=html
+          assert parse(BeautifulSoup(nested,'html.parser'),page,ident)['license']=='CC BY 2.0'
+          reviewed=html.replace('<div class="licensetpl"><a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a></div>','<table><tr><td>Originally posted to Flickr at <a href="https://flickr.com/photos/58847429@N05/'+ident+'">source</a>. Reviewed by FlickreviewR 2 and confirmed to be licensed under the terms of the cc-by-2.0.</td></tr></table>')
+          assert reviewed!=html
+          assert parse(BeautifulSoup(reviewed,'html.parser'),page,ident)['license']=='CC BY 2.0'
+          for bad in [nested.replace('licenses/by/2.0','licenses/by-sa/2.0'), reviewed.replace('58847429@N05/'+ident,'58847429@N05/99999999999'),reviewed.replace('cc-by-2.0','cc-by-nc-2.0')]:
+              try:parse(BeautifulSoup(bad,'html.parser'),page,ident)
+              except ValueError:pass
+              else:raise AssertionError('unverified license accepted')
+
           for wrong in [html.replace('by/2.0','by-nc/2.0'),html.replace('Asaad al-Shaibani','Unidentified person'),html.replace('upload.wikimedia.org','upload.wikimedia.org.evil.example')]:
               try:parse(BeautifulSoup(wrong,'html.parser'),page,ident)
               except ValueError:pass
