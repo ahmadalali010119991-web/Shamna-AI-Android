@@ -8,7 +8,7 @@ permissions:
   actions: read
 jobs:
   build:
-    if: github.event_name != 'push' || (!contains(github.event.head_commit.message, '[native-only]') && !contains(github.event.head_commit.message, '[catalog-prep]') && !contains(github.event.head_commit.message, '[institution-prep]') && !contains(github.event.head_commit.message, '[photo-audit]') && !contains(github.event.head_commit.message, '[photo-review-prep]') && !contains(github.event.head_commit.message, '[expand-catalog]') && !contains(github.event.head_commit.message, '[full-size-review-pack]'))
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[studio-release]')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
@@ -29,11 +29,28 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Select latest successful catalog artifact on this branch
+        id: catalog
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=50" --jq '.workflow_runs[] | .id'); do
+            artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false and (.name | startswith("Midan-Studio-expanded-catalog-"))) | .name' | head -n 1)"
+            if [ -n "$artifact" ]; then
+              echo "run=$run" >> "$GITHUB_OUTPUT"
+              echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          done
+          echo "No non-expired successful expansion artifact; refusing outdated or empty release" >&2
+          exit 1
       - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.9-bulk100
-          run-id: 48170322417
+          name: ${{ steps.catalog.outputs.artifact }}
+          run-id: ${{ steps.catalog.outputs.run }}
           github-token: ${{ github.token }}
           path: previous
       - name: Recover completed institution catalog
