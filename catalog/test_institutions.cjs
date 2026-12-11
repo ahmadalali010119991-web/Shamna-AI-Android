@@ -8,16 +8,16 @@ async function verifyPortraitAssetFallback(){
  const context={window:{MidanNative:native},MidanNative:native,isLocal:e=>Boolean(e.localAsset),localPhoto:()=> 'local-photo',remotePortrait:async()=>{calls++;return {data:'remote-photo'};}};
  const get=vm.runInNewContext(h.slice(start,end)+';portraitData',context);
  await assert.rejects(get({id:'p001-v1',asset:true,category:'person'},true),/catalog asset missing/);
- await assert.rejects(get({id:'p001',category:'person'},false),/unscreened remote/);
+ await assert.rejects(get({id:'p001',category:'person'},false),/local catalog photo unavailable/);
  assert.equal(calls,0);
  native.catalogAsset=()=> 'verified-photo';
  assert.equal((await get({id:'p001-v1',asset:true,category:'person'},true)).data,'verified-photo');
  assert.equal((await get({id:'local1',localAsset:'manual',category:'person'},true)).data,'local-photo');
- assert.equal((await get({id:'b001',category:'place'},true)).data,'remote-photo');
- assert.equal(calls,1);
+ await assert.rejects(get({id:'b001',category:'place'},true),/local catalog photo unavailable/);
+ assert.equal(calls,0);
  context.window={};
  assert.equal((await get({id:'p001-v1',asset:true,category:'person'},true)).data,'portraits/p001-v1-thumb.jpg');
- console.log('Missing reviewed portrait cannot fall back to unreviewed remote image; local and institution paths preserved');
+ console.log('Missing reviewed portrait cannot fall back to unreviewed remote image; local institution assets preserved; remote fallback forbidden');
 }
 verifyPortraitAssetFallback().catch(e=>{console.error(e);process.exitCode=1;});
 
