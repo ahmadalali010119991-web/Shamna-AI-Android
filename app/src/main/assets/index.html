@@ -37,13 +37,22 @@ function resetPhotoControls(){
  $('posX').value=$('posY').value=50;$('zoom').value=100;$('photoFit').value=templateMode==='news'?'contain':'auto';$('zoomValue').textContent='100%';
 }
 const illustrationNotice='صورة توضيحية مولدة بالذكاء الاصطناعي';
-function hasIllustration(){
- return !!(photo?.midanIllustration || (templateMode==='official' && secondPhoto?.midanIllustration));
+function illustrationCaption(){
+ const images=[photo,...(templateMode==='official'?[secondPhoto]:[])].filter(Boolean);
+ const ai=images.some(img=>img.midanIllustration===true);
+ const historical=images.some(img=>img.midanReferenceKind==='historical');
+ const generic=images.some(img=>img.midanReferenceKind==='illustrative');
+ if(ai)return illustrationNotice;
+ if(historical&&generic)return 'صور مرجعية وتوضيحية — لا توثّق الحدث';
+ if(historical)return 'صورة مرجعية تاريخية — لا توثّق الحدث';
+ if(generic)return 'صورة توضيحية — لا توثّق الحدث';
+ return '';
 }
+function hasIllustration(){return !!illustrationCaption();}
 function drawIllustrationNotice(){
  if(!hasIllustration())return;
  g.save();g.fillStyle='#102236';g.fillRect(0,H-234,W,44);
- text(illustrationNotice,800,H-212,28,'#fff',700,'center');g.restore();
+ text(illustrationCaption(),800,H-212,28,'#fff',700,'center');g.restore();
 }
 function render(){
 if(templateMode!=='news')return renderSpecial();
@@ -52,7 +61,7 @@ let {source,body}=splitText(),kind=$('badgeType').value,hasPhoto=!!photo,ratio=$
 let [pw,ph]=formats[ratio]||formats['4:3'];
 if(lastRatio!==ratio){C.width=pw;C.height=ph;H=W*ph/pw;g.setTransform(pw/W,0,0,pw/W,0,0);staticBg=null;staticFooter=null;lastRatio=ratio;}
 activeText=(kind?'#'+kind+' | ':'')+(source?source+':\n':'')+body+(photoCredit?'\n\nالصورة: '+photoCredit+' | '+photoCreditLink+' (اقتصاص/تعديل)؛ الصورة لا توثّق الحدث الحالي بالضرورة':'');
-if(hasIllustration())activeText+='\n'+illustrationNotice;
+if(hasIllustration())activeText+='\n'+illustrationCaption();
 const key=JSON.stringify([source,body,kind,ratio,archivePhoto,photoCredit,$('posX').value,$('posY').value,$('zoom').value,$('photoFit').value,typographyKey(),fontsLoaded]);if(key===lastKey&&photo===lastPhoto){$('count').textContent=$('news').value.length+' حرف';return valid;}
 lastKey=key;lastPhoto=photo;g.clearRect(0,0,W,H);
 if(!staticBg){bg();staticBg=document.createElement('canvas');staticBg.width=pw;staticBg.height=ph;staticBg.getContext('2d').drawImage(C,0,0);}else g.drawImage(staticBg,0,0,W,H);
@@ -161,7 +170,7 @@ function renderGallery(){
  $('galleryTitle').textContent=e.name;const screened=all.filter(v=>!isLocal(v)).length,manual=all.length-screened;$('galleryCount').textContent=e.category==='person'?screened+' / 5 صور اجتازت الفحص · '+Math.max(0,5-screened)+' متبقية'+(manual?' · '+manual+' صورة أضفتها بنفسك':'')+' · تحقق من المصدر قبل النشر':all.length+' صورة متاحة للمقر أو الجهة';
  $('galleryGrid').replaceChildren();$('legacyGrid').replaceChildren();$('mediumGrid').replaceChildren();$('mediumGallery').hidden=!mediumReviewPhotos(e).length;$('legacyGallery').hidden=!availableLegacy(e).length;
  function card(v,host,legacy=false){
-  const c=document.createElement('div');c.className='gallery-card';const im=document.createElement('img');im.alt=e.name;const info=document.createElement('small');info.textContent=[photoKinds[v.kind]||'صورة عامة',v.width&&v.height?v.width+' × '+v.height:'',legacy?(v.reviewReason||'غير مطابقة لمعيار الجودة الجديد'):'',isLocal(v)?'صورة شخصية محفوظة':'',v.synthetic?'صورة توضيحية مولدة بالذكاء الاصطناعي — ليست توثيقاً لحدث':v.derivative?'صورة مقتصة ومحسنة من أصل موثق':v.reviewRequired?'مرشحة بعد الفحص الآلي؛ تحقق من الانفراد والمصدر والهوية':'',v.date?'تاريخ التصوير: '+v.date:''].filter(Boolean).join(' · ');
+  const c=document.createElement('div');c.className='gallery-card';const im=document.createElement('img');im.alt=e.name;const info=document.createElement('small');info.textContent=[photoKinds[v.kind]||'صورة عامة',v.width&&v.height?v.width+' × '+v.height:'',legacy?(v.reviewReason||'غير مطابقة لمعيار الجودة الجديد'):'',isLocal(v)?'صورة شخصية محفوظة':'',v.synthetic?'صورة توضيحية مولدة بالذكاء الاصطناعي — ليست توثيقاً لحدث':v.historicalOnly?'صورة مرجعية تاريخية لا توثق الحدث':v.illustrativeOnly?'صورة توضيحية عامة لا توثق الحدث':v.derivative?'صورة مقتصة ومحسنة من أصل موثق':v.reviewRequired?'مرشحة بعد الفحص الآلي؛ تحقق من الانفراد والمصدر والهوية':'',v.date?'تاريخ التصوير: '+v.date:''].filter(Boolean).join(' · ');
   const b=document.createElement('button');b.textContent='اختيار الصورة';b.onclick=()=>{if(legacy&&!confirm('هذه الصورة غير موصى بها؛ هل تريد استخدامها رغم ذلك؟'))return;if(v.reviewRequired&&!confirm((e.category==='person'?'تأكد من أن الشخصية منفردة تماماً وأن هويتها ومصدر الصورة وسياقها صحيحان قبل استخدامها.':'تأكد من تطابق المقر وتاريخ الصورة وملاءمتها للخبر.')+' هل تريد اختيارها؟'))return;chooseLibrary(v);};
   c.append(im,info,b);if(v.source&&/^https:\/\/commons\.wikimedia\.org\//i.test(v.source)){const sourceNote=document.createElement('small');sourceNote.textContent=[v.author,v.license,v.source].filter(Boolean).join(' · ');c.append(sourceNote);}host.append(c);portraitData(v,true).then(r=>{if(epoch===galleryEpoch&&im.isConnected)im.src=r.data;}).catch(()=>{info.textContent+=' · تعذر فتح الصورة';});
   if(isLocal(v)){const edit=document.createElement('button');edit.textContent='تعديل';edit.onclick=()=>openLibraryEditor(v);const del=document.createElement('button');del.textContent='حذف';del.onclick=()=>{if(!confirm('حذف هذه الصورة وحدها؟'))return;try{userLibrary=persistLibrary(userLibrary.filter(x=>x.id!==v.id));portraitCache.delete(v.id);renderGallery();showLibrary();}catch(err){libraryMessage('تعذر الحذف؛ بقيت الصور محفوظة.');}};c.append(edit,del);}
@@ -187,7 +196,7 @@ async function fetchLibrary(e){
 }
 async function chooseLibrary(e){if(e.mediumPreview){libraryMessage('هذه صورة للمعاينة فقط، ولا تدخل ضمن مكتبة الصور عالية الدقة.');return;}if(e.soloExcluded||(e.category==='person'&&!isLocal(e)&&e.soloScreen!=='single-frontal-no-separate-profile'&&e.editorialSoloVerified!==true)){libraryMessage('الصورة غير مجتازة لشرط ظهور الشخصية منفردة. اختر صورة أخرى.');return;}if(e.quarantined){libraryMessage('الصورة مستبعدة لعدم تأكيد مصدرها. اختر صورة أخرى.');return;}if(!isLocal(e)&&!e.asset){openLibraryEditor(e);libraryMessage('أضف صورة حقيقية لهذا الاسم. لا توجد صورة افتراضية غير موثقة.');return;}
  const ticket=++seq,slot=librarySlot;libraryMessage('جاري تجهيز الصورة…');try{let data=await fetchLibrary(e);const img=await decodeData(data);if(ticket!==seq||$('imageMode').value!=='library'||slot!==librarySlot)return;
- img.midanIllustration=e.synthetic===true;
+ img.midanIllustration=e.synthetic===true;img.midanReferenceKind=e.historicalOnly?'historical':e.illustrativeOnly?'illustrative':'';
  if(slot===2){if(templateMode!=='official')return;setSecond(img,data,e.name,[e.author,e.license].filter(Boolean).join(' · '),[e.source,e.licenseUrl].filter(Boolean).join(' | '),true);libraryMessage('تم اختيار الصورة الثانية.');return;}
  firstName=e.name;$('portraitName').value=e.name;if(templateMode==='quote')$('speakerName').value=e.name;if(photoURL)URL.revokeObjectURL(photoURL);photoURL=null;photo=img;archivePhoto=!!e.file||!!e.title||!!e.archive;photoCredit=e.title||e.asset?[e.author,e.license].filter(Boolean).join(' · '):'';photoCreditLink=e.title||e.asset?[e.source,e.licenseUrl,e.restrictions?'حقوق الشخصية — للاستخدام الإخباري':'',/CC BY-SA/i.test(e.license||'')?'الجزء المقتبس من الصورة يخضع للترخيص نفسه عند التعديل':''].filter(Boolean).join(' | '):'';$('thumb').src=data;$('thumb').hidden=$('remove').hidden=$('crop').hidden=false;$('saveCurrentPhoto').hidden=true;$('fileInfo').textContent=e.name;resetPhotoControls();render();libraryMessage(e.title||e.asset?'حقوق الصورة — '+[e.author,e.license,e.source,e.licenseUrl,e.restrictions?'حقوق الشخصية: للاستعمال الإخباري وفق القانون، لا للإيحاء بالتأييد':''].filter(Boolean).join(' · '):e.file?'حقوق الصورة '+e.year+' — Wikimedia Commons: '+e.source:'صورة من مكتبتك المحلية'+(e.source?' — '+e.source:''));}
  catch(err){if(ticket===seq){libraryMessage('تعذر جلب الصورة؛ يمكنك إضافة صورة موثوقة من الهاتف.');openLibraryEditor(e);}}}
@@ -358,7 +367,7 @@ if(templateMode==='quote'){
  typeReport(bf?.size,tf?.size,of?.size,nf.filter(Boolean).map(x=>x.size));ok=ok&&!!headline&&!!body;activeText=[kind?'#'+kind:'',org,headline,...names.filter(Boolean),body,src&&src!==org?src:''].filter(Boolean).join('\n\n');
 }
 specialHeader();const links=[photoCredit?photoCredit+' | '+photoCreditLink:'',templateMode==='official'&&secondCredit?secondCredit+' | '+secondLink:''].filter(Boolean);if(links.length)activeText+='\n\nحقوق الصور: '+links.join('\n')+'\nالصور لا توثّق الحدث الحالي بالضرورة.';
-specialCredits();specialFooter(bg);drawIllustrationNotice();if(hasIllustration())activeText+='\n'+illustrationNotice;valid=ok&&fontsLoaded;$('save').disabled=$('share').disabled=!valid;$('mode').textContent=templateMode==='quote'?'اقتباس / تصريح':'بيان رسمي';$('dimensions').textContent=pw+' × '+ph+' بكسل · '+ratio;$('count').textContent=body.length+' حرف';status(fontFailure?'تعذر تحميل الخطوط المحلية':!fontsLoaded?'جارٍ تحميل الخطوط المحلية':ok?'التصميم جاهز للتصدير':!body?'أدخل النص أولاً':templateMode==='quote'&&!photo?'أضف صورة صاحب التصريح':templateMode==='official'&&!headline?'أدخل عنوان البيان':'النص لا يتسع بصورة مقروءة؛ غيّر المقاس أو اختصره. ',ok?'ok':'');return valid;
+specialCredits();specialFooter(bg);drawIllustrationNotice();if(hasIllustration())activeText+='\n'+illustrationCaption();valid=ok&&fontsLoaded;$('save').disabled=$('share').disabled=!valid;$('mode').textContent=templateMode==='quote'?'اقتباس / تصريح':'بيان رسمي';$('dimensions').textContent=pw+' × '+ph+' بكسل · '+ratio;$('count').textContent=body.length+' حرف';status(fontFailure?'تعذر تحميل الخطوط المحلية':!fontsLoaded?'جارٍ تحميل الخطوط المحلية':ok?'التصميم جاهز للتصدير':!body?'أدخل النص أولاً':templateMode==='quote'&&!photo?'أضف صورة صاحب التصريح':templateMode==='official'&&!headline?'أدخل عنوان البيان':'النص لا يتسع بصورة مقروءة؛ غيّر المقاس أو اختصره. ',ok?'ok':'');return valid;
 }
 function setPhone(on){$('phoneIcon').setAttribute('aria-pressed',String(!!on));$('phoneIcon').textContent=on?'☎ اتصال هاتفي: مفعّل':'☎ اتصال هاتفي: متوقف';}
 $('phoneIcon').onclick=()=>{setPhone($('phoneIcon').getAttribute('aria-pressed')!=='true');render();};
