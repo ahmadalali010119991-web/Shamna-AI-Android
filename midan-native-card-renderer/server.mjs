@@ -6,6 +6,7 @@ import path from 'node:path';
 import {Canvas,FontLibrary,loadImage} from 'skia-canvas';
 import sharp from 'sharp';
 import {renderApprovedPrice} from './hasibat-render.mjs';
+import {renderStudioText} from './studio-text.mjs';
 import {createTemplate} from './template.mjs';
 import {archiveAssetRequestOptions} from './asset-fetch.mjs';
 
@@ -86,6 +87,18 @@ function authenticated(req){const v=Buffer.from(String(req.headers.authorization
 async function read(req){const parts=[];let n=0;for await(const b of req){n+=b.length;if(n>MAX_BODY)throw Error('request_size');parts.push(b)}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
 const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/health')return reply(res,ready?200:503,{service:'midan-native-card-renderer',engine:'skia-cpu',browser:false,ready,busy});
+ if(req.method==='POST'&&req.url==='/v1/studio/text'){
+  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
+  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
+  if(!ready||busy||busyRates)return reply(res,503,{error:'renderer_busy'});
+  busy=true;
+  try{
+   const a=await renderStudioText(await read(req));
+   console.info(JSON.stringify({event:'studio_text_verified',width:a.width,height:a.height,fontPx:a.fontPx}));
+   res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,'X-Card-Engine':'midan-studio-text-v1','X-Card-Width':String(a.width),'X-Card-Height':String(a.height),'Cache-Control':'no-store'});
+   return res.end(a.bytes);
+  }catch(e){const reason=String(e?.message||'');console.info(JSON.stringify({event:'studio_text_failed',reason:/^[a-z0-9_]{1,60}$/.test(reason)?reason:'render_failed'}));return reply(res,503,{error:'studio_card_unavailable'});}finally{busy=false}
+ }
  const rate=/^\/v1\/hasibat\/(fx|gold|fuel)$/.exec(req.url||'');
  if(rate&&req.method==='GET'){
   if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
