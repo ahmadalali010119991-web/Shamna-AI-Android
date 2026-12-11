@@ -580,15 +580,16 @@ const groups=[
 ];
 const fold=s=>String(s||'').normalize('NFKC').toLowerCase().replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED\u0640]/gu,'').replace(/[أإآٱ]/gu,'ا').replace(/ى/gu,'ي');
 const words=s=>fold(s).replace(/[^\p{L}\p{N}]+/gu,' ').trim().split(/\s+/u).filter(Boolean);
-const key=s=>{const k=fold(s);return k==='#سورية'?'#سوريا':k};
+const tagAliases=new Map([['#سورية','#سوريا'],['#حرائق','#الحرائق']]);
+const key=s=>{const k=fold(s);return tagAliases.get(k)||k};
 const valid=s=>typeof s==='string'&&/^#[\p{L}][\p{L}\p{M}\p{N}_]{0,119}$/u.test(s);
-const tagsIn=s=>Array.from(s.matchAll(/(?:^|[\s(،؛])(#[\p{L}][\p{L}\p{M}\p{N}_]{0,119})(?![\p{L}\p{M}\p{N}_])/gu),m=>m[1]);
+const tagsIn=s=>Array.from(s.matchAll(/(?:^|[\s\p{Cf}(،؛])(#[\p{L}][\p{L}\p{M}\p{N}_]{0,119})(?![\p{L}\p{M}\p{N}_])/gu),m=>m[1]);
 const ownLine=/^(?:https?:\/\/)?(?:t\.me|telegram\.me)\/maydan_alkhabar\/?$/iu;
 function separate(value){
  const lines=String(value||'').trim().split(/\r?\n/u);
  const tags=[];
  while(lines.length){
-  const line=lines[lines.length-1].trim();
+  const line=lines[lines.length-1].replace(/\p{Cf}/gu,'').trim();
   if(!line){lines.pop();continue}
   if(ownLine.test(line)){lines.pop();if(/^تابعونا على (?:تيليجرام|تلغرام|تليجرام)[:：]?$/u.test((lines.at(-1)||'').trim()))lines.pop();continue}
   const parts=line.split(/\s+/u);
