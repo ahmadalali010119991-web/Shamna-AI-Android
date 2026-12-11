@@ -1,6 +1,7 @@
 // Separate Cloudflare worker. No Telegram mutation; disabled by default.
 import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
+import {mediaProbe} from './media-probe.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
@@ -21,12 +22,12 @@ async function claim(sql){
    // Expired sends are ambiguous. Never automatically resubmit.
    await q(tx,"update midan_facebook.outbox set state='unknown',diagnostic='expired_send_lease',updated_at=now() where state='sending' and lease_until<now()");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
-   await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_news n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
+   await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
    const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer from midan_facebook.outbox");
    if(usage.daily>=c.page_daily_limit)return null;
    const [r]=await q(tx,"select o.message_id,o.job from midan_facebook.outbox o where state='pending' and next_check<=now() order by case when o.job->>'priority' in ('urgent','critical','important','high') then 0 else 1 end,o.message_id for update skip locked limit 1");
    if(!r)return null;
-   const [fresh]=await q(tx,"select job from midan_facebook.confirmed_news where message_id=$1",[r.message_id]);
+   const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
    const job=normalized(fresh?.job||r.job);
    const policy=fresh?ready(job):'hold';
    if(policy==='hold'||policy==='manual_video'){
@@ -46,7 +47,7 @@ async function deliver(sql,r,env){
  let ids;
  try{ids=await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env))}catch(e){await update(sql,r,'hold',e instanceof DeliveryError?e.kind:'media_failed');return}
  // Publication intent persisted before external call.
- const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_news where message_id=$1) returning message_id",[r.messageId,r.attempt]);
+ const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1) returning message_id",[r.messageId,r.attempt]);
  if(!claimed.length)return;
  let receipt;
  try{receipt=await submit(r.job,r.provider,ids,env)}catch(e){
@@ -88,7 +89,7 @@ export default {
     const sql=db(env);let accepted;
     try{accepted=await q(sql,"insert into midan_facebook.tick_gate(id,last_slot) values(true,$1) on conflict(id) do update set last_slot=excluded.last_slot where midan_facebook.tick_gate.last_slot<excluded.last_slot returning last_slot",[j.slot])}finally{await sql.end({timeout:2})}
     if(!accepted.length)return Response.json({state:'duplicate_tick'});
-    const r=env.FACEBOOK_LIVE==='0'?await probe(env):await run(env);return Response.json({state:r?.state||'probe_complete'},{headers:{'cache-control':'no-store'}})
+    const r=env.FACEBOOK_LIVE==='0'?await probe(env):await run(env);await mediaProbe(env).catch(()=>console.log('midan-facebook media probe deferred'));return Response.json({state:r?.state||'probe_complete'},{headers:{'cache-control':'no-store'}})
    }catch{return new Response(null,{status:503})}
   }
   if(req.method!=='GET'||u.pathname!=='/health'||u.search)return new Response(null,{status:404});
