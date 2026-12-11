@@ -1,3 +1,4 @@
+import {WorkerEntrypoint} from 'cloudflare:workers';
 // Separate Cloudflare worker. No Telegram mutation; disabled by default.
 import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
@@ -96,18 +97,32 @@ async function poll(sql,env){
    }catch{/* provider read failure never re-submits */}
  }
 }
-export async function run(env){
+export async function run(env,eventMessageId=null){
  if(!env.WOOPSOCIAL_API_KEY||!env.BUFFER_API_KEY||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
  const sql=db(env);
  try{
    const [c]=await q(sql,"select enabled from midan_facebook.control where id");
    if(!c?.enabled)return {state:'disabled'};
-   await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));
+   if(eventMessageId!==null){
+     // An RPC is only a wake-up, never authorization or content from the caller.
+     const [event]=await q(sql,"select n.message_id from midan_facebook.confirmed_items n cross join midan_facebook.control c where c.id and c.enabled and n.message_id=$1 and n.message_id>c.baseline_mid and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id and o.state not in ('pending'))",[eventMessageId]);
+     if(!event)return {state:'not_eligible'};
+   }else await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));
    const start=Date.now();let processed=0;
-   for(let i=0;i<5&&Date.now()-start<20000;i++){const r=await claim(sql,env);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
-   await poll(sql,env);
+   for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
+   if(eventMessageId===null)await poll(sql,env);
    return {state:'ok',processed};
  }finally{await sql.end({timeout:2})}
+}
+// This entrypoint is available only through an explicitly configured Service Binding.
+// The public/default fetch handler is not changed.
+export class FacebookWake extends WorkerEntrypoint {
+ wake(messageId){
+   const mid=String(messageId);
+   if(!/^[1-9]\d{0,14}$/.test(mid)||this.env.FACEBOOK_LIVE!=='1')return {accepted:false};
+   this.ctx.waitUntil(run(this.env,mid).then(r=>console.log(JSON.stringify({job:'midan-facebook-event-wake',messageId:mid,state:r.state,processed:r.processed||0}))).catch(()=>console.log('midan-facebook-event-deferred')));
+   return {accepted:true};
+ }
 }
 export default {
  async fetch(req,env){
