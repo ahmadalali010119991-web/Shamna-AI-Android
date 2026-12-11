@@ -1,0 +1,53 @@
+{
+  "baselineRun": 48811918673,
+  "baselineCoverageArtifact": 16537722004,
+  "mergedCountUnchanged": 193,
+  "downloadedOriginals": 4,
+  "staged": [
+    {
+      "id": "p001-fcdo-london-55179874935",
+      "personId": "p001",
+      "width": 1536,
+      "height": 2184,
+      "source": "https://commons.wikimedia.org/wiki/File:Minister_Falconer_meets_Syrian_President_(55179874935).jpg",
+      "originalPage": "https://www.flickr.com/photos/foreignoffice/55179874935/",
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/3/38/Minister_Falconer_meets_Syrian_President_%2855179874935%29.jpg",
+      "author": "Michael Peat / Foreign, Commonwealth & Development Office",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "date": "2026-03-31",
+      "sourceEvidence": "Official FCDO caption identifies Ahmed al-Sharaa; original file and file-specific license verified.",
+      "crop": [
+        1485,
+        1650,
+        3021,
+        3834
+      ],
+      "derivative": true,
+      "synthetic": false,
+      "originalSha256": "c12844d7649f65fd1bf797bd616ddf19573911f02fb5ca81ae321e8b2cf547cb",
+      "sha256": "bf2816d3a6c71587a3c00941958330323a05370693c42adacddddf974559c4ff",
+      "thumbSha256": "7055fd90f22633cdf544416a1dd2079fba5c6f2200c9ce3ffca0049ba6243cf9",
+      "sourceMetadataPassed": true,
+      "editorialCompositionVerified": true,
+      "duplicateCheck": "Official London event differs from sole listed p001 reference (Ilham Aliyev meeting in April 2025). Recheck against the full latest catalog prior to merge.",
+      "status": "reviewed-for-staging-not-merged"
+    }
+  ],
+  "excluded": [
+    {
+      "id": "24787111716",
+      "reason": "Already indexed as p007-london-2016"
+    },
+    {
+      "id": "55179474036",
+      "sha256": "836f9363ad2f5e407bd93c65619bd1a8f64266b4cf0561064634658b7b0ac29d",
+      "reason": "Two people; same event as solo primary"
+    },
+    {
+      "id": "55179639368",
+      "sha256": "36d27e4669b7972a6a35f3365ab6b369dce26ce96a397583d54d50e4ea7f47b2",
+      "reason": "Two people; same event as solo primary"
+    }
+  ]
+}

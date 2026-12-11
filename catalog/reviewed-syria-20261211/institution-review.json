@@ -1,0 +1,42 @@
+{
+  "baselineRun": 48760083536,
+  "baselineApproved": 38,
+  "staged": [
+    {
+      "stagingId": "b019-damascus-tower-bangin-2007",
+      "existingInstitutionId": "b019",
+      "notAssignedPublishedVariant": true,
+      "label": "برج مراقبة مطار دمشق الدولي",
+      "date": "2007-07-15",
+      "width": 2252,
+      "height": 3108,
+      "source": "https://commons.wikimedia.org/wiki/File:Damascus_International_Airport_(tower).jpg",
+      "originalUrl": "https://upload.wikimedia.org/wikipedia/commons/d/da/Damascus_International_Airport_%28tower%29.jpg",
+      "author": "Bangin",
+      "license": "CC BY 3.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+      "historicalOnly": true,
+      "mustNotImplyEventCoverage": true,
+      "sha256": "e627ad6a510920d1b9c30d09906f5c74006403d588cab59d0a907622e3b793a3",
+      "thumbSha256": "5ae1baf360ed7d4be32264bccd10b55111211b1956f05df80c100c2b67acf575",
+      "sourceMetadataPassed": true,
+      "editorialCompositionVerified": true,
+      "sourceEvidence": "Creator-uploaded image explicitly describes the control tower; not the existing terminal-view source.",
+      "status": "reviewed-for-staging-not-merged"
+    }
+  ],
+  "excluded": [
+    {
+      "name": "P20260708DT-2432.jpg",
+      "reason": "Bilateral group image; resolution insufficient for a clean standard-size solo crop"
+    },
+    {
+      "name": "55179874765",
+      "reason": "Group photo and available preview too small"
+    },
+    {
+      "name": "Damascus-int-airport2007.JPG",
+      "reason": "Distant terminal, weak editorial framing, unresolved author metadata"
+    }
+  ]
+}
