@@ -659,6 +659,55 @@ def retry_distinct_frames():
      event_retry_ledger.add(marker)
   except Exception as ex:
    print('Distinct-frame metadata retry',str(ex)[:140],flush=True)
+# Exact researched leads come before expensive index queries. Source title,
+# metadata, identity evidence, licenses, original resolution and solo checks
+# are unchanged. One metadata request serves up to twenty file names.
+exact_lead_ledger={tuple(x) for x in old.get('exactLeadLedger',[]) if isinstance(x,list) and len(x)==2}
+target_path=root/'catalog/targeted_sources.json'
+if target_path.exists():
+ target_rows=json.loads(target_path.read_text())
+ known_sources={(gid,source_key(v['source'])) for gid,g in groups.items() for v in g['variants']+g['legacy'] if v.get('source')}
+ queue=[v for v in target_rows if v['id'] in byid and len(groups[v['id']]['variants'])<5 and (v['id'],norm(v['title'])) not in exact_lead_ledger and (v['id'],norm(v['title'])) not in known_sources]
+ rank={e['id']:i for i,e in enumerate(ranked())}
+ queue.sort(key=lambda v:rank[v['id']])
+ exact_checked=0
+ for off in range(0,len(queue),20):
+  if stop():break
+  part=queue[off:off+20]
+  try:
+   pages=getpages(titles='|'.join(dict.fromkeys('File:'+v['title'] for v in part)))
+   exact={norm(p.get('title','').removeprefix('File:')):p for p in pages}
+   mids=['M'+str(p['pageid']) for p in pages if type(p.get('pageid')) is int and p['pageid']>0]
+   entities=api('commons.wikimedia.org',action='wbgetentities',ids='|'.join(mids),props='claims').get('entities',{}) if mids else {}
+   for v in part:
+    if stop():break
+    gid=v['id'];mark=(gid,norm(v['title']))
+    if len(groups[gid]['variants'])>=5:continue
+    page=exact.get(mark[1])
+    if not page:continue
+    exact_checked+=1
+    m=metadata(page,allow_source_crop=True)
+    if not m or not eligible_caption(page):
+     exact_lead_ledger.add(mark);continue
+    qid=person_qids.get(gid);depicts=depicts_ids(entities.get('M'+str(page.get('pageid')),{}))
+    structured=bool(qid and depicts=={qid})
+    e=byid[gid]
+    ev=evidence_for(page,[e['title'].split(' (')[0],e['name']]+canonical_labels.get(gid,[]))
+    if depicts and qid and qid not in depicts:
+     exact_lead_ledger.add(mark);continue
+    if not structured and (m.get('sourceCrop') or not ev or ev[0] not in ('source-title-and-description','source-leading-description')):
+     if entities:exact_lead_ledger.add(mark)
+     continue
+    if (gid,m['source']) in attempted:
+     exact_lead_ledger.add(mark);continue
+    m.update(sourceEvidence='commons-depicts-statement' if structured else ev[0],sourceName=e['name'] if structured else ev[1],sourceQid=qid,reviewRequired=True)
+    if v.get('kind')=='formal' and classify(page.get('title',''))=='formal':m['kind']='formal'
+    start=len(details);count=len(groups[gid]['variants'])
+    add(e,m)
+    if len(groups[gid]['variants'])>count or any(d.get('reason') in quality_failures for d in details[start:]):exact_lead_ledger.add(mark)
+  except Exception as ex:
+   print('Exact lead batch deferred',str(ex)[:140],flush=True)
+ print('Exact source leads:',len(queue),'checked:',exact_checked,'durable:',len(exact_lead_ledger),flush=True)
 # Bulk discovery gets a first pass before the slower per-person fallbacks.
 from bulk_portrait_discovery import discover as discover_bulk_portraits
 bulk_ledger={x for x in old.get('bulkPortraitLedger',[]) if isinstance(x,str) and x.startswith('v1|')}
@@ -681,33 +730,6 @@ print('Regional portrait queries:',regional_queries,'completed:',len(regional_le
 retry_distinct_frames()
 retry_formal_framing()
 primary_portraits()
-# Named source pages researched separately. Exact titles are required, and
-# the same quality, license, similarity and event gates still apply.
-target_path=root/'catalog/targeted_sources.json'
-if target_path.exists():
- target_rows=json.loads(target_path.read_text())
- for gid in dict.fromkeys(v['id'] for v in target_rows):
-  if stop():break
-  if gid not in byid or len(groups[gid]['variants'])>=5:continue
-  rows=[v for v in target_rows if v['id']==gid]
-  try:
-   pages=getpages(titles='|'.join('File:'+v['title'] for v in rows))
-   exact={norm(x.get('title','').removeprefix('File:')):x for x in pages}
-   for v in rows:
-    if stop():break
-    page=exact.get(norm(v['title']))
-    if not page:continue
-    m=metadata(page)
-    if not m:continue
-    name=byid[gid]['title'].split(' (')[0]
-    ev=evidence_for(page,[name,byid[gid]['name']]+canonical_labels.get(gid,[]))
-    if not ev:
-     details.append({'id':gid,'source':m['source'],'reason':'targeted candidate lacks exact name in source metadata'});continue
-    m['kind']=v['kind'];m['evidence']=v['evidence'];m['sourceEvidence']=ev[0];m['sourceName']=ev[1]
-    add(byid[gid],m)
-  except Exception as ex:
-   details.append({'id':gid,'reason':'targeted lookup: '+str(ex)[:140]})
-
 # A maximum of three downloads per person per round prevents one name
 # from consuming the entire batch. All existing quality rules stay active.
 # Rotate the search starting phase each completed batch; avoid exhausting the
@@ -745,6 +767,6 @@ catalog=list(groups.values())
 p=assets/'index.html';s=p.read_text();marker='const bundledCatalog=[]; /* CI_CATALOG */'
 assert marker in s;p.write_text(s.replace(marker,'const bundledCatalog='+json.dumps(catalog,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_CATALOG */'))
 ledger={(d['id'],d['source']):d for d in old.get('rejectionLedger',[])+prior_details+details if d.get('reason') in quality_failures and d.get('id') and d.get('source')}
-report=dict(bulkPortraitLedger=sorted(bulk_ledger),bulkPortraitQueries=bulk_queries,regionalPortraitLedger=[list(x) for x in sorted(regional_ledger)],regionalPortraitQueries=regional_queries,distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=24,nextSearchPhase=(start_phase+1)%24,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
+report=dict(exactLeadLedger=[list(x) for x in sorted(exact_lead_ledger)],bulkPortraitLedger=sorted(bulk_ledger),bulkPortraitQueries=bulk_queries,regionalPortraitLedger=[list(x) for x in sorted(regional_ledger)],regionalPortraitQueries=regional_queries,distinctFrameRetryLedger=[list(x) for x in sorted(event_retry_ledger)],languageLeadLedger=sorted(language_ledger),soloPolicyVersion=1,portraitSearchVersion=6,searchPhaseCount=24,nextSearchPhase=(start_phase+1)%24,targetNewCandidates=target_new,targetReached=stats['new']>=target_new,batchShortfall=max(0,target_new-stats['new']),framingRetryVersion=1,soloAudit=solo_baseline['soloAudit'],canonicalPeople={gid:dict(qid=q,title=byid[gid]['title'],category=categories.get(gid,''),labels=canonical_labels.get(gid,[])) for gid,q in person_qids.items()},structuredSearchLedger=[list(x) for x in sorted(search_ledger)],skippedCompletedSearches=initial_searches,editorialReview=reviewed['editorialReview'],coverage={x['id']:len(x['variants']) for x in catalog},rejectionLedger=list(ledger.values()),skippedKnown=initial_attempts,names=len(seed),legacy=sum(len(x['legacy']) for x in catalog),newPhotos=sum(len(x['variants']) for x in catalog),addedThisBuild=stats['new'],peopleWithNew=sum(bool(x['variants']) for x in catalog),peopleWithFive=sum(len(x['variants'])>=5 for x in catalog),requests=requests,downloads=download_count,rateLimited=limited,stats=dict(stats),details=details,groups=catalog)
 (root/'catalog-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
 print({k:v for k,v in report.items() if k not in ('details','groups','rejectionLedger','coverage','structuredSearchLedger','canonicalPeople','languageLeadLedger','distinctFrameRetryLedger')},flush=True)
