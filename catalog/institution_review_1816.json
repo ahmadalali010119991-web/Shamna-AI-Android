@@ -1,8 +1,8 @@
 {
-  "runId": 48746288951,
-  "artifactId": 16502040172,
-  "catalogSha256": "a59b4d819328ce56814f39a433c0d2d97dedb55c6eb74aae1945a8221bda6b2f",
-  "reviewMethod": "Preserve previous 24 exact image and thumbnail bytes and recorded decisions. All nine new originals decoded; full-frame downscaled panels individually inspected, source titles, license and original dimensions checked. All 33 image and thumbnail SHA256 hashes matched the new catalog.",
+  "runId": 48760083536,
+  "artifactId": 16510566198,
+  "catalogSha256": "0ed7ab064ae4a0358f1cb0e7b2ddef1cf2c5a604c566f09a23ebc8477b9dfdf1",
+  "reviewMethod": "All 52 originals and thumbnails checked against catalog SHA256; exact 33 prior original and thumbnail bytes compared against preceding artifact. All 19 new images decoded and inspected in full-frame downscaled panels. Source metadata and license retained, 11 accepted for historical reference use only, eight held.",
   "approved": [
     "b003-v1",
     "b005-v1",
@@ -30,7 +30,18 @@
     "b012-v7",
     "b018-v1",
     "b019-v1",
-    "b020-v1"
+    "b020-v1",
+    "b021-v1",
+    "b022-v1",
+    "b022-v3",
+    "b022-v4",
+    "b023-v1",
+    "b023-v3",
+    "b023-v4",
+    "b024-v2",
+    "b024-v3",
+    "b024-v5",
+    "b025-v1"
   ],
   "holds": {
     "b012-v1": "Pumpjack too small in broad distant landscape",
@@ -38,13 +49,32 @@
     "b014-v4": "Soft distracting monochrome foreground; retain clearer crop pictures",
     "b012-v4": "Dark silhouette at sunset obscures the main equipment; clearer alternatives retained",
     "b018-v2": "Refinery too distant and low contrast; foreground dominates",
-    "b018-v3": "Foreground house and smoke dominate the old industrial scene; retain clearer historical reference"
+    "b018-v3": "Foreground house and smoke dominate the old industrial scene; retain clearer historical reference",
+    "b021-v2": "Distant grainy coastline; port equipment not identifiable",
+    "b022-v2": "Prominent foreground pedestrian distracts from the architecture; clearer alternatives retained",
+    "b022-v5": "Soft narrow vertical composition with excessive pavement",
+    "b023-v2": "Foreground person and hazy city view dominate; not a useful citadel reference",
+    "b023-v5": "Inscription detail rather than representative site photograph",
+    "b023-v6": "Stone inscription detail rather than representative site photograph",
+    "b024-v1": "Very tight mechanical detail; clearer full-wheel views available",
+    "b024-v4": "Near-duplicate composition of b024-v3"
   },
   "historicalOnly": [
     "b016-v1",
     "b016-v2",
     "b018-v1",
     "b019-v1",
-    "b020-v1"
+    "b020-v1",
+    "b021-v1",
+    "b022-v1",
+    "b022-v3",
+    "b022-v4",
+    "b023-v1",
+    "b023-v3",
+    "b023-v4",
+    "b024-v2",
+    "b024-v3",
+    "b024-v5",
+    "b025-v1"
   ]
 }
