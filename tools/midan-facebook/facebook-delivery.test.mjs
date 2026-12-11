@@ -140,3 +140,22 @@ test('4147 known equivalent fire tags are counted once',()=>{
  const out=policyOK({...j,text:'فرق الدفاع المدني تستجيب للحرائق في دمشق',hashtags:['#حرائق','#الحرائق']});
  assert.equal([...tagSet(out.text)].filter(t=>t==='#حرائق'||t==='#الحرائق').length,1);
 });
+
+import {archiveMediaFetcher} from './facebook-delivery.mjs';
+test('awareness fallback uses only the verified original PNG for the confirmed image',async()=>{
+ const bytes=new Uint8Array([137,80,78,71,13,10,26,10,1,2,3,4]);
+ const sha=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+ const url='https://midan-archive.midan-khabar.workers.dev/media/awareness/28.png';
+ const job={...j,kind:'awareness',awarenessAssetId:28,awarenessBytes:bytes.length,awarenessSha256:sha,images:[url]};
+ let called=0;
+ const env={ARCHIVE_MEDIA:{fetch:async req=>{called++;assert.equal(new URL(req.url).pathname,'/media/awareness-original/28.png');return new Response(bytes,{headers:{'content-type':'image/png','content-length':String(bytes.length)}})}}};
+ const r=await archiveMediaFetcher(env,job)(url);assert.deepEqual(new Uint8Array(await r.arrayBuffer()),bytes);assert.equal(called,1);
+ await assert.rejects(archiveMediaFetcher(env,{...job,awarenessSha256:'0'.repeat(64)})(url),e=>e.kind==='image_unavailable');
+ await assert.rejects(archiveMediaFetcher(env,job)(url.replace('28.png','29.png')),e=>e.kind==='image_unavailable');
+ assert.equal(called,2);
+});
+test('awareness original rejects mismatched content length before reading',async()=>{
+ const job={kind:'awareness',awarenessAssetId:28,awarenessBytes:12,awarenessSha256:'a'.repeat(64)};
+ const env={ARCHIVE_MEDIA:{fetch:async()=>new Response(new Uint8Array(13),{headers:{'content-type':'image/png','content-length':'13'}})}};
+ await assert.rejects(archiveMediaFetcher(env,job)('https://midan-archive.midan-khabar.workers.dev/media/awareness/28.png'),e=>e.kind==='image_unavailable');
+});
