@@ -85,3 +85,44 @@ test('photo caption with no title is unchanged; no invented attribution',()=>{
  const body='أتقدم بالشكر الجزيل';
  assert.equal(editorialText({...j,text:body,studioText:body,studioTitle:'',images:[img]}).caption,body);
 });
+
+import {facebookCaption,TELEGRAM_LINK} from './caption-policy.mjs';
+function tagSet(text){return new Set(text.match(/#[\p{L}][\p{L}\p{M}\p{N}_]*/gu)||[])}
+function policyOK(job){const out=facebookCaption(job);assert(out.text.endsWith(TELEGRAM_LINK));assert.equal(out.text.split(TELEGRAM_LINK).length,2);assert(tagSet(out.text).size>=5);assert.equal(facebookCaption(out).text,out.text);return out}
+test('real Hasakah story: geography, speaker, investigation and footer',()=>{
+ const job={...j,studioText:arrest,studioTitle:officer,text:officer+':\n\n'+arrest,hashtags:['#ميدان_الخبر','#الحسكة']};
+ const out=policyOK(job);for(const t of ['#مروان_العلي','#عمر_الهزاع','#الحسكة','#سوريا','#الأمن_الداخلي','#التحقيقات'])assert(tagSet(out.text).has(t),t);
+ assert(out.text.startsWith(job.text));assert.equal(studioInput(out).text,studioInput(job).text);
+ assert(!out.text.includes('#تركيا'));
+});
+test('photo: named speaker and other actual mentions, original asset preserved',()=>{
+ const title='وزيرة الشؤون الاجتماعية والعمل ندى أسود: أبدأ مرحلة جديدة في خدمة سوريا';
+ const body='أتقدم بالشكر الجزيل للرئيس أحمد الشرع وللوزير أسعد الشيباني والوزيرة هند قبوات';
+ const photo={...j,images:[img],studioTitle:title,studioText:body,text:title+'\n\n'+body,hashtags:['#سوريا','#ميدان_الخبر']};
+ const out=policyOK(photo);
+ for(const t of ['#ندى_أسود','#أحمد_الشرع','#أسعد_الشيباني','#هند_قبوات','#وزارة_الشؤون_الاجتماعية_والعمل'])assert(tagSet(out.text).has(t),t);
+ assert.deepEqual(out.images,photo.images);
+ assert.equal(woopBody(out,['a']).content[0].text,out.text);
+ assert(bufferMutation(out,['a']).includes(JSON.stringify(out.text)));
+});
+test('scheduled prices and awareness have five pertinent tags without news labels',()=>{
+ for(const item of [{kind:'rates',text:'أسعار صرف الليرة السورية مقابل الدولار',expected:'#حاسبة_الليرة'},{kind:'awareness',text:'احرص على احترام الآخرين',expected:'#رسائل_توعوية'}]){
+  const out=policyOK({...j,...item,images:['https://publisher.internal/internal/facebook-scheduled-photo/4104']});
+  assert(tagSet(out.text).has(item.expected));assert(!tagSet(out.text).has('#عاجل'));
+ }
+});
+test('sparse unknown story fills only honest generic tags, dedup and old footer',()=>{
+ const out=policyOK({...j,text:'تفاصيل جديدة\n\n#ميدان_الخبر #أخبار #اخبار\n\nتابعونا على تيليجرام:\n'+TELEGRAM_LINK,hashtags:['#ميدان_الخبر','#أخبار','#أخبار']});
+ assert.equal(tagSet(out.text).size,5);assert(!out.text.includes('#سوريا'));assert.equal(out.text.match(/#ميدان_الخبر/g).length,1);
+});
+test('keep inline tags and links, avoid counting HTML entities and URL fragments',()=>{
+ const body='خبر عن #دمشق ضمن النص &#8220;رابط&#8221; https://example.org/a#fragment';
+ const out=policyOK({...j,text:body,hashtags:['#دمشق','#سورية','#سوريا']});
+ assert(out.text.startsWith(body));assert.equal(out.text.match(/#دمشق/g).length,1);
+ assert.equal(out.text.includes('#fragment'),true);assert(!out.text.includes('#fragment #fragment'));
+ assert(!out.text.includes('#8220 #8220'));
+});
+test('urgency is based on actual editorial priority',()=>{
+ assert(!tagSet(policyOK({...j,text:'نشر الخبر عاجل سابقا'}).text).has('#عاجل'));
+ assert(tagSet(policyOK({...j,priority:'urgent'}).text).has('#عاجل'));
+});
