@@ -34,6 +34,10 @@ async function claim(sql){
       await q(tx,"update midan_facebook.outbox set state=$1,diagnostic=$2,updated_at=now() where message_id=$3",[policy,fresh?'policy':'withdrawn_or_unconfirmed',r.message_id]);
       return {skip:true}
    }
+   if(!Array.isArray(job.images)||!job.images.length){
+     await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='studio_image_required',updated_at=now() where message_id=$1",[r.message_id]);
+     return {skip:true};
+   }
    const provider=route(job,usage.buffer<c.buffer_30d_limit);
    const attempt=crypto.randomUUID();
    await q(tx,"update midan_facebook.outbox set job=$1::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),state='preparing',lease_until=now()+interval '10 minutes',updated_at=now() where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id]);
@@ -46,6 +50,7 @@ async function update(sql,r,state,diagnostic=null,receipt=null){
 async function deliver(sql,r,env){
  let ids;
  try{ids=await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env))}catch(e){await update(sql,r,'hold',e instanceof DeliveryError?e.kind:'media_failed');return}
+ if(!Array.isArray(ids)||ids.length===0||ids.length!==r.job.images.length){await update(sql,r,'hold','image_required');return}
  // Publication intent persisted before external call.
  const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1) returning message_id",[r.messageId,r.attempt]);
  if(!claimed.length)return;
