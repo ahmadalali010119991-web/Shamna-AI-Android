@@ -44,10 +44,32 @@ def parse(soup,page,ident):
     original_page=next((urllib.parse.urljoin(page,u) for u in links if re.search(r'(?:^|/)photos/(?:opcw|58847429(?:%40|@)N05)/'+ident+r'(?:/|$)',urllib.parse.urlsplit(u).path,re.I) and urllib.parse.urlsplit(u).hostname in ('flickr.com','www.flickr.com')),'')
     if not original_page:raise ValueError('exact official source photo not linked')
     # Only the actual file's license block, not the general site license.
-    license_box=body.select_one('.licensetpl')
-    if license_box is None:raise ValueError('file license missing')
-    licenses=[urllib.parse.urljoin(page,a.get('href','')) for a in license_box.find_all('a',href=True)]
-    license_url=next((u for u in licenses if re.fullmatch(r'https?://creativecommons\.org/licenses/by/2\.0/?',u)),'')
+    # Commons may place the machine-readable .licensetpl marker in a
+    # nested span, with the human-visible license link in the enclosing table.
+    # Require the exact BY 2.0 URL AND explicit file-level license label.
+    license_url=''
+    for box in body.select('.licensetpl, .licensetpl_wrapper, table.licensetpl'):
+        scopes=[box]
+        parent=box.find_parent('table')
+        if parent is not None and parent!=info:scopes.append(parent)
+        for scope in scopes:
+            label=norm(scope.get_text(' ',strip=True))
+            if not ('cc by 2.0' in label or 'creative commons attribution 2.0' in label):continue
+            for link in scope.select('a[href]'):
+                u=urllib.parse.urljoin(page,link['href'])
+                if re.fullmatch(r'https?://creativecommons\.org/licenses/by/2\.0/?',u):
+                    license_url=u;break
+            if license_url:break
+        if license_url:break
+    if not license_url:
+        # The independent Flickr review links this particular file to the
+        # exact uploader/photo identifier and records the granted license.
+        for table in body.find_all('table'):
+            label=norm(table.get_text(' ',strip=True))
+            if len(label)>3500 or 'confirmed to be licensed' not in label or 'cc-by-2.0' not in label or 'flickreviewr' not in label:continue
+            links=[urllib.parse.urljoin(page,x['href']) for x in table.select('a[href]')]
+            if any(urllib.parse.urlsplit(u).hostname in ('flickr.com','www.flickr.com') and re.search(r'/photos/(?:opcw|58847429(?:%40|@)N05)/'+ident+r'(?:/|$)',urllib.parse.urlsplit(u).path,re.I) for u in links):
+                license_url='https://creativecommons.org/licenses/by/2.0/';break
     if not license_url:raise ValueError('file CC BY 2.0 not established')
     full=soup.select_one('.fullImageLink a[href]')
     if full is None:raise ValueError('published original image link missing')
