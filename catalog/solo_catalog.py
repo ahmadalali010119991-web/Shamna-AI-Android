@@ -243,6 +243,7 @@ SOURCE_EXCLUDED.update({
     "p131-v16": "Two visible people, both named in source",
     "p135-v11": "Two visible people, both named in source"
 })
+SOURCE_EXCLUDED['p098-v11']='1.8.18 contact sheet: two foreground people meeting, additional background person; not an individual portrait'
 INCREMENTAL_REVIEW_1817={
     "p014-v4": {
         "personId": "p014",
