@@ -191,6 +191,25 @@ THUMBNAIL_HOLDS_1812 = {
 for ident,reason in THUMBNAIL_HOLDS_1812.items():
     SOURCE_EXCLUDED.setdefault(ident,'1.8.12 thumbnail review hold: '+reason)
 
+# 1.8.12 full-frame pack 16291243147 and 1.8.13 contact sheet 16293280106.
+# Retain p022-v6, p124-v11, p146-v8 as provisional candidates only.
+THUMBNAIL_HOLDS_1813 = {
+    "p145-v12": "Full-frame review: partial foreground head visible at bottom right",
+    "p076-v22": "Multiple partly visible people in lower-left background",
+    "p095-v6": "Two people and distant architectural composition",
+    "p097-v11": "Group ceremony with sculptures and multiple people",
+    "p098-v10": "Two people shaking hands",
+    "p101-v3": "Multiple people, including another person in background",
+    "p101-v4": "Two people shaking hands",
+    "p108-v11": "Second visible person in foreground",
+    "p135-v9": "Two people embracing",
+    "p135-v10": "Two people shaking hands",
+    "p138-v15": "Two people in close composition",
+    "p148-v17": "Monitor and desk obscure subject"
+}
+for ident,reason in THUMBNAIL_HOLDS_1813.items():
+    SOURCE_EXCLUDED.setdefault(ident,'1.8.13 editorial review hold: '+reason)
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
