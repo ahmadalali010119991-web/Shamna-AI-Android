@@ -1,0 +1,134 @@
+{
+  "attempts": [
+    {
+      "id": "p069-araghchi-2021",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e2/Abbas_Araghchi_2021.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Abbas_Araghchi_2021.jpg",
+      "size": [
+        1667,
+        2500
+      ],
+      "sha256": "6a45009f88d89bb6ba63f07108b8af0151e5d39f4973e203b16bf95b1d3dc056"
+    },
+    {
+      "id": "p069-araghchi-cop31",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/18/COP31_-_Abbas_Araghchi_01.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:COP31_-_Abbas_Araghchi_01.jpg",
+      "size": [
+        4672,
+        7008
+      ],
+      "sha256": "cf4b57fe147a33bc9358b33790e43028f595abe5b8d1ad121d98c36d6a379842"
+    },
+    {
+      "id": "p105-stocker-bho3031",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/34/Christian_Stocker_-_Austrian_World_Summit_2026_BHO-3031_%28cropped%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Christian_Stocker_-_Austrian_World_Summit_2026_BHO-3031_(cropped).jpg",
+      "size": [
+        1851,
+        2468
+      ],
+      "sha256": "626acbd177931c00e53058e65d6e9a21b967646bb65189040ddff496011e6d08"
+    },
+    {
+      "id": "p105-stocker-bho2890",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/cd/Christian_Stocker_-_Austrian_World_Summit_2026_BHO-2890.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Christian_Stocker_-_Austrian_World_Summit_2026_BHO-2890.jpg",
+      "size": [
+        1567,
+        2090
+      ],
+      "sha256": "16c0f1ebb4b7b9da6dd349cb93e39b319c9990e479b1875e2146e4860cc62f85"
+    },
+    {
+      "id": "p111-nawrocki-2017",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/71/01_Karol_Nawrocki.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:01_Karol_Nawrocki.jpg",
+      "size": [
+        4111,
+        5286
+      ],
+      "sha256": "01e1e461247c4624e15ce3a486df6dec176d6796b511bd103687530dc2cf0dd3"
+    },
+    {
+      "id": "p111-nawrocki-2025",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/05/Karol_Nawrocki_speaking_after_being_sworn_in_on_6_August_2025.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Karol_Nawrocki_speaking_after_being_sworn_in_on_6_August_2025.jpg",
+      "size": [
+        5620,
+        3161
+      ],
+      "sha256": "2eff8c865f0dd408ccc656b28068b56139785018195b9648166681cad515e1b9"
+    },
+    {
+      "id": "p109-stubb-2024",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/79/Alexander_Stubb_2024_%282%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Alexander_Stubb_2024_(2).jpg",
+      "size": [
+        2407,
+        3000
+      ],
+      "sha256": "8e9dbe35e8ae86ec1e2b67174d720d8aa38a5cfcc90a5ad338b50c16ca9d677a"
+    },
+    {
+      "id": "p101-jetten-march",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/a0/Rob_Jetten%2C_March_2026_-_01.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Rob_Jetten%2C_March_2026_-_01.jpg",
+      "size": [
+        975,
+        1300
+      ],
+      "sha256": "80a17b52f412fd903122c2b5484fe14b9faa1d6d793c309918125790c4e896cb"
+    },
+    {
+      "id": "p111-nawrocki-artist",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e3/Karol_Nawrocki.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Karol_Nawrocki.jpg",
+      "size": [
+        2592,
+        3456
+      ],
+      "sha256": "a9b0dd48438811b002e5a61342f102ab6a294824a23611aff407a48811653363"
+    },
+    {
+      "id": "p111-nawrocki-event",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/a/ad/Karol_Nawrocki_w_trakcie_obchod%C3%B3w_82_rocznicy_wybuchu_Powstania_Warszawskiego.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Karol_Nawrocki_w_trakcie_obchod%C3%B3w_82_rocznicy_wybuchu_Powstania_Warszawskiego.jpg",
+      "size": [
+        5088,
+        3392
+      ],
+      "sha256": "2b3202d3e4ff87481ac8d7052237d53523ee2b1f8a80f32dfda6579453e2d485"
+    },
+    {
+      "id": "p109-stubb-older",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/91/Alexander_Stubb.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Alexander_Stubb.jpg",
+      "size": [
+        1718,
+        1892
+      ],
+      "sha256": "565fe1d348a929059ccb03048e1806f75f20ce086ee5dabd87944c853d064593"
+    },
+    {
+      "id": "p006-kabawat-2016",
+      "error": "HTTP Error 429: Too Many Requests"
+    }
+  ],
+  "approvedSources": [
+    "p069-araghchi-2021",
+    "p069-araghchi-cop31",
+    "p105-stocker-bho2890"
+  ],
+  "excluded": {
+    "p105-stocker-bho3031": "Crop of exact photograph already approved.",
+    "p111-nawrocki-2017": "Held while compatible license wording not independently resolved; underlying image date is 2022, not 2017.",
+    "p111-nawrocki-2025": "Many people in same photo.",
+    "p109-stubb-2024": "Additional visible people and attempted crop inappropriate.",
+    "p101-jetten-march": "975×1300, below limit.",
+    "p111-nawrocki-artist": "People in background still visible in native crop.",
+    "p111-nawrocki-event": "Prominent human-like figures in backdrop, strongly distracting.",
+    "p109-stubb-older": "Long side 1892, below 1920.",
+    "p006-kabawat-2016": "Download returned 429; no retry."
+  }
+}
