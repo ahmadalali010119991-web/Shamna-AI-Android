@@ -210,6 +210,10 @@ THUMBNAIL_HOLDS_1813 = {
 for ident,reason in THUMBNAIL_HOLDS_1813.items():
     SOURCE_EXCLUDED.setdefault(ident,'1.8.13 editorial review hold: '+reason)
 
+# Actual review of the three 1.8.16 contact-sheet candidates.
+# p108-v12 and p129-v2 remain provisional until independent full-frame and source audit.
+SOURCE_EXCLUDED['p079-v23']='1.8.16 thumbnail review: two people at podium, not a solo portrait'
+
 def merge_part3(report,photos):
     # This reviewed pack is optional for older recovery jobs; no approvals
     # are invented when its exact immutable index is not present.
