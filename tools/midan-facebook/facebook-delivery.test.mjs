@@ -126,3 +126,17 @@ test('urgency is based on actual editorial priority',()=>{
  assert(!tagSet(policyOK({...j,text:'نشر الخبر عاجل سابقا'}).text).has('#عاجل'));
  assert(tagSet(policyOK({...j,priority:'urgent'}).text).has('#عاجل'));
 });
+
+test('4146 actual zero-width hashtag footer is consolidated without duplicate tags',()=>{
+ const body='خبر عن ملابسات مقتل عمر الهزاع في مدينة القامشلي.';
+ const input={...j,text:body+'\n\n\u200b#القامشلي #تل_حميس #الحسكة #سوريا #ميدان_الخبر',hashtags:['#القامشلي','#الحسكة']};
+ const out=policyOK(input);
+ assert.equal(out.text.match(/#القامشلي/g).length,1);
+ assert.equal(out.text.match(/#ميدان_الخبر/g).length,1);
+ assert(out.text.startsWith(body+'\n\n'));
+ assert(!out.text.includes('\u200b'));
+});
+test('4147 known equivalent fire tags are counted once',()=>{
+ const out=policyOK({...j,text:'فرق الدفاع المدني تستجيب للحرائق في دمشق',hashtags:['#حرائق','#الحرائق']});
+ assert.equal([...tagSet(out.text)].filter(t=>t==='#حرائق'||t==='#الحرائق').length,1);
+});
