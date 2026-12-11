@@ -67,3 +67,21 @@ test('verified attribution remains in approved headline fallback',()=>{
  const title=officer+': القبض على المشتبه بهم';
  assert.equal(studioInput({...j,studioText:body,studioTitle:title}).text,officer+':\n\nالقبض على المشتبه بهم');
 });
+
+test('4130: photo news retains entire approved title, all paragraphs and original media in both providers',()=>{
+ const title='وزيرة الشؤون الاجتماعية والعمل ندى أسود: أبدأ مرحلة جديدة في خدمة بلدي الحبيب سوريا بتكليفي مسؤولية وزارة الشؤون الاجتماعية والعمل';
+ const body='أتقدم بالشكر الجزيل لسيادة الرئيس أحمد الشرع على هذه الثقة وأعتز بعملي في السلك الدبلوماسي مع معالي الوزير أسعد الشيباني وفريقه الرائع\n\nأتوجه بخالص الشكر لمعالي الوزيرة هند قبوات على ما قدمته وفريقها من جهود خلال توليها مسؤولية الوزارة متمنية لها التوفيق في مهمتها الجديدة';
+ const photo={...j,messageId:'4130',text:body,studioText:body,studioTitle:title,images:[img],imageExpected:true,mediaRightsVerified:true,expectedCount:1};
+ assert.equal(requiresStudio(photo),false);
+ const formatted={...photo,text:editorialText(photo).caption+'\n\n#ميدان_الخبر #سوريا'};
+ assert.equal(formatted.text,title+'\n\n'+body+'\n\n#ميدان_الخبر #سوريا');
+ assert.equal(woopBody(formatted,['asset']).content[0].text,formatted.text);
+ assert(bufferMutation(formatted,['asset']).includes(JSON.stringify(formatted.text)));
+ assert.deepEqual(formatted.images,photo.images);
+ assert.equal(route(formatted),'woop');
+ assert.equal(editorialText({...photo,studioText:title+'\n\n'+body}).caption,title+'\n\n'+body);
+});
+test('photo caption with no title is unchanged; no invented attribution',()=>{
+ const body='أتقدم بالشكر الجزيل';
+ assert.equal(editorialText({...j,text:body,studioText:body,studioTitle:'',images:[img]}).caption,body);
+});
