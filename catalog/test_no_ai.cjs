@@ -3,3 +3,10 @@ const h=fs.readFileSync('app/src/main/assets/index.html','utf8'),j=fs.readFileSy
 for(const s of h.matchAll(/<script>([\s\S]*?)<\/script>/g))new vm.Script(s[1]);
 for(const name of ['generativelanguage.googleapis.com','gemini','midanAIResult','apiKey','freeConsent','aiSettings','requestAI','id="ai"','aiWorker','public void rewrite('])assert(!(h+j).toLowerCase().includes(name.toLowerCase()),name);
 assert(h.includes('id="polish"')&&h.includes('id="copy"'));assert(j.includes('public String catalogAsset('));console.log('Cloud text editor removed from UI, JavaScript and native bridge; local proofreading and library preserved');
+const manifest=fs.readFileSync('app/src/main/AndroidManifest.xml','utf8');
+assert(!/android\.permission\.INTERNET/.test(manifest),'Internet permission forbidden');
+assert(j.includes('setBlockNetworkLoads(true)'), 'WebView network block required');
+for(const name of ['HttpsURLConnection','openConnection(','catalogPhoto(','libraryPhoto(','resolvePortrait(','catalogHttp('])assert(!j.includes(name),name);
+for(const name of ['remotePortrait(','await fetch(','MidanNative.catalogPhoto','MidanNative.libraryPhoto'])assert(!h.includes(name),name);
+for(const name of ['libraryReadPhoto(','catalogAsset(','libraryLoadV2(','libraryStoreV2(','public void save(','public void share('])assert(j.includes(name),name);
+console.log('Offline runtime guard: no INTERNET permission, no remote photo bridge, local storage/export/share preserved');
