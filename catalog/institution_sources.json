@@ -227,7 +227,14 @@
       "Oil pumpjack in the Permian Basin.jpg",
       "LompocField.jpg",
       "Oil Well Lake Arrowhead State Park Texas 2024.jpg",
-      "Pumpjacks.JPG"
+      "Pumpjacks.JPG",
+      "PumpjacksFull.JPG",
+      "Oelfeld Matzen2.jpg",
+      "Oil Field Pump (29552145431).jpg",
+      "Pumpjack operating at an oil well in Natchez, Mississippi.jpg",
+      "Pumpjack, Glenn Pool oil field OK.jpg",
+      "Pumpjack in Seria.jpg",
+      "CoalingaWell.jpg"
     ]
   },
   {
@@ -289,6 +296,42 @@
     "historicalOnly": true,
     "files": [
       "Bab El Hawa Border.jpg"
+    ]
+  },
+  {
+    "id": "b018",
+    "name": "مصفاة حمص — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "مصفاة حمص شركة مصفاة حمص",
+    "historicalOnly": true,
+    "files": [
+      "Oil refinery in Homs, 2010.jpg",
+      "Homs (حِمْص), Syria - Refinery - PHBZ024 2016 0153 - Dumbarton Oaks.jpg",
+      "Homs (حِمْص), Syria - Refinery - PHBZ024 2016 0157 - Dumbarton Oaks.jpg",
+      "Homs (حِمْص), Syria - Refinery - PHBZ024 2016 0158 - Dumbarton Oaks.jpg"
+    ]
+  },
+  {
+    "id": "b019",
+    "name": "مطار دمشق الدولي — صور تاريخية",
+    "country": "سورية",
+    "category": "place",
+    "aliases": "مطار دمشق الدولي",
+    "historicalOnly": true,
+    "files": [
+      "Damascus International Airport.jpg"
+    ]
+  },
+  {
+    "id": "b020",
+    "name": "معبر جيلوه غوزو — الجانب التركي",
+    "country": "تركيا",
+    "category": "place",
+    "aliases": "معبر جيلوه غوزو الجانب التركي من معبر باب الهوى Cilvegözü",
+    "historicalOnly": true,
+    "files": [
+      "Cilvegözü Sınır Kapısı.jpg"
     ]
   }
 ]
