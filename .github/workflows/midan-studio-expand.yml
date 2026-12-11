@@ -17,8 +17,8 @@ jobs:
           persist-credentials: false
       - uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.12-bulk100
-          run-id: 48300589106
+          name: Midan-Studio-expanded-catalog-1.8.13-bulk100
+          run-id: 48312989980
           github-token: ${{ github.token }}
           path: previous
       - name: Recover source-audited official portrait ledger
@@ -66,8 +66,8 @@ jobs:
       - name: Recover full current source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.12
-          run-id: 48309846505
+          name: Midan-Studio-full-source-audit-1.8.13
+          run-id: 48690654604
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover completed independently verified bulk crops
@@ -104,7 +104,7 @@ jobs:
           MIDAN_MAX_DOWNLOADS: '600'
           MIDAN_BATCH_SECONDS: '3000'
         run: |
-          python3 -m py_compile catalog/editorial_depicts.py
+          python3 -m py_compile catalog/editorial_depicts.py catalog/regional_portraits.py
           python3 -m unittest discover -s catalog -p test_depicts_evidence.py -v
           python3 -m unittest discover -s catalog -p test_language_portraits.py -v
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
@@ -118,7 +118,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.13-bulk100
+          name: Midan-Studio-expanded-catalog-1.8.14-bulk100
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -161,7 +161,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.13-bulk100
+          name: Midan-Studio-editorial-review-1.8.14-bulk100
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
