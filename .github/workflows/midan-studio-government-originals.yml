@@ -32,18 +32,17 @@ jobs:
           from html.parser import HTMLParser
           from PIL import Image,ImageOps,ImageDraw
           from solo_catalog import load_screen
+          from propose_solo_crops import propose
+          import cv2
           BASE='https://www.whitehouse.gov'
           RIGHTS=BASE+'/copyright/'
           GALLERIES=[
-              '/gallery/president-donald-j-trump-delivers-remarks-during-the-shield-of-the-americas-summit/',
-              '/gallery/president-donald-trump-holds-a-cabinet-meeting-tuesday-december-2-2025/',
-              '/gallery/nato-summit-2026-july-8-2026/',
-              '/gallery/president-trump-hosts-king-abdullah-ii-of-jordan-at-the-white-house/',
-              '/gallery/president-trump-meets-european-leaders/',
-              '/gallery/president-trump-attends-g7-summit-in-canada/',
-              '/gallery/president-donald-trump-delivers-remarks-to-the-80th-session-of-the-united-nations-general-assembly/',
-              '/gallery/president-donald-trump-hosts-a-working-lunch-meeting-with-canadian-prime-minister-mark-carney/',
-              '/gallery/president-donald-trump-participates-in-a-joint-press-conference-with-prime-minister-keir-starmer-at-chequers/'
+              '/gallery/secretary-of-state-marco-rubio-delivers-remarks-to-members-of-the-media/',
+              '/gallery/vice-president-jd-vance-delivers-remarks-at-the-fbi-field-office-in-cincinnati-ohio/',
+              '/gallery/vice-president-jd-vance-participates-in-saronic-groundbreaking-ceremony-in-port-alpha-brownsville-texas-september-30-2026/',
+              '/gallery/veterans-day-2026/',
+              '/gallery/president-donald-trump-signs-a-presidential-memorandum-that-will-deploy-the-national-guard-to-memphis-tennessee-to-establish-the-memphis-safe-task-force/',
+              '/gallery/president-trump-delivers-remarks-at-fort-bragg-north-carolina/',
           ]
           # Only official gallery captions, never guessing identity from a face.
           def norm(s):return ' '.join(re.findall(r'\w+',html.unescape(str(s)).casefold()))
@@ -100,6 +99,7 @@ jobs:
                   b=p.read_bytes();assert sha(b)==v['sha256'];seen_hash.add(sha(b))
                   with Image.open(io.BytesIO(b)) as im:signatures[g['id']].append(dhash(im))
           screen=load_screen()
+          detector=cv2.CascadeClassifier(cv2.data.haarcascades+'haarcascade_frontalface_default.xml')
           rows=[];held=[];found=set();pending=collections.defaultdict(list);errors=[]
           try:
               policy=get(RIGHTS,2_000_000).decode('utf-8','replace')
@@ -110,10 +110,13 @@ jobs:
                       parser=Gallery();parser.feed(get(BASE+gallery,5_000_000).decode('utf-8','replace'))
                       for url,caption in parser.rows:
                           # Require individual image caption and explicit government photographer credit.
-                          author=re.search(r'Official White House Photo by ([^.)]+)',caption,re.I)
+                          author=re.search(r'Official White House Photo by ([^)]+)',caption,re.I)
                           if not author:continue
                           named=[p for p in seed if ' '+norm(p['title'].split(' (')[0])+' ' in ' '+norm(caption)+' ']
                           if len(named)!=1 or named[0]['id'] not in people:continue
+                          # Prefer explicit individual speaking captions, not meetings or group events.
+                          name=norm(named[0]['title'].split(' (')[0])
+                          if not re.search(r'\b'+re.escape(name)+r' (?:delivers|speaks|addresses|gives)\b',norm(caption)):continue
                           pid=named[0]['id']
                           key=(pid,url)
                           if key in found:continue
@@ -133,13 +136,25 @@ jobs:
                           if min(im.size)<1080 or max(im.size)<1920:raise ValueError('native resolution insufficient')
                           sig=dhash(im)
                           if any((sig^s).bit_count()<=6 for s in signatures[pid]):raise ValueError('near duplicate composition')
-                          reason=screen(im,'general')
-                          if reason:raise ValueError('unchanged solo screen: '+str(reason))
+                          reason=screen(im,'general'); crop_box=None
+                          if reason:
+                              # Only a single detected region, no selection among faces.
+                              # The independent source and visual review is still mandatory.
+                              if reason not in ('subject too distant','no reliable face framing'):raise ValueError('unchanged solo screen: '+str(reason))
+                              candidate=propose(im,detector,lambda x:screen(x,'general'))
+                              if candidate is None:raise ValueError('no safe native-resolution crop: '+str(reason))
+                              crop_box,im=candidate
+                              if min(im.size)<1080 or max(im.size)<1920 or screen(im,'general'):raise ValueError('crop failed unchanged gate')
+                              sig=dhash(im)
+                              if any((sig^s).bit_count()<=6 for s in signatures[pid]):raise ValueError('near duplicate crop')
+                          if crop_box is not None:
+                              # Preserve the unmodified original for independent source comparison.
+                              (out/(pid+'-original-'+digest[:16]+'.jpg')).write_bytes(raw)
                           ident=pid+'-gov-'+digest[:16]
                           full=out/(ident+'.jpg');thumb=out/(ident+'-thumb.jpg')
                           im.save(full,'JPEG',quality=92,optimize=True)
                           t=im.copy();t.thumbnail((320,320));t.save(thumb,'JPEG',quality=88,optimize=True)
-                          rows.append(dict(id=ident,personId=pid,source=page,originalUrl=url,sourceCaption=caption,author=author,license='Public domain',licenseUrl=RIGHTS,sourceEvidence='individual official gallery caption and named government photographer',originalSha256=digest,sha256=sha(full.read_bytes()),thumbSha256=sha(thumb.read_bytes()),width=im.width,height=im.height,sourceMetadataPassed=True,editorialCompositionVerified=False,editorialIdentityConfirmed=False,reviewRequired=True,approved=False))
+                          rows.append(dict(id=ident,personId=pid,source=page,originalUrl=url,sourceCaption=caption,author=author,license='Public domain',licenseUrl=RIGHTS,sourceEvidence='individual official gallery caption and named government photographer',originalSha256=digest,sha256=sha(full.read_bytes()),thumbSha256=sha(thumb.read_bytes()),width=im.width,height=im.height,crop=list(crop_box) if crop_box is not None else None,derivative=crop_box is not None,synthetic=False,sourceMetadataPassed=True,editorialCompositionVerified=False,editorialIdentityConfirmed=False,reviewRequired=True,approved=False))
                           signatures[pid].append(sig);seen_hash.add(digest)
                       except StopSource:raise
                       except Exception as ex:held.append(dict(personId=pid,originalUrl=url,reason=str(ex)[:180]))
@@ -155,7 +170,7 @@ jobs:
           result=dict(galleries=len(GALLERIES),namedOriginals=len(found),downloadedReviewCandidates=len(rows),approvedNewPhotos=0,preservedApproved=sum(len(g['variants']) for g in groups.values()),held=held,errors=errors,records=rows)
           (out/'index.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
           print(json.dumps({k:v for k,v in result.items() if k not in ('records','held')},ensure_ascii=False),flush=True)
-          print('Rejected/held:',len(held),flush=True)
+          print('Rejected/held:',len(held),dict(collections.Counter(x['reason'] for x in held)),flush=True)
           PY
       - uses: actions/upload-artifact@v4
         with:
