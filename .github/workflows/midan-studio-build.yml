@@ -36,16 +36,25 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=50" --jq '.workflow_runs[] | .id'); do
-            artifact="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" --jq '.artifacts[] | select(.expired == false and (.name | startswith("Midan-Studio-expanded-catalog-"))) | .name' | head -n 1)"
-            if [ -n "$artifact" ]; then
-              echo "run=$run" >> "$GITHUB_OUTPUT"
-              echo "artifact=$artifact" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-          done
-          echo "No non-expired successful expansion artifact; refusing outdated or empty release" >&2
-          exit 1
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo = os.environ['GITHUB_REPOSITORY']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh', 'api', 'repos/'+repo+'/'+path]))
+          runs = api('actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100')['workflow_runs']
+          for run in sorted(runs, key=lambda x:x['created_at'], reverse=True):
+              artifacts = api('actions/runs/'+str(run['id'])+'/artifacts?per_page=100')['artifacts']
+              candidates = [a for a in artifacts if a['name'].startswith('Midan-Studio-expanded-catalog-')]
+              if not candidates: continue
+              artifact = max(candidates, key=lambda x:x['created_at'])
+              if artifact['expired'] or run['id'] < 48693602001: raise SystemExit('Refusing expired or older checkpoint')
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  print('run='+str(run['id']), file=out)
+                  print('artifact='+artifact['name'], file=out)
+              print('Verified checkpoint:', run['id'], artifact['name'])
+              break
+          else: raise SystemExit('No verified checkpoint found')
+          PY
       - name: Recover completed expanded portrait catalog
         uses: actions/download-artifact@v4
         with:
@@ -105,8 +114,8 @@ jobs:
       - name: Recover full current source audit
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-full-source-audit-1.8.9
-          run-id: 48183884106
+          name: Midan-Studio-full-source-audit-1.8.13
+          run-id: 48690654604
           github-token: ${{ github.token }}
           path: full-source-audit
       - name: Recover independent medium preview audit
@@ -130,6 +139,13 @@ jobs:
           run-id: 48190697731
           github-token: ${{ github.token }}
           path: part3-review
+      - name: Recover reviewed caption-positioned native crop
+        uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-caption-position-crop-review-1.8.11-extra
+          run-id: 48303487188
+          github-token: ${{ github.token }}
+          path: caption-crops-1811
       - name: Recover both completed catalogs
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
@@ -152,6 +168,14 @@ jobs:
         run: python3 catalog/test_special_browser.py
       - name: Require complete and reviewed portrait catalog before final APK
         run: python3 catalog/check_final_release.py
+      - name: Preserve final release readiness report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-release-readiness-${{ github.run_id }}
+          path: release-readiness.json
+          if-no-files-found: ignore
+          retention-days: 30
       - name: Build release
         run: gradle --no-daemon :app:assembleRelease || gradle --no-daemon :app:assembleRelease
       - name: Prepare release input
