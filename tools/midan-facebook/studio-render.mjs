@@ -16,21 +16,21 @@ function sourceOnly(s){
  if(!/^(?:(?:ال)?(?:قائد|وزير|رئيس|مدير|متحدث|ناطق|عضو|محافظ|سفير|نائب|مستشار|أمين|عميد|لواء|عقيد|فريق)|وزارة|قيادة|رئاسة|وكالة|هيئة|مديرية|محافظة|مجلس|مكتب|لجنة|البيت الأبيض)(?:\s|$)/u.test(s))return false;
  return !/(?:^|\s)(?:يعلن|تعلن|أعلن|أعلنت|قال|قالت|يقول|تقول|أكد|أكدت|يؤكد|تؤكد|صرح|صرحت|يصرح|أوضح|أوضحت|يوضح|توضح|يبحث|تبحث|بحث|بحثت|يلتقي|تلتقي|التقى|استقبل|يستقبل|تستقبل|يتقدم|تتقدم|قدم|قدمت|يحذر|تحذر|حذر|حذرت|ينفي|تنفي|نفى|نفت|يشارك|تشارك|شارك|شاركت|يدعو|تدعو|دعا|دعت|يزور|تزور|وصل|يصل|يغادر|غادر|يجري|تجري|أجرى|تلقى|يتلقى|تتلقى|يعزي|تعزي|يعرب|تعرب|يطالب|تطالب|طالب|طالبت|قررت|يقرر|تقرر|يكشف|تكشف|كشف|كشفت|يتحدث|تتحدث|يتابع|تتابع|يتفقد|تفقد|تبدأ|يبدأ|تطلق|يطلق|تفتتح|يفتتح|يفيد|تفيد|عن|بعد|خلال|بشأن|حول)(?:\s|$)/u.test(s);
 }
-function splitAttribution(value){
+function splitAttribution(value,allowStandalone=true){
  const s=clean(value),m=s.match(/^([^:\n：]{3,110})[:：]\s*([\s\S]*)$/u);
  if(m&&sourceOnly(clean(m[1])))return {source:clean(m[1]),rest:clean(m[2])};
- if(sourceOnly(s))return {source:s,rest:''};
+ if(allowStandalone&&sourceOnly(s))return {source:s,rest:''};
  return {source:'',rest:s};
 }
 export function editorialText(job){
  const original=clean(job.studioText||job.text),title=clean(job.studioTitle);
- const head=splitAttribution(title),body=splitAttribution(original);
+ const head=splitAttribution(title),body=splitAttribution(original,false);
  // An explicit attribution already present in the body takes precedence.
  const speaker=body.source||head.source;
  const content=body.source?body.rest:original;
  const already=title&&begins(original,title);
  const sameSpeaker=body.source&&head.source&&comparable(body.source)===comparable(head.source);
- const caption=!title||already||(sameSpeaker&&(!head.rest||begins(content,head.rest)))?original:[title,original].filter(Boolean).join('\n\n');
+ const caption=!title||already||(sameSpeaker&&(!head.rest||begins(content,head.rest)))?original:[head.source&&!head.rest?head.source+':':title,original].filter(Boolean).join('\n\n');
  return {speaker,content,caption,title,headline:head.source?head.rest:title};
 }
 export function studioInput(job){
