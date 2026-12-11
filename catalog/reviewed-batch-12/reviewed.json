@@ -1,0 +1,27 @@
+[
+  {
+    "id": "p148-guterres-unga26",
+    "personId": "p148",
+    "source": "https://commons.wikimedia.org/wiki/File:Visit_of_Ursula_von_der_Leyen,_to_New_York,_United_States_of_America_and_participation_in_the_2026_United_Nations_General_Assembly_(UNGA)_(P-070500-00-03).jpg",
+    "originalPage": "https://audiovisual.ec.europa.eu/en/media/photo/P-070500/00-03",
+    "originalUrl": "https://ec.europa.eu/avservices/repository/photo/07/05/00/P-070500_00-03_01-ORIGINAL-869450.jpg",
+    "author": "© European Union, 2026 / Dati Bendo",
+    "license": "CC BY 4.0",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "date": "2026-09-20",
+    "sourceEvidence": "European Commission archive identifies António Guterres as the fourth person from the left in the 20 September 2026 UN meeting photograph. Original EXIF identifies Dati Bendo; visual review verified the cropped portrait excludes all other people. Not evidence of any other event.",
+    "width": 1590,
+    "height": 2220,
+    "sha256": "2d5b5b40304d09dc1694dac16835a610831e6d5b075403967e76ab523667637f",
+    "originalSha256": "0d355f8a925a445ec5710679a2c2034eaac673cd6e52d4af46827527f3142676",
+    "derivative": true,
+    "synthetic": false,
+    "sourceMetadataPassed": true,
+    "editorialIdentityConfirmed": true,
+    "editorialCompositionVerified": true,
+    "editorialSoloVerified": true,
+    "approved": true,
+    "reviewRequired": false,
+    "modifications": "Native-pixel crop (4200, 760, 5790, 2980) from 6124×4083; no enlargement or retouching."
+  }
+]

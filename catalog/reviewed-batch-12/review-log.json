@@ -1,0 +1,156 @@
+{
+  "previousPortraits": 220,
+  "institutions": 47,
+  "accepted": [
+    "p148-guterres-unga26"
+  ],
+  "attempts": [
+    {
+      "key": "oman6",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-06",
+      "urls": [
+        "https://ec.europa.eu/avservices/repository/photo/06/19/50/P-061950_00-06_03-MED-367120.jpg"
+      ],
+      "size": [
+        799,
+        534
+      ]
+    },
+    {
+      "key": "oman7",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-07",
+      "urls": [
+        "https://ec.europa.eu/avservices/repository/photo/06/19/50/P-061950_00-07_03-MED-472206.jpg"
+      ],
+      "size": [
+        800,
+        533
+      ]
+    },
+    {
+      "key": "oman21",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-21",
+      "urls": [
+        "https://ec.europa.eu/avservices/repository/photo/06/19/50/P-061950_00-21_03-MED-954134.jpg"
+      ],
+      "size": [
+        800,
+        533
+      ]
+    },
+    {
+      "key": "oman25",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-25",
+      "urls": [
+        "https://ec.europa.eu/avservices/repository/photo/06/19/50/P-061950_00-25_03-MED-844190.jpg"
+      ],
+      "size": [
+        800,
+        649
+      ]
+    },
+    {
+      "key": "oman26",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-26",
+      "urls": [
+        "https://ec.europa.eu/avservices/repository/photo/06/19/50/P-061950_00-26_03-MED-501331.jpg"
+      ],
+      "size": [
+        799,
+        470
+      ]
+    },
+    {
+      "key": "oman28",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-28",
+      "urls": [
+        "https://ec.europa.eu/avservices/repository/photo/06/19/50/P-061950_00-28_03-MED-663444.jpg"
+      ],
+      "size": [
+        799,
+        614
+      ]
+    },
+    {
+      "key": "oman30",
+      "page": "https://audiovisual.ec.europa.eu/en/media/photo/P-061950/00-30",
+      "urls": []
+    },
+    {
+      "key": "sharaa-unga",
+      "page": "https://www.flickr.com/photos/statephotos/54805624658/",
+      "license": [],
+      "urls": []
+    },
+    {
+      "key": "sharaa-wh",
+      "page": "https://www.flickr.com/photos/statephotos/54957615571/",
+      "license": [],
+      "urls": []
+    },
+    {
+      "key": "shai-munich",
+      "page": "https://www.flickr.com/photos/statephotos/55093856251/",
+      "license": [],
+      "urls": []
+    },
+    {
+      "id": "carney",
+      "source": "https://commons.wikimedia.org/wiki/File:Mark_Carney_attends_EU_State_of_the_Union_Address_2026.jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/2e/Mark_Carney_attends_EU_State_of_the_Union_Address_2026.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+      "size": [
+        2667,
+        4000
+      ]
+    },
+    {
+      "id": "carney2",
+      "source": "https://commons.wikimedia.org/wiki/File:Mark_Carney_meets_Ursula_von_der_Leyen_2026-09_(3).jpg",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Mark_Carney_meets_Ursula_von_der_Leyen_2026-09_%283%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+      "size": [
+        2667,
+        4000
+      ]
+    },
+    {
+      "id": "gut1",
+      "source": "https://commons.wikimedia.org/wiki/File:Visit_by_Dan_J%C3%B8rgensen,_European_Commissioner,_to_the_UK_(P-070045-00-18).jpg",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/00/45/P-070045_00-18_01-ORIGINAL-8663.jpg",
+      "size": [
+        2048,
+        1365
+      ]
+    },
+    {
+      "id": "gut2",
+      "source": "https://commons.wikimedia.org/wiki/File:Visit_of_Ursula_von_der_Leyen,_to_New_York,_United_States_of_America_and_participation_in_the_2026_United_Nations_General_Assembly_(UNGA)_(P-070500-00-02).jpg",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/05/00/P-070500_00-02_01-ORIGINAL-760412.jpg",
+      "size": [
+        4034,
+        6051
+      ]
+    },
+    {
+      "id": "gut3",
+      "source": "https://commons.wikimedia.org/wiki/File:Visit_of_Ursula_von_der_Leyen,_to_New_York,_United_States_of_America_and_participation_in_the_2026_United_Nations_General_Assembly_(UNGA)_(P-070500-00-03).jpg",
+      "original": "https://ec.europa.eu/avservices/repository/photo/07/05/00/P-070500_00-03_01-ORIGINAL-869450.jpg",
+      "size": [
+        6124,
+        4083
+      ]
+    }
+  ],
+  "checkedHighResolution": 8,
+  "dispositions": {
+    "gut1": "two people, too small for native 1920-pixel solo crop",
+    "gut2": "same session, pose and composition as the more suitable gut3; excluded to preserve diversity",
+    "carney": "multiple visible people and partial obstruction",
+    "carney-alt": "same event with obstruction and multiple visible people",
+    "carney2": "crop meeting native-size requirement includes another person’s hand",
+    "sharaa-wh-w": "downloaded bytes showed people inconsistent with official caption; quarantined and not used",
+    "shai-w": "second participant too close for a sufficiently large, native solo crop",
+    "sharaa-unga": "archive original request returned a 1024-pixel preview",
+    "sharaa-wh": "archive original request returned a 1024-pixel preview",
+    "p061950": "No verified native originals exposed on the selected entry pages; no upscaling."
+  }
+}
