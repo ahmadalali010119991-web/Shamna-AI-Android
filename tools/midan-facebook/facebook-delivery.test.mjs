@@ -21,3 +21,7 @@ test('scheduled photos can only match their confirmed message and type',()=>{con
 test('Buffer verification draft cannot publish immediately',()=>{const m=bufferMutation(j,['asset'],true);assert.match(m,/mode:addToQueue,saveToDraft:true/);assert.doesNotMatch(m,/shareNow/)});
 
 test('no provider receives a text-only submission',async()=>{for(const provider of ['woop','buffer']){let called=false;await assert.rejects(submit(j,provider,[],{},async()=>{called=true;throw Error('must not fetch')}),e=>e.kind==='image_required');assert.equal(called,false)}});
+
+import {requiresStudio,studioInput} from './studio-render.mjs';
+test('Studio only receives confirmed plain news, never scheduled cards, photo or video',()=>{assert.equal(requiresStudio(j),true);assert.equal(requiresStudio({...j,kind:'rates'}),false);assert.equal(requiresStudio({...j,hasVideo:true}),false);assert.equal(requiresStudio({...j,imageExpected:true}),false);assert.equal(requiresStudio({...j,images:[img]}),false);assert.equal(requiresStudio({...j,confirmed:false}),false)});
+test('Studio keeps original short text and uses only approved headline for long captions',()=>{assert.equal(studioInput({...j,studioText:'النص الأصلي'}).text,'النص الأصلي');assert.equal(studioInput({...j,studioText:'خبر '.repeat(400),studioTitle:'عنوان محرر معتمد'}).text,'عنوان محرر معتمد');assert.throws(()=>studioInput({...j,studioText:'خبر '.repeat(400)}),e=>e.kind==='studio_text_overflow')});
