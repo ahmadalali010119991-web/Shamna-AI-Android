@@ -22,17 +22,38 @@ jobs:
         run: |
           python3 -m py_compile catalog/editorial_depicts.py catalog/bulk_portrait_discovery.py catalog/regional_portraits.py
           python3 -m unittest discover -s catalog -p test_bulk_portrait_discovery.py -v
+          python3 -m unittest discover -s catalog -p test_source_backoff.py -v
       - name: Resolve newest successful checkpoint (never silently roll back)
         id: baseline
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
-          set -euo pipefail
-          for run in $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100" --jq '.workflow_runs | sort_by(.created_at) | reverse | .[].id'); do
-            info="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=100" --jq '[.artifacts[] | select(.name | startswith("Midan-Studio-expanded-catalog-"))] | sort_by(.created_at) | last // {} | select(.name != null) | [.name, .expired] | @tsv')"
-            [ -n "$info" ] || continue
-            IFS=
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo = os.environ['GITHUB_REPOSITORY']
+          def api(path):
+              return json.loads(subprocess.check_output(['gh', 'api', 'repos/'+repo+'/'+path]))
+          runs = api('actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100')['workflow_runs']
+          for run in sorted(runs, key=lambda x:x['created_at'], reverse=True):
+              artifacts = api('actions/runs/'+str(run['id'])+'/artifacts?per_page=100')['artifacts']
+              candidates = [a for a in artifacts if a['name'].startswith('Midan-Studio-expanded-catalog-')]
+              if not candidates: continue
+              artifact = max(candidates, key=lambda x:x['created_at'])
+              if artifact['expired'] or run['id'] < 48693602001: raise SystemExit('Refusing expired or older checkpoint')
+              with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+                  print('run='+str(run['id']), file=out)
+                  print('artifact='+artifact['name'], file=out)
+              print('Verified checkpoint:', run['id'], artifact['name'])
+              break
+          else: raise SystemExit('No verified checkpoint found')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.baseline.outputs.artifact }}
+          run-id: ${{ steps.baseline.outputs.run }}
+          github-token: ${{ github.token }}
+          path: previous
       - name: Recover source-audited official portrait ledger
         uses: actions/download-artifact@v4
         with:
@@ -130,7 +151,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.15-bulk-all-${{ github.run_id }}
+          name: Midan-Studio-expanded-catalog-1.8.16-bulk-all-${{ github.run_id }}
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -173,7 +194,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.15-bulk-all-${{ github.run_id }}
+          name: Midan-Studio-editorial-review-1.8.16-bulk-all-${{ github.run_id }}
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
@@ -295,7 +316,7 @@ jobs:
           cp -r app/src/main/assets/portraits expansion-output/
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-expanded-catalog-1.8.15-bulk-all
+          name: Midan-Studio-expanded-catalog-1.8.16-bulk-all
           path: expansion-output/
           if-no-files-found: error
           retention-days: 30
@@ -338,7 +359,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Midan-Studio-editorial-review-1.8.15-bulk-all
+          name: Midan-Studio-editorial-review-1.8.16-bulk-all
           path: editorial-output/
           if-no-files-found: error
           retention-days: 30
