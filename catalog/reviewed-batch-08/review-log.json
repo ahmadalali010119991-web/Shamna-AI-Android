@@ -1,0 +1,228 @@
+{
+  "attempts": [
+    {
+      "id": "p065-fidan-june",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/9e/Secretary_Blinken_Meets_with_T%C3%BCrkiye_Foreign_Minister_Fidan.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Secretary_Blinken_Meets_with_T%C3%BCrkiye_Foreign_Minister_Fidan.jpg",
+      "size": [
+        4000,
+        2668
+      ],
+      "sha256": "2fcad535766c755d629dae6ab2e84b7b7bd483c5e7b98be228919057dd2b5802"
+    },
+    {
+      "id": "p065-fidan-dec",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/7/7a/Secretary_Blinken_Meets_With_Turkish_Foreign_Minister_Hakan_Fidan_%2853391451180%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Secretary_Blinken_Meets_With_Turkish_Foreign_Minister_Hakan_Fidan_(53391451180).jpg",
+      "size": [
+        2302,
+        1535
+      ],
+      "sha256": "1676fa3d45503b3d85bc88e273133351770062b3c1ef180fc82263804dcf1134"
+    },
+    {
+      "id": "p065-fidan-sep",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/97/Secretary_Blinken_Meets_with_Turkish_Foreign_Minister_%2854024213658%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Secretary_Blinken_Meets_with_Turkish_Foreign_Minister_(54024213658).jpg",
+      "size": [
+        1900,
+        1536
+      ],
+      "sha256": "171b970bc79cac94ffee509815724322ceddd0a1a09730ba9333ea87d3e27759"
+    },
+    {
+      "id": "p044-attaf-london",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/80/Lord_Ahmad_meets_with_Algeria%27s_Minister_of_Foreign_Affairs%2C_Ahmed_Attaf.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Lord_Ahmad_meets_with_Algeria%27s_Minister_of_Foreign_Affairs%2C_Ahmed_Attaf.jpg",
+      "size": [
+        7008,
+        4672
+      ],
+      "sha256": "da68d3efd0a6c0d3812500b42e2393ea081f7c0acfae582de2d9d936738f0b91"
+    },
+    {
+      "id": "p044-attaf-poland",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/60/Ahmed_Attaf_%282024%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ahmed_Attaf_(2024).jpg",
+      "size": [
+        1588,
+        1454
+      ],
+      "sha256": "d41025e78906d0eda73a01b0346d098e97c1ba373aa29ce8ceba16840a1aeab8"
+    },
+    {
+      "id": "p006-kabawat",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/9/93/Hind_Kabawat.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Hind_Kabawat.jpg",
+      "size": [
+        1052,
+        1402
+      ],
+      "sha256": "108301edb8248f8c73478677aa63d1d187ae4f90a20dbbaa8bed36b91455b25a"
+    },
+    {
+      "id": "p032-hussein-iraq",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/01/%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A_%D8%B9%D8%B1%D8%A7%D9%82%D9%8A_%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%8A%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82_%D9%81%D8%A4%D8%A7%D8%AF_%D8%AD%D8%B3%D9%8A%D9%86.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:%D8%B3%D9%8A%D8%A7%D8%B3%D9%8A_%D8%B9%D8%B1%D8%A7%D9%82%D9%8A_%D8%AC%D9%85%D9%87%D9%88%D8%B1%D9%8A%D8%A9_%D8%A7%D9%84%D8%B9%D8%B1%D8%A7%D9%82_%D9%81%D8%A4%D8%A7%D8%AF_%D8%AD%D8%B3%D9%8A%D9%86.jpg",
+      "size": [
+        1024,
+        683
+      ],
+      "sha256": "008dfa20886705d4eed132e9471afc7ba728e94f7ceed1fc7a30a49838c4aab7"
+    },
+    {
+      "id": "p001-unga",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/29/Visit_of_Ursula_von_der_Leyen%2C_to_New_York%2C_United_States_of_America_and_participation_in_the_2026_UNGA_%28P-070500-00-38%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Visit_of_Ursula_von_der_Leyen%2C_to_New_York%2C_United_States_of_America_and_participation_in_the_2026_UNGA_(P-070500-00-38).jpg",
+      "size": [
+        6588,
+        4392
+      ],
+      "sha256": "7052c84bff7f2491a50d30f1bbeb3348a413bdabd5d3a76bd991266da5012a6e"
+    },
+    {
+      "id": "p001-jan-speech",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/8/86/President_Ahmed_al-Sharaa_met_European_Commission_President_Ursula_von_der_Leyen_and_European_Council_President_Ant%C3%B3nio_Costa_in_January_2026_%282%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:President_Ahmed_al-Sharaa_met_European_Commission_President_Ursula_von_der_Leyen_and_European_Council_President_Ant%C3%B3nio_Costa_in_January_2026_(2).jpg",
+      "size": [
+        5389,
+        3593
+      ],
+      "sha256": "ce577156b619306bff079dcd1ced2e2bc658fcd644b5d3e8444bb8b39670018a"
+    },
+    {
+      "id": "p001-jan-welcome",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/e1/President_Ahmed_al-Sharaa_met_European_Commission_President_Ursula_von_der_Leyen_and_European_Council_President_Ant%C3%B3nio_Costa_in_January_2026_%283%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:President_Ahmed_al-Sharaa_met_European_Commission_President_Ursula_von_der_Leyen_and_European_Council_President_Ant%C3%B3nio_Costa_in_January_2026_(3).jpg",
+      "size": [
+        6608,
+        4407
+      ],
+      "sha256": "de728da93902d413c6e213daecfca3d034b3011b8961f70561f31b9f3ee6d131"
+    },
+    {
+      "id": "p001-april",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d0/Informal_meeting_of_Heads_of_State_or_Government_-_April_2026.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Informal_meeting_of_Heads_of_State_or_Government_-_April_2026.jpg",
+      "size": [
+        7305,
+        4872
+      ],
+      "sha256": "cb7b7753c32196268445a1da45e530e92eb5df2cf2a821b9df18f54fab6e4ae1"
+    },
+    {
+      "id": "p065-mehr-10",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/3/31/Meeting_of_the_Turkish_Foreign_Minister_with_the_Speaker_of_the_Islamic_Consultative_Assembly_10_%28Mehr%2C_2025%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Meeting_of_the_Turkish_Foreign_Minister_with_the_Speaker_of_the_Islamic_Consultative_Assembly_10_(Mehr%2C_2025).jpg",
+      "size": [
+        1280,
+        853
+      ],
+      "sha256": "8b8135922c97f99f4ee3bcb90432001d930a597efeb0637f328e0d793f01a200"
+    },
+    {
+      "id": "p065-mehr-8",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b7/Meeting_of_the_Turkish_Foreign_Minister_with_the_Speaker_of_the_Islamic_Consultative_Assembly_8_%28Mehr%2C_2025%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Meeting_of_the_Turkish_Foreign_Minister_with_the_Speaker_of_the_Islamic_Consultative_Assembly_8_(Mehr%2C_2025).jpg",
+      "size": [
+        1280,
+        853
+      ],
+      "sha256": "2527c7a94511111b2b0a39033db7ec0598e28ab17d5c3445352da914548c3510"
+    },
+    {
+      "id": "p065-mehr-1",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/5/58/Meeting_of_the_Turkish_Foreign_Minister_with_the_Speaker_of_the_Islamic_Consultative_Assembly_1_%28Mehr%2C_2025%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Meeting_of_the_Turkish_Foreign_Minister_with_the_Speaker_of_the_Islamic_Consultative_Assembly_1_(Mehr%2C_2025).jpg",
+      "size": [
+        1280,
+        853
+      ],
+      "sha256": "a57b07f568457ec340b77c0f8fb601d85d75fb3c849bda38760f56faf5bb9df5"
+    },
+    {
+      "id": "p065-mehr-mfa17",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c1/Meeting_of_the_Foreign_Ministers_of_the_Islamic_Republic_of_Iran_and_Turkey_17_%28Mehr%2C_2025%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Meeting_of_the_Foreign_Ministers_of_the_Islamic_Republic_of_Iran_and_Turkey_17_(Mehr%2C_2025).jpg",
+      "size": [
+        1280,
+        853
+      ],
+      "sha256": "7d761d2d8578564d4a6fdc281427c5b9f50960ae4f8cd18fa73d4fa69b8986e6"
+    },
+    {
+      "id": "p065-mehr-mfa7",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/c/c0/Meeting_of_the_Foreign_Ministers_of_the_Islamic_Republic_of_Iran_and_Turkey_7_%28Mehr%2C_2025%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Meeting_of_the_Foreign_Ministers_of_the_Islamic_Republic_of_Iran_and_Turkey_7_(Mehr%2C_2025).jpg",
+      "size": [
+        1280,
+        853
+      ],
+      "sha256": "06e5634655ce7dd5909d291fd5ca21c52aabd5c3c720344c53f0d8de1288deec"
+    },
+    {
+      "id": "p032-hussein-iaea",
+      "original": "https://live.staticflickr.com/65535/53479736586_3ecd5af543_o.jpg",
+      "source": "https://www.flickr.com/photos/iaea_imagebank/53479736586/",
+      "size": [
+        1024,
+        683
+      ],
+      "sha256": "1f7b844609a23899fde3b1b5a2e7558c3ea2bac960120bd83e847255b003cdd4"
+    },
+    {
+      "id": "p044-attaf-dc",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f8/Secretary_Blinken_Meets_with_Algerian_Foreign_Minister_Attaf_%2853104932353%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Secretary_Blinken_Meets_with_Algerian_Foreign_Minister_Attaf_(53104932353).jpg",
+      "size": [
+        5378,
+        5141
+      ],
+      "sha256": "fe47df5951430b53d8864a722a2b9731aadeac2929128287afbe7273818c3fbb"
+    },
+    {
+      "id": "p044-attaf-dc2",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/4/4f/Secretary_Blinken_Meets_with_Algerian_Foreign_Minister_Attaf_%2853104633174%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Secretary_Blinken_Meets_with_Algerian_Foreign_Minister_Attaf_(53104633174).jpg",
+      "size": [
+        5674,
+        5082
+      ],
+      "sha256": "21e497d88cfaedc39e34d1a323d0fcf42ecd9b1b9ec06a1663539d7b6464c4ee"
+    },
+    {
+      "id": "p065-fidan-antalya",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Antalya_Diplomacy_Forum_Bangladesh_Foreign_Minister_Hasan_Mahmud_meets_Turkey_Foreign_Minister_Hakan_Fidan_2024-03-03_%28PID-0010202%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Antalya_Diplomacy_Forum_Bangladesh_Foreign_Minister_Hasan_Mahmud_meets_Turkey_Foreign_Minister_Hakan_Fidan_2024-03-03_(PID-0010202).jpg",
+      "size": [
+        4572,
+        3147
+      ],
+      "sha256": "fb0cb50a6a6b16c164acba4c94fd9a778236bee3eb64de87da2db1e88c4bd3ca"
+    }
+  ],
+  "approvedSources": [
+    "p001-unga",
+    "p044-attaf-dc",
+    "p065-fidan-antalya"
+  ],
+  "excluded": {
+    "p065-mehr-10": "Not retained; native original shorter side 853 px.",
+    "p065-mehr-8": "Not retained; native original shorter side 853 px.",
+    "p065-mehr-1": "Not retained; native original shorter side 853 px.",
+    "p065-mehr-mfa17": "Not retained; native original shorter side 853 px.",
+    "p065-mehr-mfa7": "Not retained; native original shorter side 853 px.",
+    "p001-jan-speech": "Visually suitable crop; Council Newsroom photograph-specific redistribution terms not independently resolved. Held.",
+    "p001-jan-welcome": "Background attendees cannot be cleanly removed.",
+    "p001-april": "Group composition and native individual crop has inadequate dimensions or overlapping people.",
+    "p065-fidan-june": "Native crops with no second person frame the face too tightly; rejects rather than exceed standards.",
+    "p065-fidan-dec": "Group composition, insufficient clean crop.",
+    "p065-fidan-sep": "1900 px long side and second person.",
+    "p044-attaf-london": "Target turned away in profile; two people overlap.",
+    "p044-attaf-poland": "Archived crop is 1588 px long; full eligible image not found on source page.",
+    "p006-kabawat": "Group shot and 1052 × 1402 mirrored file.",
+    "p032-hussein-iraq": "1024 × 683 only.",
+    "p032-hussein-iaea": "Downloaded bytes decode at 1024 × 683, below minimum notwithstanding the photo page size label.",
+    "p044-attaf-dc2": "Overlapping figures in posed handshake; excludes other photo from same event."
+  }
+}
