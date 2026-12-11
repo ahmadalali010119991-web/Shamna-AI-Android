@@ -14,7 +14,7 @@ prev=root/'previous';old=json.loads((prev/'catalog-report.json').read_text())
 byid={e['id']:e for e in seed};groups={e['id']:{'id':e['id'],'variants':[],'legacy':[]} for e in seed}
 agent='MidanStudio/structured-catalog (https://github.com/ahmadalali010119991-web/Shamna-AI-Android)'
 limited=False;requests=0;download_count=0;max_downloads=min(600,max(1,int(os.environ.get('MIDAN_MAX_DOWNLOADS','300'))))
-target_new=min(sum(max(0,5-len(g['variants'])) for g in old['groups']),max(1,int(os.environ.get('MIDAN_TARGET_NEW','740'))))
+target_new=max(1,int(os.environ.get('MIDAN_TARGET_NEW','740')))
 stats=collections.Counter();details=[];hashes=set()
 # Preserve existing bytes and move repeated-event pictures to the optional review section.
 demote={'p027-v3','p027-v4','p027-v5','p066-v3','p066-v4'}
@@ -135,6 +135,7 @@ def quality(im,kind='general',min_short=1080,min_long=1920):
 from solo_catalog import rescreen
 solo_baseline=rescreen(reviewed,out,quality)
 print('Strict solo baseline',solo_baseline['newPhotos'],solo_baseline['soloAudit']['reasons'],flush=True)
+target_new=min(target_new,sum(max(0,5-len(g['variants'])) for g in groups.values()))
 # A changed acceptance rule invalidates the previously completed phase ledger.
 if old.get('soloPolicyVersion')!=1 or old.get('portraitSearchVersion')!=6:search_ledger.clear()
 def save(im,path,size,q):
