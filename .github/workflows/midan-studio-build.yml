@@ -235,8 +235,8 @@ jobs:
       - name: Restore previous institutional asset checkpoint
         uses: actions/download-artifact@v4
         with:
-          name: Midan-Studio-institution-catalog
-          run-id: 47689926875
+          name: Midan-Studio-institution-catalog-expanded-48710972632
+          run-id: 48710972632
           github-token: ${{ github.token }}
           path: institution-previous
       - name: Screen exact public institution photos
