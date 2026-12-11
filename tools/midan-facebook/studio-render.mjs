@@ -2,16 +2,51 @@
 import {DeliveryError,uploadWoop,uploadBuffer} from './facebook-delivery.mjs';
 const enc=new TextEncoder(),hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 const digest=async b=>hex(await crypto.subtle.digest('SHA-256',b));
-const TEMPLATE='studio-cairo-4x5-v1';
+const TEMPLATE='studio-cairo-4x5-attribution-v2';
 export function requiresStudio(j){
  return !!j&&j.confirmed===true&&j.kind==='news'&&j.hasVideo!==true&&!/video|reel|mixed/i.test(String(j.mediaKind||''))&&j.imageExpected!==true&&Array.isArray(j.images)&&j.images.length===0&&typeof j.text==='string'&&!!j.text.trim();
 }
+// Preserve the approved editorial heading; the news outlet is never inferred as speaker.
+const clean=v=>String(v||'').trim();
+const comparable=v=>clean(v).normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/[،,:：.!؟؛]/g,' ').replace(/\s+/g,' ').trim();
+const begins=(body,head)=>{const a=comparable(body),b=comparable(head);return !!b&&(a===b||a.startsWith(b+' '))};
+function sourceOnly(s){
+ // Conservative noun-phrase rules for stand-alone approved headings, not news events.
+ if(!s||s.length>110||/[\n:：.!؟؛،]/.test(s))return false;
+ if(!/^(?:(?:ال)?(?:قائد|وزير|رئيس|مدير|متحدث|ناطق|عضو|محافظ|سفير|نائب|مستشار|أمين|عميد|لواء|عقيد|فريق)|وزارة|قيادة|رئاسة|وكالة|هيئة|مديرية|محافظة|مجلس|مكتب|لجنة|البيت الأبيض)(?:\s|$)/u.test(s))return false;
+ return !/(?:^|\s)(?:يعلن|تعلن|أعلن|أعلنت|قال|قالت|يقول|تقول|أكد|أكدت|يؤكد|تؤكد|صرح|صرحت|يصرح|أوضح|أوضحت|يوضح|توضح|يبحث|تبحث|بحث|بحثت|يلتقي|تلتقي|التقى|استقبل|يستقبل|تستقبل|يتقدم|تتقدم|قدم|قدمت|يحذر|تحذر|حذر|حذرت|ينفي|تنفي|نفى|نفت|يشارك|تشارك|شارك|شاركت|يدعو|تدعو|دعا|دعت|يزور|تزور|وصل|يصل|يغادر|غادر|يجري|تجري|أجرى|تلقى|يتلقى|تتلقى|يعزي|تعزي|يعرب|تعرب|يطالب|تطالب|طالب|طالبت|قررت|يقرر|تقرر|يكشف|تكشف|كشف|كشفت|يتحدث|تتحدث|يتابع|تتابع|يتفقد|تفقد|تبدأ|يبدأ|تطلق|يطلق|تفتتح|يفتتح|يفيد|تفيد|عن|بعد|خلال|بشأن|حول)(?:\s|$)/u.test(s);
+}
+function splitAttribution(value){
+ const s=clean(value),m=s.match(/^([^:\n：]{3,110})[:：]\s*([\s\S]*)$/u);
+ if(m&&sourceOnly(clean(m[1])))return {source:clean(m[1]),rest:clean(m[2])};
+ if(sourceOnly(s))return {source:s,rest:''};
+ return {source:'',rest:s};
+}
+export function editorialText(job){
+ const original=clean(job.studioText||job.text),title=clean(job.studioTitle);
+ const head=splitAttribution(title),body=splitAttribution(original);
+ // An explicit attribution already present in the body takes precedence.
+ const speaker=body.source||head.source;
+ const content=body.source?body.rest:original;
+ const already=title&&begins(original,title);
+ const sameSpeaker=body.source&&head.source&&comparable(body.source)===comparable(head.source);
+ const caption=!title||already||(sameSpeaker&&(!head.rest||begins(content,head.rest)))?original:[title,original].filter(Boolean).join('\n\n');
+ return {speaker,content,caption,title,headline:head.source?head.rest:title};
+}
 export function studioInput(job){
  if(!requiresStudio(job))throw new DeliveryError('studio_input');
- const full=String(job.studioText||job.text).trim(),title=String(job.studioTitle||'').trim();
- // Use the existing editorial headline for a long caption, never automatic truncation.
- const text=full.length<=850?full:title;
- if(!text||text.length>850)throw new DeliveryError('studio_text_overflow');
+ const x=editorialText(job);
+ // The existing renderer splits this explicit first-line attribution into its
+ // dedicated golden source field; no change to native design or service contract.
+ const withSource=body=>x.speaker?x.speaker+':\n\n'+body:body;
+ let text=withSource(x.content);
+ if(!x.speaker&&x.title&&!begins(x.content,x.title)&&x.title!==x.content&&x.title.length+x.content.length+2<=850)text=x.title+'\n\n'+x.content;
+ if(text.length>850){
+   if(x.headline&&comparable(x.headline)!==comparable(x.speaker))text=withSource(x.headline);
+   // A speaker-only heading is not a headline: never replace the news with it.
+   else if(x.speaker)text=withSource(x.content);
+ }
+ if(!x.content||!text||text.length>(x.speaker?5000:850)||text===x.speaker+':\n\n')throw new DeliveryError('studio_text_overflow');
  return {text,priority:String(job.priority||'normal').slice(0,40)};
 }
 async function validated(bytes,expected){
