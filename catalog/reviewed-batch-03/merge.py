@@ -57,7 +57,10 @@ def merge():
    sig=dhash(ROOT/'verified-input'/(v['id']+'.jpg'))
    assert all((sig^dhash(bi/'portraits'/(x['id']+'.jpg'))).bit_count()>5 for x in old_inst)
    assert not any('جسر دير الزور المعلق' in x['name'] for x in inst)
-   next_b='b'+str(max(int(x['id'][1:]) for x in inst)+1).zfill(3)
+   numeric_ids=[int(x['id'][1:]) for x in inst if x['id'][:1]=='b' and x['id'][1:].isascii() and x['id'][1:].isdigit()]
+   assert numeric_ids,'Canonical institution identifiers missing'
+   next_b='b'+str(max(numeric_ids)+1).zfill(3)
+   assert not any(x['id']==next_b for x in inst),next_b
    new_id=next_b+'-v1'
    copy(v,new_id,'institutions');v['kind']='general';v['historicalOnly']=True
    inst.append(dict(id=next_b,name='جسر دير الزور المعلق (تاريخي)',country='سورية',category='place',aliases='الجسر المعلق الفرات دير الزور',historicalOnly=True,variants=[v],legacy=[]))
