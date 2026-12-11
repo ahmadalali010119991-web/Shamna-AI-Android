@@ -1,0 +1,98 @@
+{
+  "portraits": [
+    {
+      "id": "p001-antalya",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Ilham_Aliyev_met_with_President_of_Syria_in_Antalya%2C_April_2026.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ilham_Aliyev_met_with_President_of_Syria_in_Antalya%2C_April_2026.jpg",
+      "size": [
+        1944,
+        2584
+      ],
+      "sha256": "acbf2ce4dc535e8d1d493ef9f0a8f069ff0eb1a9e25c6e9121ca0b56dd2faf67"
+    },
+    {
+      "id": "p001-moscow",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/f/f5/Ahmed_al-Sharaa_in_2026.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ahmed_al-Sharaa_in_2026.jpg",
+      "size": [
+        404,
+        505
+      ],
+      "sha256": "c1e7fd690030aace0ddf068ed939dfbb553c13d7ff9116664aecd3856e592c65"
+    },
+    {
+      "id": "p027-brussels-255019",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/d/d9/Ayman_Safadi_in_Brussels_-_2025_-_P067560-255019.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ayman_Safadi_in_Brussels_-_2025_-_P067560-255019.jpg",
+      "size": [
+        6000,
+        4000
+      ],
+      "sha256": "e372e32cdd21f2fe507d69b58b0f4bba68d7439262c977b9978d727dd04572a4"
+    },
+    {
+      "id": "p027-brussels-551910",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/1/11/Ayman_Safadi_in_Brussels_-_2025_-_P067560-551910.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ayman_Safadi_in_Brussels_-_2025_-_P067560-551910.jpg",
+      "size": [
+        5988,
+        3992
+      ],
+      "sha256": "6f2046f0b0febd07fe263a25b4ab564f8ef9a13e1a56a07ced73ca51f83bd320"
+    },
+    {
+      "id": "p027-brussels-913311",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/2/23/Ayman_Safadi_and_Hadja_Lahbib_in_Brussels_-_2025_%28P065071-913311%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Ayman_Safadi_and_Hadja_Lahbib_in_Brussels_-_2025_(P065071-913311).jpg",
+      "size": [
+        3000,
+        2000
+      ],
+      "sha256": "a5905508c8cf4d939330667f4917cf752d63d3ca8c5eb5026733ef909f73f54d"
+    },
+    {
+      "id": "p034-salam",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/0/0b/Nawaf_Salam.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Nawaf_Salam.jpg",
+      "size": [
+        424,
+        567
+      ],
+      "sha256": "57a7e7f57de2d05070c57b5f424d2f2de457b5bc3de3d1a682fb136460764b46"
+    },
+    {
+      "id": "p034-phoenicia",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Nawaf_Salam_phoenicia.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Nawaf_Salam_phoenicia.jpg",
+      "size": [
+        2871,
+        4307
+      ],
+      "sha256": "dc557f567ff667163a5ebb6def21bc59af9460c33d41b77ff72c3b67aad9f366"
+    },
+    {
+      "id": "p034-unga",
+      "original": "https://upload.wikimedia.org/wikipedia/commons/b/b6/Participation_of_Nawaf_Salam%2C_in_the_UNGA_%28P-070489-00-14%29_%28cropped%29.jpg",
+      "source": "https://commons.wikimedia.org/wiki/File:Participation_of_Nawaf_Salam%2C_in_the_UNGA_(P-070489-00-14)_(cropped).jpg",
+      "size": [
+        967,
+        1350
+      ],
+      "sha256": "ac203413918ad6007915b7cf2614d951c902b6d0a2e89636e098370750826c5f"
+    }
+  ],
+  "excluded": {
+    "p002-eu": "Exact source already approved as p002-v3 in 16565352517; remaining images same event or group.",
+    "p006-hind": "Public mirror 1052×1402; original Flickr download returned 429 and no retry.",
+    "p001-antalya": "Group, clean crop too small.",
+    "p001-moscow": "404×505.",
+    "p027-brussels-255019": "Attempted native solo crop too tight with partial figures/photographic backdrop, not approved.",
+    "p027-brussels-551910": "Group; no viable solo crop.",
+    "p027-brussels-913311": "Handshake group.",
+    "p034-salam": "Below native minimum.",
+    "p034-phoenicia": "Group with foreground and background people.",
+    "p034-unga": "Library candidate 967×1350; source photo may need review separately.",
+    "bosra2": "429, use distinct verified photo instead."
+  },
+  "previousPortraits": 207
+}
