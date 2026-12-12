@@ -155,24 +155,27 @@ async function zernioReady(env){
  if(env.FACEBOOK_PRIMARY_PROVIDER!=='zernio_auto'||!env.STUDIO_CACHE)return false;
  try{const p=JSON.parse(await env.STUDIO_CACHE.get('midan-zernio-credential-probe-v1')||'null');const age=Date.now()-Date.parse(p?.checkedAt);const m=JSON.parse(await env.STUDIO_CACHE.get('midan-zernio-media-preflight-v1')||'null');const mediaAge=Date.now()-Date.parse(m?.checkedAt);return p?.ok===true&&p.status===200&&age>=0&&age<3600000&&m?.ok===true&&mediaAge>=0&&mediaAge<86400000}catch{return false}
 }
-// One approved, privately transferred image. No public archive route or publication.
-async function postzenTransfer4316(sql,env){
+// Bounded approved-media transfer. No public archive route or publication.
+async function postzenTransfer(sql,env,key){
  const kv=env.STUDIO_CACHE;
  if(!kv)return;
- const key='midan-postzen-transfer-4316',resultKey='midan-postzen-transfer-result-4316';
+ const k=key.match(/^midan-postzen-transfer-([1-9]\d{0,14})-([0-9])$/);
+ if(!k)return;
+ const messageId=Number(k[1]),index=Number(k[2]),resultKey='midan-postzen-result-'+k[1]+'-'+k[2];
+ if(!Number.isSafeInteger(messageId))return;
  const raw=await kv.get(key);
  if(!raw||await kv.get(resultKey))return;
  let result={ok:false,reason:'invalid_transfer'};
  try{
   const t=JSON.parse(raw);
-  if(t.messageId!==4316||t.type!=='image/jpeg'||typeof t.source!=='string')throw new Error('invalid_transfer');
+  if(t.messageId!==messageId||t.index!==index||t.type!=='image/jpeg'||typeof t.source!=='string')throw new Error('invalid_transfer');
   const source=new URL(t.source),put=new URL(t.uploadUrl),pub=new URL(t.publicUrl);
   const match=source.pathname.match(/^\/media\/final-cards\/([a-f0-9]{64})\.jpg$/);
   if(source.origin!=='https://midan-archive.midan-khabar.workers.dev'||!match||source.search||source.hash||source.username||source.password)throw new Error('invalid_source');
   if(put.origin!=='https://postzen-media.ee203b2a7d321a85194930c88a2517da.r2.cloudflarestorage.com'||put.username||put.password||!put.search||put.hash||pub.origin!=='https://media.postzen.dev'||pub.username||pub.password||pub.hash)throw new Error('invalid_destination');
-  const [row]=await q(sql,"select n.job from midan_facebook.confirmed_items n join midan_facebook.outbox o using(message_id) where n.message_id=$1 and o.state='pending'",[4316]);
+  const [row]=await q(sql,"select n.job from midan_facebook.confirmed_items n join midan_facebook.outbox o using(message_id) where n.message_id=$1 and o.state='pending'",[messageId]);
   const j=row?.job;
-  if(!j||j.confirmed!==true||j.mediaRightsVerified!==true||j.hasVideo===true||j.images?.length!==1||j.images[0]!==t.source)throw new Error('not_approved');
+  if(!j||j.confirmed!==true||j.mediaRightsVerified!==true||j.hasVideo===true||!Array.isArray(j.images)||j.images.length<1||j.images.length>10||j.images[index]!==t.source||(j.imageExpected===true&&j.expectedCount!==j.images.length))throw new Error('not_approved');
   const res=await archiveMediaFetcher(env,j)(t.source,{signal:AbortSignal.timeout(10000)});
   if(!res.ok||res.headers.get('content-type')?.split(';')[0]!=='image/jpeg'||!res.body)throw new Error('source_media_unavailable');
   const reader=res.body.getReader(),parts=[];let size=0;
@@ -193,6 +196,13 @@ async function postzenTransfer4316(sql,env){
  await kv.put(resultKey,JSON.stringify({...result,checkedAt:new Date().toISOString()}),{expirationTtl:3600});
  await kv.delete(key);
 }
+async function postzenTransferBatch(sql,env){
+ if(!env.STUDIO_CACHE)return;
+ const start=Date.now();
+ const batch=await env.STUDIO_CACHE.list({prefix:'midan-postzen-transfer-',limit:20});
+ let count=0;
+ for(const k of batch.keys){if(count>=3||Date.now()-start>12000)break;if(!/^midan-postzen-transfer-[1-9]\d{0,14}-[0-9]$/.test(k.name))continue;await postzenTransfer(sql,env,k.name);count++}
+}
 export async function run(env,eventMessageId=null){
  if(!hasProvider(env)||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
  const sql=db(env);
@@ -203,7 +213,7 @@ export async function run(env,eventMessageId=null){
      // An RPC is only a wake-up, never authorization or content from the caller.
      const [event]=await q(sql,"select n.message_id from midan_facebook.confirmed_items n cross join midan_facebook.control c where c.id and c.enabled and n.message_id=$1 and n.message_id>c.baseline_mid and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id and o.state not in ('pending'))",[eventMessageId]);
      if(!event)return {state:'not_eligible'};
-   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));await zernioMediaPreflight(env).catch(()=>console.log('Zernio media preflight deferred'));await postzenTransfer4316(sql,env).catch(()=>console.log('PostZen private media transfer deferred'));}
+   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));await zernioMediaPreflight(env).catch(()=>console.log('Zernio media preflight deferred'));await postzenTransferBatch(sql,env).catch(()=>console.log('PostZen private media transfer deferred'));}
    const credentialReady=await zernioReady(env);
    const start=Date.now();let processed=0;
    for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
