@@ -1,0 +1,17 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {primaryTransition,providerBudget,quotaProvider} from '../quota-policy.mjs';
+const defaults={mode:'zernio_auto',activated:false,credentialReady:true,legacyInflight:0,zernioConfigured:true,usage:{daily:99,page_hour:24,page_cooling:false}};
+const check=(patch={},usage={})=>primaryTransition({...defaults,...patch,usage:{...defaults.usage,...usage}});
+const off={primary:false,activate:false},on={primary:true,activate:true},sticky={primary:true,activate:false};
+test('safe first transition',()=>assert.deepEqual(check(),on));
+test('daily cap prevents transition',()=>assert.deepEqual(check({}, {daily:100}),off));
+test('hour cap prevents transition',()=>assert.deepEqual(check({}, {page_hour:25}),off));
+test('missing or stale credentials prevent transition',()=>assert.deepEqual(check({credentialReady:false}),off));
+test('missing secret prevents transition',()=>assert.deepEqual(check({zernioConfigured:false}),off));
+test('old in-flight delivery prevents transition',()=>assert.deepEqual(check({legacyInflight:1}),off));
+test('cooldown prevents transition',()=>assert.deepEqual(check({}, {page_cooling:true}),off));
+test('invalid accounting fails closed',()=>assert.deepEqual(check({}, {daily:null}),off));
+test('sticky mode stays primary even when quota exhausted',()=>assert.deepEqual(check({activated:true},{daily:1000}),sticky));
+test('sticky mode never routes to a different provider during cooldown',()=>{const t=check({activated:true},{page_cooling:true});assert.equal(quotaProvider('woop',providerBudget({daily:20,page_hour:2,page_cooling:true,woop_day:0,buffer_daily:0,buffer:0},250,{woop:true,buffer:true,zernio:true,zernioPrimary:t.primary}),true),null)});
+test('legacy mode stays unchanged',()=>assert.deepEqual(check({mode:undefined}),off));
