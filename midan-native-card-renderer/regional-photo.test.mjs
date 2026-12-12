@@ -1,0 +1,14 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import sharp from 'sharp';
+import {valid,compose} from './regional-photo.mjs';
+test('exact source allowlist, title fit and frame',async()=>{
+ const x={url:'https://cdn4.telesco.pe/file/'+'a'.repeat(60)+'.jpg',title:'اختبار  ميدان الخبر',source:'alkhabour'};
+ for(const source of ['alkhabour','euphrats-post','nahermedia'])assert.ok(valid({...x,source}));
+ for(const source of ['alkhabour2','private-source99','d24net','sana',''])assert.ok(!valid({...x,source}));
+ assert.ok(!valid({...x,url:'https://example.com/image.jpg'}));
+ const photo=await sharp({create:{width:800,height:1000,channels:3,background:'#bababa'}}).composite([{input:Buffer.from('<svg width="800" height="1000"><rect y="600" width="800" height="400" fill="#126154"/></svg>')}]).jpeg().toBuffer();
+ const out=await sharp(await compose(x,photo)).metadata();
+ assert.equal(out.width,1254);assert.equal(out.height,1254);
+ await assert.rejects(compose({...x,title:'عنوان'.repeat(100)},photo),/overflow/);
+});

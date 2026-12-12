@@ -1,20 +1,16 @@
 // Adaptation of Studio index.html, Git blob de459279a8a9665b3f5943bfe0c86fa952099352. Original Canvas drawing and text fitting functions preserved.
 // Cairo font is pinned to the same revision and Git blob as catalog/embed_fonts.py.
 import {createHash} from 'node:crypto';
-import {mkdir,writeFile} from 'node:fs/promises';
+import {mkdir,writeFile,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Canvas,FontLibrary} from 'skia-canvas';
 import sharp from 'sharp';
-const FONT_URL='https://raw.githubusercontent.com/google/fonts/4662aa00aa3cbe69de11428b65ead922c2ab9683/ofl/cairo/Cairo%5Bslnt%2Cwght%5D.ttf';
 const FONT_SHA='25641b1c828857698457bcd9f5a102616b4e8033';
 let fontReady;
 export async function initializeStudioFont(){
  if(!fontReady)fontReady=(async()=>{
-  const r=await fetch(FONT_URL,{redirect:'error',signal:AbortSignal.timeout(10000)});
-  if(!r.ok||!r.body)throw Error('studio_font_http');
-  const chunks=[];let n=0;const rd=r.body.getReader();try{for(;;){const x=await rd.read();if(x.done)break;n+=x.value.length;if(n>2000000){await rd.cancel();throw Error('studio_font_size')}chunks.push(x.value)}}finally{rd.releaseLock()}
-  const bytes=Buffer.concat(chunks),sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
+  const bytes=await readFile(new URL('./Cairo.ttf',import.meta.url)),sha=createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex');
   if(sha!==FONT_SHA)throw Error('studio_font_integrity');
   const dir=path.join(tmpdir(),'midan-studio-font');await mkdir(dir,{recursive:true,mode:0o700});const file=path.join(dir,'Cairo.ttf');await writeFile(file,bytes,{mode:0o600});
   FontLibrary.use('Midan Cairo',[file]);if(!FontLibrary.has('Midan Cairo'))throw Error('studio_font_registration');
