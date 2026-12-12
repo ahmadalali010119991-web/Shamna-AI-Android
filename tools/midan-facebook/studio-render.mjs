@@ -1,5 +1,5 @@
 // Isolated Studio renderer for confirmed text news. No public image URL or fallback text submission.
-import {DeliveryError,uploadWoop,uploadBuffer} from './facebook-delivery.mjs';
+import {DeliveryError,uploadProviderImage} from './facebook-delivery.mjs';
 const enc=new TextEncoder(),hex=b=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 const digest=async b=>hex(await crypto.subtle.digest('SHA-256',b));
 const TEMPLATE='studio-cairo-4x5-attribution-v2';
@@ -76,7 +76,7 @@ export async function renderStudioCard(job,env){
 }
 export async function prepareStudioMedia(job,provider,env){
  const image=await renderStudioCard(job,env);
- return [await (provider==='buffer'?uploadBuffer:uploadWoop)(image,env)];
+ return [await uploadProviderImage(image,provider,env)];
 }
 export async function studioProbe(sql,env){
  if(env.STUDIO_PROBE!=='1')return;
