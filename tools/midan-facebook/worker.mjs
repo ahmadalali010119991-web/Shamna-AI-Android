@@ -116,7 +116,11 @@ async function deliver(sql,r,env){
  try{receipt=await submit(r.job,r.provider,ids,env,fetch,r.attempt)}catch(e){
    // Do not switch providers after rejection or ambiguous delivery.
    const k=e instanceof DeliveryError?e.kind:'unknown';
-   await update(sql,r,k==='unknown'?'unknown':'hold',k);
+   if(r.provider==='zernio'&&k==='rate_limited'){
+     // Preserve the provider cooldown; do not replay a submission automatically.
+     const delay=Math.max(3600,Math.ceil(e.retryAfter||0));
+     await q(sql,"update midan_facebook.outbox set state='hold',diagnostic='rate_limited',next_check=now()+($1::double precision*interval '1 second'),updated_at=now(),lease_until=null where message_id=$2 and attempt=$3::uuid and state='sending'",[delay,r.messageId,r.attempt]);
+   }else await update(sql,r,k==='unknown'?'unknown':'hold',k);
    return;
  }
  if(receipt.quotaDenied){await quotaDeferral(sql,r,'sending',receipt);return}
