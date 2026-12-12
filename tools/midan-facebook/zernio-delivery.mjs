@@ -10,7 +10,7 @@ function mediaUrl(x){return checkedUrl(x,h=>h==='media.zernio.com')}
 function headers(env){if(!env.ZERNIO_API_KEY)throw new ZernioError('unconfigured');return {Authorization:'Bearer '+env.ZERNIO_API_KEY,'Content-Type':'application/json'}}
 async function request(env,path,init,fetcher,submission=false){
  let response;try{response=await fetcher(API+path,{...init,headers:{...headers(env),...init.headers},redirect:'manual',signal:AbortSignal.timeout(25000)})}catch(e){if(e instanceof ZernioError)throw e;throw new ZernioError(submission?'unknown':'temporary')}
- if(response.status===429)throw new ZernioError('rate_limited',Math.max(60,Number(response.headers.get('Retry-After'))||60));
+ if(response.status===429){const raw=response.headers.get('Retry-After');const seconds=raw&&/^\d+$/.test(raw)?Number(raw):Math.ceil((Date.parse(raw||'')-Date.now())/1000);throw new ZernioError('rate_limited',Math.max(60,Number.isFinite(seconds)?seconds:60));}
  if(!response.ok)throw new ZernioError(submission?'unknown':([401,403,402].includes(response.status)?'unconfigured':'temporary'));
  try{return await response.json()}catch{throw new ZernioError(submission?'unknown':'temporary')}
 }
