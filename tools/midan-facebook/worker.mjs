@@ -141,7 +141,7 @@ async function zernioMediaPreflight(env){
  if(prior)return;
  let ok=false,reason='unknown';
  try{
-  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAGUlEQVR4nGNUcEhgIAUwkaR6VMOohiGlAQB+bgDgFmtm7QAAAABJRU5ErkJggg=='),c=>c.charCodeAt(0));
   const blob=new Blob([raw],{type:'image/png'});
   const url=await uploadProviderImage({blob,name:'midan-preflight.png'},'zernio',env);
   const response=await fetch(url,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(8000)});
