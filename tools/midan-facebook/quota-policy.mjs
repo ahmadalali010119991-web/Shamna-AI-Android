@@ -33,3 +33,14 @@ export function woopDailyQuotaDenied(child) {
     !child.externalPostUrl &&
     /^Your organization can publish \d+ Facebook posts per 24 hours\. Retry the post later\.$/i.test(String(child.errorMessage||'').trim());
 }
+
+// One-way cutover: never rotate back to another provider when Zernio hits a quota.
+export function primaryTransition({mode,activated,credentialReady,usage,legacyInflight,zernioConfigured}){
+ if(mode==='zernio')return {primary:true,activate:false};
+ if(mode!=='zernio_auto')return {primary:false,activate:false};
+ if(activated)return {primary:true,activate:false};
+ const ready=zernioConfigured===true&&credentialReady===true&&legacyInflight===0&&
+  usage.page_cooling===false&&Number.isInteger(usage.daily)&&usage.daily>=0&&usage.daily<ZERNIO_PAGE_DAY&&
+  Number.isInteger(usage.page_hour)&&usage.page_hour>=0&&usage.page_hour<ZERNIO_PAGE_HOUR;
+ return {primary:ready,activate:ready};
+}
