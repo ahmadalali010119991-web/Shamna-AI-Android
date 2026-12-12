@@ -100,7 +100,7 @@ async function deliver(sql,r,env){
  try{ids=r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env,r.job))}catch(e){
    const reason=e instanceof DeliveryError?e.kind:'media_failed';
    if(r.provider==='zernio'&&['temporary','media_failed','rate_limited'].includes(reason)){
-     const delay=reason==='rate_limited'?60:([2,5,15,30][r.studioAttempts-1]||60);
+     const delay=reason==='rate_limited'?Math.max(60,Math.ceil((e.retryAfter||0)/60)):([2,5,15,30][r.studioAttempts-1]||60);
      await q(sql,"update midan_facebook.outbox set state='pending',diagnostic=$1,next_check=now()+($2::integer*interval '1 minute'),lease_until=null,updated_at=now() where message_id=$3 and attempt=$4::uuid and state='preparing' and provider_id is null and external_url is null",[reason==='rate_limited'?'media_rate_limited':'media_retry',delay,r.messageId,r.attempt]);
    }else if(r.studio&&r.studioAttempts<6&&!['studio_input','studio_text_overflow','rate_limited','provider_quota','unconfigured'].includes(reason)){
      const delay=[2,5,15,30,60][r.studioAttempts-1]||60;
