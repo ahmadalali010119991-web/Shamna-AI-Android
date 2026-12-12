@@ -111,6 +111,19 @@ async function poll(sql,env){
    }catch{/* provider read failure never re-submits */}
  }
 }
+// Read-only credential check from the actual Worker; never exposes the secret or publishes.
+async function zernioCredentialProbe(env){
+ if(!env.ZERNIO_API_KEY||!env.STUDIO_CACHE)return;
+ const key='midan-zernio-credential-probe-v1';
+ if(await env.STUDIO_CACHE.get(key))return;
+ let status=0,ok=false;
+ try{
+  const r=await fetch('https://zernio.com/api/v1/accounts',{headers:{Authorization:'Bearer '+env.ZERNIO_API_KEY},redirect:'manual',signal:AbortSignal.timeout(8000)});
+  status=r.status;
+  if(r.ok){const j=await r.json();ok=Array.isArray(j.accounts)&&j.accounts.some(x=>(x._id||x.id)==='6b1cb687795da8962686ed95'&&x.platform==='facebook')}
+ }catch{}
+ await env.STUDIO_CACHE.put(key,JSON.stringify({ok,status,checkedAt:new Date().toISOString()}),{expirationTtl:3600});
+}
 export async function run(env,eventMessageId=null){
  if(!hasProvider(env)||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
  const sql=db(env);
@@ -121,7 +134,7 @@ export async function run(env,eventMessageId=null){
      // An RPC is only a wake-up, never authorization or content from the caller.
      const [event]=await q(sql,"select n.message_id from midan_facebook.confirmed_items n cross join midan_facebook.control c where c.id and c.enabled and n.message_id=$1 and n.message_id>c.baseline_mid and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id and o.state not in ('pending'))",[eventMessageId]);
      if(!event)return {state:'not_eligible'};
-   }else await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));
+   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));}
    const start=Date.now();let processed=0;
    for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
    if(eventMessageId===null)await poll(sql,env);
