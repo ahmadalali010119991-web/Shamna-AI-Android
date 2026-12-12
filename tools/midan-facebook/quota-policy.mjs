@@ -6,21 +6,28 @@ export const ZERNIO_PAGE_HOUR = 25;
 const BUFFER_DAY_RESERVE = 5;
 const BUFFER_MONTH_RESERVE = 20;
 export function providerBudget(usage, bufferMonthLimit, available = {woop:true,buffer:true}) {
+  // PostZen is an independent, explicitly enabled route for first submissions only.
+  // Never use it to bypass the shared cooldown or an active primary page cap.
+  const postzen=available.postzen===true&&usage.page_cooling===false&&!usage.postzen_cooling&&
+    Number.isInteger(usage.postzen_month)&&usage.postzen_month>=0&&usage.postzen_month<20&&
+    Number.isInteger(usage.page_hour)&&usage.page_hour>=0&&usage.page_hour<25;
+  const optionalPostZen=enabled=>available.postzen===true?{postzen:enabled}:{};
   // Opt-in replacement, not an extra quota pool. Count all page attempts, not just Zernio.
   if (available.zernioPrimary === true) {
     const zernio = available.zernio === true && !usage.page_cooling &&
       Number.isInteger(usage.daily) && usage.daily >= 0 && usage.daily < ZERNIO_PAGE_DAY &&
       Number.isInteger(usage.page_hour) && usage.page_hour >= 0 && usage.page_hour < ZERNIO_PAGE_HOUR;
-    return {woop:false,buffer:false,bufferRoutine:false,zernio};
+    return {woop:false,buffer:false,bufferRoutine:false,zernio,...optionalPostZen(zernio&&postzen)};
   }
   const woop = available.woop === true && !usage.woop_cooling && usage.woop_day < WOOP_DAY;
   const buffer = available.buffer === true && !usage.buffer_cooling && usage.buffer_daily < BUFFER_DAY &&
     usage.buffer < bufferMonthLimit;
-  return {woop, buffer, bufferRoutine: buffer &&
+  return {...optionalPostZen(postzen),woop, buffer, bufferRoutine: buffer &&
     usage.buffer_daily < BUFFER_DAY - BUFFER_DAY_RESERVE &&
     usage.buffer < Math.max(0, bufferMonthLimit - BUFFER_MONTH_RESERVE)};
 }
-export function quotaProvider(preferred, budget, priority) {
+export function quotaProvider(preferred, budget, priority, firstSubmission=false) {
+  if(firstSubmission===true&&budget.postzen===true)return 'postzen';
   if (budget.zernio === true) return 'zernio';
   if (preferred === 'buffer' && budget.buffer) return 'buffer';
   if (budget.woop) return 'woop';
