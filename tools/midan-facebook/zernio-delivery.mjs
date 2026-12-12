@@ -38,6 +38,6 @@ export function zernioReceipt(data,expectedId=null){
 export async function submitZernio(job,urls,env,attempt,fetcher=fetch){
  if(!/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(attempt||'')||!job?.confirmed||!job.text?.trim()||!Array.isArray(urls)||urls.length<1||urls.length>10)throw new ZernioError('invalid_input');
  const body={content:job.text,mediaItems:urls.map(url=>({type:'image',url:mediaUrl(url)})),platforms:[{platform:'facebook',accountId:ZERNIO_ACCOUNT}],publishNow:true};
- return zernioReceipt(await request(env,'/posts',{method:'POST',headers:{'Idempotency-Key':attempt},body:JSON.stringify(body)},fetcher,true))
+ return zernioReceipt(await request(env,'/posts',{method:'POST',headers:{'x-request-id':attempt},body:JSON.stringify(body)},fetcher,true))
 }
 export async function reconcileZernio(id,env,fetcher=fetch){if(!validId(id))throw new ZernioError('unknown');return zernioReceipt(await request(env,'/posts/'+id,{method:'GET'},fetcher),id)}
