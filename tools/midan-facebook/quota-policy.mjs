@@ -1,9 +1,18 @@
 // Fixed provider quotas are separate from the page's operator-controlled cap.
 export const WOOP_DAY = 15;
 export const BUFFER_DAY = 35;
+export const ZERNIO_PAGE_DAY = 100;
+export const ZERNIO_PAGE_HOUR = 25;
 const BUFFER_DAY_RESERVE = 5;
 const BUFFER_MONTH_RESERVE = 20;
 export function providerBudget(usage, bufferMonthLimit, available = {woop:true,buffer:true}) {
+  // Opt-in replacement, not an extra quota pool. Count all page attempts, not just Zernio.
+  if (available.zernioPrimary === true) {
+    const zernio = available.zernio === true && !usage.page_cooling &&
+      Number.isInteger(usage.daily) && usage.daily >= 0 && usage.daily < ZERNIO_PAGE_DAY &&
+      Number.isInteger(usage.page_hour) && usage.page_hour >= 0 && usage.page_hour < ZERNIO_PAGE_HOUR;
+    return {woop:false,buffer:false,bufferRoutine:false,zernio};
+  }
   const woop = available.woop === true && !usage.woop_cooling && usage.woop_day < WOOP_DAY;
   const buffer = available.buffer === true && !usage.buffer_cooling && usage.buffer_daily < BUFFER_DAY &&
     usage.buffer < bufferMonthLimit;
@@ -12,6 +21,7 @@ export function providerBudget(usage, bufferMonthLimit, available = {woop:true,b
     usage.buffer < Math.max(0, bufferMonthLimit - BUFFER_MONTH_RESERVE)};
 }
 export function quotaProvider(preferred, budget, priority) {
+  if (budget.zernio === true) return 'zernio';
   if (preferred === 'buffer' && budget.buffer) return 'buffer';
   if (budget.woop) return 'woop';
   if (priority ? budget.buffer : budget.bufferRoutine) return 'buffer';
