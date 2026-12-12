@@ -7,6 +7,7 @@ import {facebookCaption} from './caption-policy.mjs';
 import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher,uploadProviderImage} from './facebook-delivery.mjs';
 import {providerBudget,quotaProvider,primaryTransition} from './quota-policy.mjs';
+import {probePostZen} from './postzen-delivery.mjs';
 const providerAvailability=env=>({woop:Boolean(env.WOOPSOCIAL_API_KEY),buffer:Boolean(env.BUFFER_API_KEY),zernio:Boolean(env.ZERNIO_API_KEY),zernioPrimary:env.FACEBOOK_PRIMARY_PROVIDER==='zernio'});
 const hasProvider=env=>{const a=providerAvailability(env);return a.zernioPrimary?a.zernio:(a.woop||a.buffer||(env.FACEBOOK_PRIMARY_PROVIDER==='zernio_auto'&&a.zernio))};
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
@@ -20,7 +21,7 @@ function ready(j){
  if(j.imageExpected===true&&(j.mediaRightsVerified!==true||!Number.isInteger(j.expectedCount)||j.expectedCount<1||j.images?.length!==j.expectedCount))return 'hold';
  return route(j);
 }
-async function claim(sql,env,credentialReady=false){
+async function claim(sql,env,credentialReady=false,postzenReady=false){
  return sql.begin(async tx=>{
    await q(tx,"select pg_advisory_xact_lock(1343527822)");
    const [c]=await q(tx,"select * from midan_facebook.control where id");
@@ -30,21 +31,22 @@ async function claim(sql,env,credentialReady=false){
    await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='studio_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where state='preparing' and lease_until<now() and studio_attempts between 1 and 5");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
    await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
-   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour')::integer page_hour,coalesce(bool_or(diagnostic='rate_limited' and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap from midan_facebook.outbox");
+   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour')::integer page_hour,coalesce(bool_or(diagnostic='rate_limited' and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap,count(*) filter(where provider='postzen' and attempted_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')::integer postzen_month,coalesce(bool_or(provider='postzen' and ((diagnostic='provider_quota' and updated_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) postzen_cooling from midan_facebook.outbox");
    if(usage.daily>=c.page_daily_limit)return null;
    const available=providerAvailability(env);
+   available.postzen=postzenReady===true&&Boolean(env.POSTZEN_API_KEY)&&env.FACEBOOK_POSTZEN_ENABLED==='1';
    let legacyInflight=0;
    if(env.FACEBOOK_PRIMARY_PROVIDER==='zernio_auto'&&!c.zernio_primary_since){
-     const [inflight]=await q(tx,"select count(*)::integer n from midan_facebook.outbox where provider in ('woop','buffer') and state in ('preparing','sending','submitted','unknown')");
+     const [inflight]=await q(tx,"select count(*)::integer n from midan_facebook.outbox where provider<>'zernio' and state in ('preparing','sending','submitted','unknown')");
      legacyInflight=inflight.n;
    }
    const transition=primaryTransition({mode:env.FACEBOOK_PRIMARY_PROVIDER,activated:Boolean(c.zernio_primary_since),credentialReady,usage,legacyInflight,zernioConfigured:available.zernio});
    if(transition.activate)await q(tx,"update midan_facebook.control set zernio_primary_since=now() where id and zernio_primary_since is null");
    available.zernioPrimary=transition.primary;
    const budget=providerBudget(usage,c.buffer_30d_limit,available);
-   if(!budget.woop&&!budget.buffer&&!budget.zernio)return null;
-   const allowRoutine=(budget.woop||budget.bufferRoutine||budget.zernio)&&(budget.zernio===true||usage.routine_gap)&&usage.routine<Math.max(0,c.page_daily_limit-15);
-   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine]);
+   if(!budget.woop&&!budget.buffer&&!budget.zernio&&!budget.postzen)return null;
+   const allowRoutine=(budget.woop||budget.bufferRoutine||budget.zernio||budget.postzen)&&(budget.zernio===true||usage.routine_gap)&&usage.routine<Math.max(0,c.page_daily_limit-15);
+   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts,o.attempt from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and ($3::boolean or o.attempt is null) and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine,Boolean(budget.woop||budget.buffer||budget.zernio)]);
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
    const job=normalized(fresh?.job||r.job);
@@ -70,7 +72,7 @@ async function claim(sql,env,credentialReady=false){
    // Final Facebook-only text: Studio uses the unchanged studioText/title.
    job.text=facebookCaption(job).text;
    const priority=['urgent','critical','important','high','عاجل','هام'].includes(String(job.priority||'').toLowerCase())||['rates','awareness'].includes(job.kind);
-   const provider=quotaProvider(route(job,true),budget,priority);
+   const provider=quotaProvider(route(job,true),budget,priority,r.attempt===null);
    if(!provider)return null;
    const attempt=crypto.randomUUID();
    await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),provider_id=null,external_url=null,checks=0,diagnostic=null,state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=studio_attempts+case when $5::boolean then 1 else 0 end where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id,studio]);
@@ -203,6 +205,17 @@ async function postzenTransferBatch(sql,env){
  let count=0;
  for(const k of batch.keys){if(count>=3||Date.now()-start>12000)break;if(!/^midan-postzen-transfer-[1-9]\d{0,14}-[0-9]$/.test(k.name))continue;await postzenTransfer(sql,env,k.name);count++}
 }
+async function postzenCredentialReady(env){
+ if(env.FACEBOOK_POSTZEN_ENABLED!=='1'||!env.POSTZEN_API_KEY||!env.STUDIO_CACHE)return false;
+ const key='midan-postzen-direct-credential-v1';
+ try{
+  const prior=await env.STUDIO_CACHE.get(key);
+  if(prior){const p=JSON.parse(prior);const age=Date.now()-Date.parse(p.checkedAt);return p.ok===true&&age>=0&&age<900000}
+  const ok=await probePostZen(env);
+  await env.STUDIO_CACHE.put(key,JSON.stringify({ok,checkedAt:new Date().toISOString()}),{expirationTtl:ok?900:300});
+  return ok;
+ }catch{return false}
+}
 export async function run(env,eventMessageId=null){
  if(!hasProvider(env)||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
  const sql=db(env);
@@ -215,8 +228,9 @@ export async function run(env,eventMessageId=null){
      if(!event)return {state:'not_eligible'};
    }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));await zernioMediaPreflight(env).catch(()=>console.log('Zernio media preflight deferred'));await postzenTransferBatch(sql,env).catch(()=>console.log('PostZen private media transfer deferred'));}
    const credentialReady=await zernioReady(env);
+   const postzenReady=await postzenCredentialReady(env);
    const start=Date.now();let processed=0;
-   for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
+   for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady,postzenReady);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
    if(eventMessageId===null)await poll(sql,env);
    return {state:'ok',processed};
  }finally{await sql.end({timeout:2})}
