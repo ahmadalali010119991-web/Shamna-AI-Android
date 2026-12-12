@@ -6,6 +6,7 @@ import {mediaProbe} from './media-probe.mjs';
 import {facebookCaption} from './caption-policy.mjs';
 import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
+import {providerBudget,quotaProvider} from './quota-policy.mjs';
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
 function normalized(j){
@@ -27,9 +28,11 @@ async function claim(sql,env){
    await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='studio_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where state='preparing' and lease_until<now() and studio_attempts between 1 and 5");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
    await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
-   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where diagnostic='rate_limited' and updated_at>now()-interval '60 minutes')::integer recent_throttles,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap from midan_facebook.outbox");
-   if(usage.daily>=c.page_daily_limit||usage.recent_throttles>0)return null;
-   const allowRoutine=usage.routine_gap && usage.routine<Math.max(0,c.page_daily_limit-15);
+   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap from midan_facebook.outbox");
+   if(usage.daily>=c.page_daily_limit)return null;
+   const budget=providerBudget(usage,c.buffer_30d_limit);
+   if(!budget.woop&&!budget.buffer)return null;
+   const allowRoutine=(budget.woop||budget.bufferRoutine)&&usage.routine_gap&&usage.routine<Math.max(0,c.page_daily_limit-15);
    const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine]);
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
@@ -55,14 +58,21 @@ async function claim(sql,env){
    }
    // Final Facebook-only text: Studio uses the unchanged studioText/title.
    job.text=facebookCaption(job).text;
-   const provider=route(job,usage.buffer<c.buffer_30d_limit&&usage.buffer_daily<35);
+   const priority=['urgent','critical','important','high','عاجل','هام'].includes(String(job.priority||'').toLowerCase())||['rates','awareness'].includes(job.kind);
+   const provider=quotaProvider(route(job,true),budget,priority);
+   if(!provider)return null;
    const attempt=crypto.randomUUID();
-   await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=studio_attempts+case when $5::boolean then 1 else 0 end where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id,studio]);
+   await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),provider_id=null,external_url=null,checks=0,diagnostic=null,state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=studio_attempts+case when $5::boolean then 1 else 0 end where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id,studio]);
    return {messageId:r.message_id,job,provider,attempt,studio,studioAttempts:r.studio_attempts+(studio?1:0),freshJob:fresh.job}
  });
 }
 async function update(sql,r,state,diagnostic=null,receipt=null){
  await q(sql,"update midan_facebook.outbox set state=$1,diagnostic=$2,provider_id=coalesce($3,provider_id),external_url=coalesce($4,external_url),next_check=now()+case when $1='submitted' then interval '1 minute' else interval '5 minutes' end,updated_at=now(),lease_until=null where message_id=$5 and attempt=$6::uuid",[state,diagnostic,receipt?.id||null,receipt?.externalUrl||null,r.messageId,r.attempt]);
+}
+async function quotaDeferral(sql,r,fromState,receipt){
+ // A terminal negative receipt with no Facebook post permits deferred routing.
+ // Keep the prior provider/id as evidence until the same row is atomically claimed again.
+ await q(sql,"update midan_facebook.outbox set state='pending',diagnostic='woop_daily_quota',provider_id=coalesce($4,provider_id),next_check=now()+interval '60 minutes',lease_until=null,updated_at=now() where message_id=$1 and attempt=$2::uuid and state=$3 and provider='woop' and external_url is null",[r.messageId,r.attempt,fromState,receipt?.id||null]);
 }
 async function deliver(sql,r,env){
  let ids;
@@ -85,6 +95,7 @@ async function deliver(sql,r,env){
    await update(sql,r,k==='unknown'?'unknown':'hold',k);
    return;
  }
+ if(receipt.quotaDenied){await quotaDeferral(sql,r,'sending',receipt);return}
  await update(sql,r,receipt.state,null,receipt);
 }
 async function poll(sql,env){
@@ -93,6 +104,7 @@ async function poll(sql,env){
    const reserved=await q(sql,"update midan_facebook.outbox set checks=checks+1,next_check=now()+case when checks=0 then interval '2 minutes' else interval '5 minutes' end where message_id=$1 and state='submitted' and checks=$2 returning checks",[r.message_id,r.checks]);
    if(!reserved.length)continue;
    try{const p=await reconcile(r.provider,r.provider_id,env);
+    if(p.quotaDenied){await quotaDeferral(sql,{messageId:r.message_id,attempt:r.attempt},'submitted',p);continue}
     if(p.state!=='submitted')await update(sql,{messageId:r.message_id,attempt:r.attempt},p.state,null,p);
    }catch{/* provider read failure never re-submits */}
  }

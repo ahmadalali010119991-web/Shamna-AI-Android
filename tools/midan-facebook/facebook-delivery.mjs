@@ -1,3 +1,4 @@
+import {woopDailyQuotaDenied} from './quota-policy.mjs';
 // Independent Facebook delivery adapter. No Telegram mutation. No credentials in source.
 export const IDS=Object.freeze({page:"1343527822187968",woop:"204727252389199872",project:"204726143981453312",buffer:"6b1b2ce15ead0a865d8a3489",org:"6b1b2a31a418c28a3d820030"});
 const ARCHIVE="https://midan-archive.midan-khabar.workers.dev";
@@ -66,7 +67,7 @@ export async function submit(job,provider,ids,env,fetcher=fetch){
  if(provider==="woop"){
    const r=await request(fetcher,"https://api.woopsocial.com/v1/posts",{method:"POST",headers:{...headers(env.WOOPSOCIAL_API_KEY),"Content-Type":"application/json"},body:JSON.stringify(woopBody(job,ids))},true);
    const child=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
-   return {id:safeId(r.id),state:child?.deliveryStatus==="PUBLISHED"?"published":"submitted",externalUrl:child?.externalPostUrl||null}
+   return {id:safeId(r.id),state:child?.deliveryStatus==="PUBLISHED"?"published":child?.deliveryStatus==="FAILED"?"failed":"submitted",externalUrl:child?.externalPostUrl||null,...(woopDailyQuotaDenied(child)?{quotaDenied:true}:{})}
  }
  if(provider!=="buffer")throw new DeliveryError("unconfigured");
  const r=await request(fetcher,"https://api.buffer.com",{method:"POST",headers:{...headers(env.BUFFER_API_KEY),"Content-Type":"application/json"},body:JSON.stringify({query:bufferMutation(job,ids)})},true);
@@ -78,7 +79,7 @@ export async function reconcile(provider,id,env,fetcher=fetch){
  if(provider==="woop"){
  const r=await request(fetcher,"https://api.woopsocial.com/v1/posts/"+id,{headers:headers(env.WOOPSOCIAL_API_KEY)});
  const p=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
- return {state:p?.deliveryStatus==="PUBLISHED"?"published":p?.deliveryStatus==="FAILED"?"failed":"submitted",externalUrl:p?.externalPostUrl||null};
+ return {state:p?.deliveryStatus==="PUBLISHED"?"published":p?.deliveryStatus==="FAILED"?"failed":"submitted",externalUrl:p?.externalPostUrl||null,...(woopDailyQuotaDenied(p)?{quotaDenied:true}:{})};
  }
  if(provider!=="buffer")throw new DeliveryError("unconfigured");
  const r=await request(fetcher,"https://api.buffer.com",{method:"POST",headers:{...headers(env.BUFFER_API_KEY),"Content-Type":"application/json"},body:JSON.stringify({query:"query { post(input:{id:"+JSON.stringify(id)+"}){id status externalLink} }"})});
