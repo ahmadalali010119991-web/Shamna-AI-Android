@@ -68,8 +68,11 @@ export async function reconcilePubler(id,env,job,attemptedAt,fetcher=fetch){
  const matches=posts.posts.filter(p=>postAccount(p)===PUBLER_ACCOUNT&&idOk(p.id)&&clean(p.text)===clean(job.text)&&facebookLink(p.post_link)&&Date.parse(p.scheduled_at)>=Date.parse(since)&&Date.parse(p.scheduled_at)<=cutoff);
  if(matches.length!==1){await note('list_match',{count:posts.posts.length,exactText:posts.posts.filter(p=>clean(p.text)===clean(job.text)).length,matched:matches.length});return unresolved;}
  const p=await request(env,'/posts/'+matches[0].id,{},fetcher);
- const count=job.images?.length||1,created=Date.parse(p.created_at);
- if(p.id!==matches[0].id||postAccount(p)!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||facebookLink(p.post_link)!==facebookLink(matches[0].post_link)||!['published','published_posted','posted'].includes(p.state)||created<Date.parse(since)||created>cutoff||!Number.isFinite(created)){await note('detail_unverified',{account:postAccount(p)===PUBLER_ACCOUNT,text:clean(p.text)===clean(job.text),mediaCount:Array.isArray(p.media)?p.media.length:null,expected:count,link:!!facebookLink(p.post_link),state:['published','published_posted','posted'].includes(p.state),created:Number.isFinite(created)&&created>=Date.parse(since)&&created<=cutoff});return unresolved;}
+ // The detail response may omit created_at. The list's scheduled_at is documented;
+ // require the detail to independently confirm the same publication time when present.
+ const count=job.images?.length||1,scheduled=Date.parse(p.scheduled_at),listed=Date.parse(matches[0].scheduled_at);
+ const validSchedule=Number.isFinite(scheduled)&&Number.isFinite(listed)&&Math.abs(scheduled-listed)<=2000&&scheduled>=Date.parse(since)&&scheduled<=cutoff;
+ if(p.id!==matches[0].id||postAccount(p)!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||facebookLink(p.post_link)!==facebookLink(matches[0].post_link)||!['published','published_posted','posted'].includes(p.state)||!validSchedule){await note('detail_unverified',{account:postAccount(p)===PUBLER_ACCOUNT,text:clean(p.text)===clean(job.text),mediaCount:Array.isArray(p.media)?p.media.length:null,expected:count,link:!!facebookLink(p.post_link),state:['published','published_posted','posted'].includes(p.state),scheduled:validSchedule,detailHasSchedule:Number.isFinite(scheduled),scheduleDeltaMs:Number.isFinite(scheduled)&&Number.isFinite(listed)?Math.abs(scheduled-listed):null});return unresolved;}
  await note('verified');
  return {id,state:'published',externalUrl:facebookLink(p.post_link)};
 }
