@@ -31,9 +31,9 @@ export async function submitPubler(job,ids,env,fetcher=fetch){
  return {id:j.job_id,state:'submitted',externalUrl:null};
 }
 function facebookLink(value){
- try{const u=new URL(value);if(u.protocol!=='https:'||!['www.facebook.com','facebook.com','m.facebook.com'].includes(u.hostname)||u.username||u.password)return null;
+ try{const u=new URL(value);if(u.protocol!=='https:'||!['www.facebook.com','facebook.com','m.facebook.com'].includes(u.hostname)||u.username||u.password||u.port)return null;
  const p=u.pathname;
- if(new RegExp('^/'+PAGE+'(?:/posts/[a-zA-Z0-9]+|_[0-9]+)
+ if(new RegExp('^/'+PAGE+'(?:/posts/[a-zA-Z0-9]+|_[0-9]+)$').test(p)||p==='/permalink.php'&&u.searchParams.get('id')===PAGE&&/^[a-zA-Z0-9]+$/.test(u.searchParams.get('story_fbid')||''))return u.href;
  return null}catch{return null}
 }
 const clean=t=>String(t||'').replace(/\r\n/g,'\n').trim();
@@ -46,7 +46,7 @@ export async function reconcilePubler(id,env,job,attemptedAt,fetcher=fetch){
  if(!['complete','completed'].includes(status))return {id,state:'submitted'};
  const failures=result.payload?.failures;
  if(failures==null||typeof failures!=='object'||Object.keys(failures).length)return {id,state:'submitted'};
- const since=new Date(Date.parse(attemptedAt)-60000).toISOString();
+ const since=new Date(Date.parse(attemptedAt)-2000).toISOString();
  const query=new URLSearchParams({state:'published_posted',from:since,to:new Date().toISOString(),page:'0'});
  query.append('account_ids[]',PUBLER_ACCOUNT);
  const posts=await request(env,'/posts?'+query,{},fetcher);
@@ -55,31 +55,6 @@ export async function reconcilePubler(id,env,job,attemptedAt,fetcher=fetch){
  if(matches.length!==1)return {id,state:'submitted'};
  const p=await request(env,'/posts/'+matches[0].id,{},fetcher);
  const count=job.images?.length||1;
- if(p.id!==matches[0].id||p.account_id!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||!['published','published_posted','posted'].includes(p.state))return {id,state:'submitted'};
- return {id,state:'published',externalUrl:facebookLink(p.post_link)};
-}
-).test(p)||p==='/permalink.php'&&u.searchParams.get('id')===PAGE&&/^[a-zA-Z0-9]+$/.test(u.searchParams.get('story_fbid')||''))return u.href;
- return null}catch{return null}
-}
-const clean=t=>String(t||'').replace(/\r\n/g,'\n').trim();
-export async function reconcilePubler(id,env,job,attemptedAt,fetcher=fetch){
- if(!idOk(id)||!job||!Number.isFinite(Date.parse(attemptedAt)))throw new PublerError('temporary');
- const j=await request(env,'/job_status/'+id,{},fetcher);
- const result=j.data?.result??j.data??j;
- const status=result.status;
- // An uncertain/failed job is never automatically replayed.
- if(!['complete','completed'].includes(status))return {id,state:'submitted'};
- const failures=result.payload?.failures;
- if(failures==null||typeof failures!=='object'||Object.keys(failures).length)return {id,state:'submitted'};
- const since=new Date(Date.parse(attemptedAt)-60000).toISOString();
- const query=new URLSearchParams({state:'published_posted',from:since,to:new Date().toISOString(),page:'0'});
- query.append('account_ids[]',PUBLER_ACCOUNT);
- const posts=await request(env,'/posts?'+query,{},fetcher);
- if(!Array.isArray(posts.posts))return {id,state:'submitted'};
- const matches=posts.posts.filter(p=>p.account_id===PUBLER_ACCOUNT&&idOk(p.id)&&clean(p.text)===clean(job.text)&&facebookLink(p.post_link)&&Date.parse(p.scheduled_at)>=Date.parse(since));
- if(matches.length!==1)return {id,state:'submitted'};
- const p=await request(env,'/posts/'+matches[0].id,{},fetcher);
- const count=job.images?.length||1;
- if(p.id!==matches[0].id||p.account_id!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||!['published','published_posted','posted'].includes(p.state))return {id,state:'submitted'};
+ if(p.id!==matches[0].id||p.account_id!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||!['published','published_posted','posted'].includes(p.state)||Date.parse(p.created_at)<Date.parse(since)||!Number.isFinite(Date.parse(p.created_at)))return {id,state:'submitted'};
  return {id,state:'published',externalUrl:facebookLink(p.post_link)};
 }
