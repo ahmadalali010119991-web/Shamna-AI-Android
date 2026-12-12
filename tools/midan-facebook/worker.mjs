@@ -142,7 +142,12 @@ async function poll(sql,env){
    try{const p=await reconcile(r.provider,r.provider_id,env,fetch,r.job,r.attempted_at);
     if(p.quotaDenied){await quotaDeferral(sql,{messageId:r.message_id,attempt:r.attempt},'submitted',p);continue}
     if(p.state!=='submitted')await update(sql,{messageId:r.message_id,attempt:r.attempt},p.state,null,p);
-   }catch{/* provider read failure never re-submits */}
+   }catch(e){
+    // A read failure never re-submits; respect a documented provider retry window.
+    if(['publer','zernio'].includes(r.provider)&&e instanceof DeliveryError&&e.kind==='rate_limited'){
+     await q(sql,"update midan_facebook.outbox set diagnostic='rate_limited',next_check=greatest(next_check,now()+($1::double precision*interval '1 second')),updated_at=now() where message_id=$2 and attempt=$3::uuid and state='submitted'",[Math.max(3600,Math.ceil(e.retryAfter||0)),r.message_id,r.attempt]);
+    }
+   }
  }
 }
 // Read-only credential check from the actual Worker; never exposes the secret or publishes.
@@ -179,13 +184,13 @@ async function publerMediaPreflight(env){
  if(await env.STUDIO_CACHE.get(key))return;
  const cred=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-credential-probe-v1')||'null');
  if(cred?.ok!==true||cred.workspaceId!=='6b1d841bbe430fb0b08e0083')return;
- let ok=false,reason='temporary';
+ let ok=false,reason='temporary',retryAfter=0;
  try{
   const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAZUlEQVR4nO3PQQ3AIADAQEACElCBf2UTweOypKegnfvc8WdLB7xqQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQPsAnCIA7IyhWXgAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
   const id=await uploadProviderImage({blob:new Blob([raw],{type:'image/png'}),name:'midan-preflight.png'},'publer',env);
   ok=/^[a-f0-9]{24}$/.test(id);reason=ok?'verified':'invalid_media_receipt';
- }catch(e){reason=e instanceof DeliveryError?e.kind:'temporary'}
- await env.STUDIO_CACHE.put(key,JSON.stringify({ok,reason,checkedAt:new Date().toISOString()}),{expirationTtl:ok?86400:900});
+ }catch(e){reason=e instanceof DeliveryError?e.kind:'temporary';retryAfter=reason==='rate_limited'?Math.ceil(e.retryAfter||0):0}
+ await env.STUDIO_CACHE.put(key,JSON.stringify({ok,reason,checkedAt:new Date().toISOString()}),{expirationTtl:ok?86400:Math.max(900,retryAfter)});
 }
 async function publerRouteState(env){
  if(!env.PUBLER_API_KEY)return 'disabled';
