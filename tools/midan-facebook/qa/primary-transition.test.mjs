@@ -1,11 +1,11 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {primaryTransition,providerBudget,quotaProvider} from '../quota-policy.mjs';
-const defaults={mode:'zernio_auto',activated:false,credentialReady:true,legacyInflight:0,zernioConfigured:true,usage:{daily:99,page_hour:24,page_cooling:false}};
+const defaults={mode:'zernio_auto',activated:false,credentialReady:true,legacyInflight:0,zernioConfigured:true,usage:{daily:249,page_hour:24,page_cooling:false}};
 const check=(patch={},usage={})=>primaryTransition({...defaults,...patch,usage:{...defaults.usage,...usage}});
 const off={primary:false,activate:false},on={primary:true,activate:true},sticky={primary:true,activate:false};
 test('safe first transition',()=>assert.deepEqual(check(),on));
-test('daily cap prevents transition',()=>assert.deepEqual(check({}, {daily:100}),off));
+test('daily cap prevents transition',()=>assert.deepEqual(check({}, {daily:250}),off));
 test('hour cap prevents transition',()=>assert.deepEqual(check({}, {page_hour:25}),off));
 test('missing or stale credentials prevent transition',()=>assert.deepEqual(check({credentialReady:false}),off));
 test('missing secret prevents transition',()=>assert.deepEqual(check({zernioConfigured:false}),off));
@@ -15,3 +15,7 @@ test('invalid accounting fails closed',()=>assert.deepEqual(check({}, {daily:nul
 test('sticky mode stays primary even when quota exhausted',()=>assert.deepEqual(check({activated:true},{daily:1000}),sticky));
 test('sticky mode never routes to a different provider during cooldown',()=>{const t=check({activated:true},{page_cooling:true});assert.equal(quotaProvider('woop',providerBudget({daily:20,page_hour:2,page_cooling:true,woop_day:0,buffer_daily:0,buffer:0},250,{woop:true,buffer:true,zernio:true,zernioPrimary:t.primary}),true),null)});
 test('legacy mode stays unchanged',()=>assert.deepEqual(check({mode:undefined}),off));
+
+test('existing 135 page attempts allow transition',()=>assert.deepEqual(check({}, {daily:135,page_hour:0}),on));
+test('primary is exclusive even with PostZen available',()=>{const b=providerBudget({daily:135,page_hour:2,page_cooling:false,postzen_month:0,postzen_cooling:false},250,{woop:true,buffer:true,postzen:true,zernio:true,zernioPrimary:true});assert.equal(quotaProvider('woop',b,true,true),'zernio');assert.equal(b.postzen,false)});
+test('primary with lost credential waits rather than fail over',()=>assert.equal(quotaProvider('woop',providerBudget({daily:135,page_hour:2,page_cooling:false,postzen_month:0,postzen_cooling:false},250,{woop:true,buffer:true,postzen:true,zernio:false,zernioPrimary:true}),true,true),null));
