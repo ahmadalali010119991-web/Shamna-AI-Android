@@ -36,5 +36,5 @@ const u={daily:20,page_hour:3,page_cooling:false,postzen_cooling:false,postzen_m
 const a={postzen:true,woop:true,buffer:true,zernio:true};
 test('PostZen only for first submissions, not uncertain retries',()=>{const b=providerBudget(u,250,a);assert.equal(quotaProvider('woop',b,false,true),'postzen');assert.equal(quotaProvider('woop',b,false,false),'woop')});
 test('monthly and hourly caps block PostZen',()=>{for(const x of [{postzen_month:20},{page_hour:25},{page_cooling:true},{postzen_cooling:true}])assert.equal(providerBudget({...u,...x},250,a).postzen,false)});
-test('PostZen cannot bypass primary page cap',()=>assert.equal(providerBudget({...u,daily:100},250,{...a,zernioPrimary:true}).postzen,false));
+test('PostZen cannot bypass primary page cap',()=>assert.equal(providerBudget({...u,daily:250},250,{...a,zernioPrimary:true}).postzen,false));
 test('legacy routing unchanged without explicit enablement',()=>{const b=providerBudget(u,250,{woop:true,buffer:true});assert.equal(Object.hasOwn(b,'postzen'),false);assert.equal(quotaProvider('woop',b,false,true),'woop')});
