@@ -181,13 +181,13 @@ async function publerCredentialProbe(env){
 }
 async function publerMediaPreflight(env){
  if(!env.PUBLER_API_KEY||!env.STUDIO_CACHE)return;
- const key='midan-publer-media-preflight-v2';
+ const key='midan-publer-media-preflight-v3';
  if(await env.STUDIO_CACHE.get(key))return;
  const cred=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-credential-probe-v1')||'null');
  if(cred?.ok!==true||cred.workspaceId!=='6b1d841bbe430fb0b08e0083')return;
  let ok=false,reason='temporary',retryAfter=0,status=null,category=null;
  try{
-  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAACAElEQVR42u3TQREAMAjAsDEJSEAF/pXxRgOJhN41svrBVV8CDAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAANgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAATAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgANgGrDoCbJ+JkyIAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAAA1UlEQVR42u3BMQEAAADCoPVP7WULo'+'A'.repeat(253)+'CAGwEtAAGey8LtAAAAAElFTkSuQmCC'),c=>c.charCodeAt(0));
   const id=await uploadProviderImage({blob:new Blob([raw],{type:'image/png'}),name:'midan-preflight.png'},'publer',env);
   ok=/^[a-f0-9]{24}$/.test(id);reason=ok?'verified':'invalid_media_receipt';
  }catch(e){reason=e instanceof DeliveryError?e.kind:'temporary';retryAfter=reason==='rate_limited'?Math.ceil(e.retryAfter||0):0;status=e instanceof DeliveryError?e.status:null;category=e instanceof DeliveryError?e.category:null}
@@ -201,7 +201,7 @@ async function publerRouteState(env){
   const age=Date.now()-Date.parse(p?.checkedAt);
   if(!p||!Number.isFinite(age)||age<0||age>=(p.ok?3600000:300000))return 'blocked';
   if(p.ok===true&&p.status===200&&p.workspaceId==='6b1d841bbe430fb0b08e0083'){
-   const m=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-media-preflight-v2')||'null');
+   const m=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-media-preflight-v3')||'null');
    const mediaAge=Date.now()-Date.parse(m?.checkedAt);
    if(m?.ok===true&&mediaAge>=0&&mediaAge<86400000)return 'ready';
    if(!m)return 'initial_unready';
