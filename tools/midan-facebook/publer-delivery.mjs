@@ -35,31 +35,41 @@ export async function submitPubler(job,ids,env,fetcher=fetch){
  if(!idOk(j.job_id))throw new PublerError('unknown');
  return {id:j.job_id,state:'submitted',externalUrl:null};
 }
+// Facebook sometimes returns a numeric actor alias rather than the Graph page ID.
+// These aliases were observed on receipts for this exact connected page.
+const PAGE_ALIASES=new Set([PAGE,'122119610367543143','122119804875543143']);
 function facebookLink(value){
  try{const u=new URL(value);if(u.protocol!=='https:'||!['www.facebook.com','facebook.com','m.facebook.com'].includes(u.hostname)||u.username||u.password||u.port)return null;
- const p=u.pathname;
- if(new RegExp('^/'+PAGE+'(?:/posts/[a-zA-Z0-9]+|_[0-9]+)$').test(p)||p==='/permalink.php'&&u.searchParams.get('id')===PAGE&&/^[a-zA-Z0-9]+$/.test(u.searchParams.get('story_fbid')||''))return u.href;
+ const p=u.pathname,m=p.match(/^\/(\d+)\/posts\/([a-zA-Z0-9]+)\/?$/);
+ if(m&&PAGE_ALIASES.has(m[1]))return u.href;
+ if(new RegExp('^/'+PAGE+'_[0-9]+$').test(p)||p==='/permalink.php'&&PAGE_ALIASES.has(u.searchParams.get('id'))&&/^[a-zA-Z0-9]+$/.test(u.searchParams.get('story_fbid')||''))return u.href;
  return null}catch{return null}
 }
 const clean=t=>String(t||'').replace(/\r\n/g,'\n').trim();
+const postAccount=p=>p?.account_id??p?.account?.id;
 export async function reconcilePubler(id,env,job,attemptedAt,fetcher=fetch){
  if(!idOk(id)||!job||!Number.isFinite(Date.parse(attemptedAt)))throw new PublerError('temporary');
+ const unresolved={id,state:'submitted'};
+ const note=async (stage,details={})=>{try{await env.STUDIO_CACHE?.put('midan-publer-receipt-v2-'+id,JSON.stringify({stage,...details,checkedAt:new Date().toISOString()}),{expirationTtl:86400})}catch{}};
+ // Publer removes the payload after the first complete response. A missing payload
+ // is not a success or failure; verify the actual published post separately.
  const j=await request(env,'/job_status/'+id,{},fetcher);
  const result=j.data?.result??j.data??j;
  const status=result.status;
- // An uncertain/failed job is never automatically replayed.
- if(!['complete','completed'].includes(status))return {id,state:'submitted'};
+ if(!['complete','completed'].includes(status)){await note('job_wait',{status:['queued','working','retrying','interrupted','failed'].includes(status)?status:'unexpected'});return unresolved;}
  const failures=result.payload?.failures;
- if(failures==null||typeof failures!=='object'||Object.keys(failures).length)return {id,state:'submitted'};
+ if(failures!=null&&(typeof failures!=='object'||Object.keys(failures).length)){await note('job_failure');return unresolved;}
  const since=new Date(Date.parse(attemptedAt)-2000).toISOString();
- const query=new URLSearchParams({state:'published_posted',from:since,to:new Date().toISOString(),page:'0'});
+ const cutoff=Date.parse(attemptedAt)+15*60*1000;
+ const query=new URLSearchParams({state:'published_posted',from:since,to:new Date(Math.min(Date.now(),cutoff)).toISOString(),page:'0'});
  query.append('account_ids[]',PUBLER_ACCOUNT);
  const posts=await request(env,'/posts?'+query,{},fetcher);
- if(!Array.isArray(posts.posts))return {id,state:'submitted'};
- const matches=posts.posts.filter(p=>p.account_id===PUBLER_ACCOUNT&&idOk(p.id)&&clean(p.text)===clean(job.text)&&facebookLink(p.post_link)&&Date.parse(p.scheduled_at)>=Date.parse(since));
- if(matches.length!==1)return {id,state:'submitted'};
+ if(!Array.isArray(posts.posts)||Number(posts.total_pages||1)>1){await note('list_unverified',{hasList:Array.isArray(posts.posts),pages:Number(posts.total_pages||1)});return unresolved;}
+ const matches=posts.posts.filter(p=>postAccount(p)===PUBLER_ACCOUNT&&idOk(p.id)&&clean(p.text)===clean(job.text)&&facebookLink(p.post_link)&&Date.parse(p.scheduled_at)>=Date.parse(since)&&Date.parse(p.scheduled_at)<=cutoff);
+ if(matches.length!==1){await note('list_match',{count:posts.posts.length,exactText:posts.posts.filter(p=>clean(p.text)===clean(job.text)).length,matched:matches.length});return unresolved;}
  const p=await request(env,'/posts/'+matches[0].id,{},fetcher);
- const count=job.images?.length||1;
- if(p.id!==matches[0].id||p.account_id!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||!['published','published_posted','posted'].includes(p.state)||Date.parse(p.created_at)<Date.parse(since)||!Number.isFinite(Date.parse(p.created_at)))return {id,state:'submitted'};
+ const count=job.images?.length||1,created=Date.parse(p.created_at);
+ if(p.id!==matches[0].id||postAccount(p)!==PUBLER_ACCOUNT||clean(p.text)!==clean(job.text)||!Array.isArray(p.media)||p.media.length!==count||!facebookLink(p.post_link)||facebookLink(p.post_link)!==facebookLink(matches[0].post_link)||!['published','published_posted','posted'].includes(p.state)||created<Date.parse(since)||created>cutoff||!Number.isFinite(created)){await note('detail_unverified',{account:postAccount(p)===PUBLER_ACCOUNT,text:clean(p.text)===clean(job.text),mediaCount:Array.isArray(p.media)?p.media.length:null,expected:count,link:!!facebookLink(p.post_link),state:['published','published_posted','posted'].includes(p.state),created:Number.isFinite(created)&&created>=Date.parse(since)&&created<=cutoff});return unresolved;}
+ await note('verified');
  return {id,state:'published',externalUrl:facebookLink(p.post_link)};
 }
