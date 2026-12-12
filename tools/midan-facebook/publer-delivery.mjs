@@ -4,18 +4,23 @@ export const PUBLER_WORKSPACE='6b1d841bbe430fb0b08e0083';
 export const PUBLER_ACCOUNT='6b1d8446973f13beaf7ff4ef';
 const PAGE='1343527822187968';
 const idOk=x=>typeof x==='string'&&/^[a-f0-9]{24}$/.test(x);
-export class PublerError extends Error{constructor(kind,retryAfter=null){super(kind);this.kind=kind;this.retryAfter=retryAfter}}
+export class PublerError extends Error{constructor(kind,retryAfter=null,status=null,category=null){super(kind);this.kind=kind;this.retryAfter=retryAfter;this.status=status;this.category=category}}
 async function request(env,path,init={},fetcher=fetch,submission=false){
  if(!env.PUBLER_API_KEY)throw new PublerError('unconfigured');
  let r;
  try{r=await fetcher(API+path,{...init,headers:{Authorization:'Bearer-API '+env.PUBLER_API_KEY,'Publer-Workspace-Id':PUBLER_WORKSPACE,Accept:'application/json',...init.headers},redirect:'manual',signal:AbortSignal.timeout(25000)})}catch{throw new PublerError(submission?'unknown':'temporary')}
  if(r.status===429){const raw=r.headers.get('Retry-After');const n=raw&&/^\d+$/.test(raw)?Number(raw):Math.ceil((Date.parse(raw||'')-Date.now())/1000);throw new PublerError('rate_limited',Math.max(60,Number.isFinite(n)?n:60))}
- if(!r.ok)throw new PublerError(submission?'unknown':r.status>=500?'temporary':'rejected');
+ if(!r.ok){
+  let category='http_error';
+  if(!submission){try{const x=await r.json();const t=JSON.stringify([x.errors,x.error,x.message]).slice(0,3000).toLowerCase();category=/spam|abuse|quota|rate.limit|daily.limit|restricted|suspend/.test(t)?'policy_or_quota':/scope|permission|unauthoriz|forbidden/.test(t)?'permission':/plan|subscription|billing/.test(t)?'plan':/dimension|width|height|resolution|too.small/.test(t)?'dimensions':/file|image|media|format|multipart|upload/.test(t)?'media_payload':'http_error'}catch{}}
+  throw new PublerError(submission?'unknown':r.status>=500?'temporary':'rejected',null,r.status,category);
+ }
  try{return await r.json()}catch{throw new PublerError(submission?'unknown':'temporary')}
 }
 export async function uploadPubler(image,env,fetcher=fetch){
  if(!image?.blob||!['image/jpeg','image/png'].includes(image.blob.type)||image.blob.size<1||image.blob.size>10*1024*1024)throw new PublerError('image_unavailable');
- const f=new FormData();f.append('file',image.blob,image.name);f.append('direct_upload','true');f.append('in_library','false');
+ // The documented default is false for both optional fields; only the file is needed.
+ const f=new FormData();f.append('file',image.blob,image.name);
  const j=await request(env,'/media',{method:'POST',body:f},fetcher);
  if(!idOk(j.id)||j.type!=='photo')throw new PublerError('image_unavailable');
  return j.id;
