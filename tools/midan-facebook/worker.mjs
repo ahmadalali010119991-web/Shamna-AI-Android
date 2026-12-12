@@ -7,6 +7,8 @@ import {facebookCaption} from './caption-policy.mjs';
 import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
 import {providerBudget,quotaProvider} from './quota-policy.mjs';
+const providerAvailability=env=>({woop:Boolean(env.WOOPSOCIAL_API_KEY),buffer:Boolean(env.BUFFER_API_KEY),zernio:Boolean(env.ZERNIO_API_KEY),zernioPrimary:env.FACEBOOK_PRIMARY_PROVIDER==='zernio'});
+const hasProvider=env=>{const a=providerAvailability(env);return a.zernioPrimary?a.zernio:(a.woop||a.buffer)};
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
 const q=(sql,text,args=[])=>sql.unsafe(text,args);
 function normalized(j){
@@ -28,11 +30,11 @@ async function claim(sql,env){
    await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='studio_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where state='preparing' and lease_until<now() and studio_attempts between 1 and 5");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
    await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
-   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap from midan_facebook.outbox");
+   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour')::integer page_hour,coalesce(bool_or(diagnostic='rate_limited' and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap from midan_facebook.outbox");
    if(usage.daily>=c.page_daily_limit)return null;
-   const budget=providerBudget(usage,c.buffer_30d_limit,{woop:Boolean(env.WOOPSOCIAL_API_KEY),buffer:Boolean(env.BUFFER_API_KEY)});
-   if(!budget.woop&&!budget.buffer)return null;
-   const allowRoutine=(budget.woop||budget.bufferRoutine)&&usage.routine_gap&&usage.routine<Math.max(0,c.page_daily_limit-15);
+   const budget=providerBudget(usage,c.buffer_30d_limit,providerAvailability(env));
+   if(!budget.woop&&!budget.buffer&&!budget.zernio)return null;
+   const allowRoutine=(budget.woop||budget.bufferRoutine||budget.zernio)&&usage.routine_gap&&usage.routine<Math.max(0,c.page_daily_limit-15);
    const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine]);
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
@@ -110,7 +112,7 @@ async function poll(sql,env){
  }
 }
 export async function run(env,eventMessageId=null){
- if((!env.WOOPSOCIAL_API_KEY&&!env.BUFFER_API_KEY)||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
+ if(!hasProvider(env)||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
  const sql=db(env);
  try{
    const [c]=await q(sql,"select enabled from midan_facebook.control where id");
@@ -149,7 +151,7 @@ export default {
    }catch{return new Response(null,{status:503})}
   }
   if(req.method!=='GET'||u.pathname!=='/health'||u.search)return new Response(null,{status:404});
-  return Response.json({configured:Boolean(env.WOOPSOCIAL_API_KEY||env.BUFFER_API_KEY),liveSwitch:env.FACEBOOK_LIVE==='1'},{headers:{'cache-control':'no-store'}});
+  return Response.json({configured:hasProvider(env),liveSwitch:env.FACEBOOK_LIVE==='1'},{headers:{'cache-control':'no-store'}});
  },
  async scheduled(controller,env,ctx){ctx.waitUntil((env.FACEBOOK_LIVE==='0'?probe(env):run(env)).catch(()=>console.log('midan-facebook run deferred')))}
 };
