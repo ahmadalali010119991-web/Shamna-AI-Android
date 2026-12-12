@@ -62,3 +62,19 @@ test('monthly allowance and cooldowns cannot leak to the other provider',()=>{
  assert.deepEqual(providerBudget({woop_day:0,buffer_daily:0,buffer:250,woop_cooling:true},250),{woop:false,buffer:false,bufferRoutine:false});
  assert.equal(quotaProvider('buffer',providerBudget({woop_day:14,buffer_daily:8,buffer:35,buffer_cooling:true},250),true),'woop');
 });
+
+test('missing Woop credentials cannot disable healthy Buffer or select Woop',()=>{
+ const u={woop_day:0,buffer_daily:0,buffer:0};
+ const b=providerBudget(u,250,{woop:false,buffer:true});
+ assert.equal(b.woop,false);
+ assert.equal(quotaProvider('woop',b,false),'buffer');
+});
+test('missing Buffer credentials cannot disable healthy Woop or select Buffer',()=>{
+ const b=providerBudget({woop_day:0,buffer_daily:0,buffer:0},250,{woop:true,buffer:false});
+ assert.equal(b.buffer,false);
+ assert.equal(quotaProvider('buffer',b,true),'woop');
+});
+test('no configured providers fails closed',()=>{
+ const b=providerBudget({woop_day:0,buffer_daily:0,buffer:0},250,{woop:false,buffer:false});
+ assert.equal(quotaProvider('woop',b,false),null);
+});
