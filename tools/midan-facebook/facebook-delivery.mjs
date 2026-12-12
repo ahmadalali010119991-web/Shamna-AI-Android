@@ -1,4 +1,5 @@
 import {uploadZernio,submitZernio,reconcileZernio,ZernioError} from './zernio-delivery.mjs';
+import {uploadPostZen,submitPostZen,reconcilePostZen,PostZenError} from './postzen-delivery.mjs';
 import {woopDailyQuotaDenied} from './quota-policy.mjs';
 // Independent Facebook delivery adapter. No Telegram mutation. No credentials in source.
 export const IDS=Object.freeze({page:"1343527822187968",woop:"204727252389199872",project:"204726143981453312",buffer:"6b1b2ce15ead0a865d8a3489",org:"6b1b2a31a418c28a3d820030"});
@@ -55,6 +56,7 @@ export async function uploadBuffer(image,env,fetcher=fetch){
 export async function uploadProviderImage(image,provider,env,fetcher=fetch){
  if(provider==='buffer')return uploadBuffer(image,env,fetcher);
  if(provider==='woop')return uploadWoop(image,env,fetcher);
+ if(provider==='postzen'){try{return await uploadPostZen(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'temporary')}}
  if(provider==='zernio'){try{return await uploadZernio(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:'temporary')}}
  throw new DeliveryError('unconfigured');
 }
@@ -71,6 +73,7 @@ export function bufferMutation(job,ids,draft=false){
 }
 export async function submit(job,provider,ids,env,fetcher=fetch,attempt=null){
  if(!Array.isArray(ids)||!ids.length||ids.some(x=>typeof x!=="string"||!x.trim()))throw new DeliveryError("image_required");
+ if(provider==='postzen'){try{return await submitPostZen(job,ids,env,attempt,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'unknown')}}
  if(provider==="zernio"){try{return await submitZernio(job,ids,env,attempt,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"unknown")}}
  if(provider==="woop"){
    const r=await request(fetcher,"https://api.woopsocial.com/v1/posts",{method:"POST",headers:{...headers(env.WOOPSOCIAL_API_KEY),"Content-Type":"application/json"},body:JSON.stringify(woopBody(job,ids))},true);
@@ -84,6 +87,7 @@ export async function submit(job,provider,ids,env,fetcher=fetch,attempt=null){
 }
 export async function reconcile(provider,id,env,fetcher=fetch){
  safeId(id);
+ if(provider==='postzen'){try{return await reconcilePostZen(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'temporary')}}
  if(provider==="zernio"){try{return await reconcileZernio(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"temporary")}}
  if(provider==="woop"){
  const r=await request(fetcher,"https://api.woopsocial.com/v1/posts/"+id,{headers:headers(env.WOOPSOCIAL_API_KEY)});
