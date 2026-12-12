@@ -138,6 +138,33 @@ async function poll(sql,env){
  }
 }
 // Read-only credential check from the actual Worker; never exposes the secret or publishes.
+// Verify independent Publer credentials against the exact connected workspace/page.
+async function publerCredentialProbe(env){
+ if(!env.PUBLER_API_KEY||!env.STUDIO_CACHE)return;
+ const key='midan-publer-credential-probe-v1';
+ if(await env.STUDIO_CACHE.get(key))return;
+ let result={ok:false,status:0,reason:'unavailable'};
+ try{
+  const headers={Authorization:'Bearer-API '+env.PUBLER_API_KEY,Accept:'application/json'};
+  const w=await fetch('https://app.publer.com/api/v1/workspaces',{headers,redirect:'manual',signal:AbortSignal.timeout(8000)});
+  result.status=w.status;
+  if(!w.ok){result.reason='workspace_http_'+w.status}
+  else{
+   const j=await w.json();
+   const rows=Array.isArray(j)?j:j.workspaces;
+   const matching=Array.isArray(rows)?rows.filter(x=>x.name==='Midan Al-Khabar | ميدان الخبر'&&/^[a-f0-9]{24}$/.test(x.id||'')):[];
+   if(matching.length!==1){result.reason='workspace_not_verified'}
+   else{
+    const id=matching[0].id;
+    const a=await fetch('https://app.publer.com/api/v1/accounts',{headers:{...headers,'Publer-Workspace-Id':id},redirect:'manual',signal:AbortSignal.timeout(8000)});
+    result.status=a.status;
+    if(!a.ok){result.reason='account_http_'+a.status}
+    else{const v=await a.json();const accounts=Array.isArray(v)?v:v.accounts;const found=Array.isArray(accounts)&&accounts.some(x=>x.id==='6b1d8446973f13beaf7ff4ef'&&x.provider==='facebook'&&x.name==='ميدان الخبر'&&(!x.status||x.status==='active'));result={ok:found,status:a.status,reason:found?'verified':'account_not_verified',...(found?{workspaceId:id}:{})}}
+   }
+  }
+ }catch{}
+ await env.STUDIO_CACHE.put(key,JSON.stringify({...result,checkedAt:new Date().toISOString()}),{expirationTtl:result.ok?3600:300});
+}
 async function zernioCredentialProbe(env){
  if(!env.ZERNIO_API_KEY||!env.STUDIO_CACHE)return;
  const key='midan-zernio-credential-probe-v1';
@@ -253,7 +280,7 @@ export async function run(env,eventMessageId=null){
      // An RPC is only a wake-up, never authorization or content from the caller.
      const [event]=await q(sql,"select n.message_id from midan_facebook.confirmed_items n cross join midan_facebook.control c where c.id and c.enabled and n.message_id=$1 and n.message_id>c.baseline_mid and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id and o.state not in ('pending'))",[eventMessageId]);
      if(!event)return {state:'not_eligible'};
-   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));await zernioMediaPreflight(env).catch(()=>console.log('Zernio media preflight deferred'));await postzenTransferBatch(sql,env).catch(()=>console.log('PostZen private media transfer deferred'));}
+   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await publerCredentialProbe(env).catch(()=>console.log('Publer credential probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));await zernioMediaPreflight(env).catch(()=>console.log('Zernio media preflight deferred'));await postzenTransferBatch(sql,env).catch(()=>console.log('PostZen private media transfer deferred'));}
    const credentialReady=await zernioReady(env);
    const postzenReady=await postzenCredentialReady(env);
    const start=Date.now();let processed=0;
