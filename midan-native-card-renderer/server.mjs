@@ -38,6 +38,8 @@ async function initialize(){
  const [r,s]=await Promise.all([download('/assets/midan-plex-regular.ttf'),download('/assets/midan-plex-semibold.ttf')]);
  const dir=path.join(tmpdir(),'midan-card-fonts');await mkdir(dir,{recursive:true,mode:0o700});
  const files=[path.join(dir,'regular.ttf'),path.join(dir,'semibold.ttf')];await Promise.all([writeFile(files[0],r,{mode:0o600}),writeFile(files[1],s,{mode:0o600})]);
+ const {GlobalFonts}=await import('@napi-rs/canvas');
+ GlobalFonts.registerFromPath(files[1],'Midan Plex Arabic');
  const fonts=FontLibrary.use('Midan Plex Arabic',files);
  if(!fonts.some(f=>f.weight===400)||!fonts.some(f=>f.weight===600))throw Error('font_registration');
  await Promise.all(['/assets/icon-192-v2.png','/source-logos/sana.png'].map(loadAsset));
@@ -87,6 +89,18 @@ function authenticated(req){const v=Buffer.from(String(req.headers.authorization
 async function read(req){const parts=[];let n=0;for await(const b of req){n+=b.length;if(n>MAX_BODY)throw Error('request_size');parts.push(b)}return JSON.parse(Buffer.concat(parts).toString('utf8'));}
 const server=http.createServer(async(req,res)=>{
  if(req.method==='GET'&&req.url==='/health')return reply(res,ready?200:503,{service:'midan-native-card-renderer',engine:'skia-cpu',browser:false,ready,busy});
+ if(req.method==='POST'&&req.url==='/v1/studio/regional-photo'){
+  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
+  if(!ready||busy||busyRates)return reply(res,503,{error:'busy'});
+  busy=true;
+  try{
+   const {fetchPhoto}=await import('./regional-photo.mjs');
+   const bytes=await fetchPhoto(await read(req));
+   console.info(JSON.stringify({event:'regional_photo_verified'}));
+   res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,'X-Card-SHA256':sha(bytes),'X-Card-Engine':'regional-photo-v1','Cache-Control':'no-store'});
+   return res.end(bytes);
+  }catch(e){const reason=['invalid','size','unavailable','layout','overflow','small'].includes(e.message)?e.message:'unavailable';console.info(JSON.stringify({event:'regional_photo_fallback',reason}));return reply(res,422,{error:reason})}finally{busy=false}
+ }
  if(req.method==='POST'&&req.url==='/v1/studio/text'){
   if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
   if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
