@@ -33,12 +33,13 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='studio_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where state='preparing' and lease_until<now() and studio_attempts between 1 and 5");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
    await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
-   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour')::integer page_hour,count(*) filter(where state in ('preparing','sending'))::integer page_active,count(*) filter(where provider='publer' and attempted_at>now()-interval '24 hours')::integer publer_day,coalesce(bool_or(diagnostic in ('rate_limited','media_rate_limited') and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap,count(*) filter(where provider='postzen' and attempted_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')::integer postzen_month,coalesce(bool_or(provider='postzen' and ((diagnostic='provider_quota' and updated_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) postzen_cooling from midan_facebook.outbox");
+   const [usage]=await q(tx,"select count(*) filter(where attempted_at>now()-interval '24 hours')::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour')::integer page_hour,count(*) filter(where state in ('preparing','sending'))::integer page_active,count(*) filter(where provider='publer' and attempted_at>now()-interval '24 hours')::integer publer_day,count(*) filter(where provider='publer')::integer publer_total,coalesce(bool_or(diagnostic in ('rate_limited','media_rate_limited') and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap,count(*) filter(where provider='postzen' and attempted_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')::integer postzen_month,coalesce(bool_or(provider='postzen' and ((diagnostic='provider_quota' and updated_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) postzen_cooling from midan_facebook.outbox");
    if(usage.daily>=c.page_daily_limit)return null;
    // A shared rate-limit signal stops every configured route; never compensate with another provider.
    if(env.FACEBOOK_POSTZEN_ENABLED==='1'&&env.POSTZEN_API_KEY&&usage.page_cooling)return null;
    const available=providerAvailability(env);
-   available.publerConfigured=Boolean(env.PUBLER_API_KEY);
+   // During setup, keep the previous verified route for a technical media validation issue before any Publer submission. Never do this after activation or a policy/quota rejection.
+   available.publerConfigured=Boolean(env.PUBLER_API_KEY)&&!(publerState==='initial_unready'&&usage.publer_total===0);
    available.publerState=publerState;
    available.zernioOutage=zernioOutage;
    available.postzen=postzenReady===true&&Boolean(env.POSTZEN_API_KEY)&&env.FACEBOOK_POSTZEN_ENABLED==='1';
@@ -180,17 +181,17 @@ async function publerCredentialProbe(env){
 }
 async function publerMediaPreflight(env){
  if(!env.PUBLER_API_KEY||!env.STUDIO_CACHE)return;
- const key='midan-publer-media-preflight-v1';
+ const key='midan-publer-media-preflight-v2';
  if(await env.STUDIO_CACHE.get(key))return;
  const cred=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-credential-probe-v1')||'null');
  if(cred?.ok!==true||cred.workspaceId!=='6b1d841bbe430fb0b08e0083')return;
- let ok=false,reason='temporary',retryAfter=0;
+ let ok=false,reason='temporary',retryAfter=0,status=null,category=null;
  try{
-  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAIAAAAlC+aJAAAAZUlEQVR4nO3PQQ3AIADAQEACElCBf2UTweOypKegnfvc8WdLB7xqQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQGtAa0BrQPsAnCIA7IyhWXgAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAQAAAAEACAIAAADTED8xAAACAElEQVR42u3TQREAMAjAsDEJSEAF/pXxRgOJhN41svrBVV8CDAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAANgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAAMAAYAAwABgADgAHAAGAADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAAcAAYAAwABgADAAGAAOAATAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgADAAGAAMAAYAA4ABwABgANgGrDoCbJ+JkyIAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
   const id=await uploadProviderImage({blob:new Blob([raw],{type:'image/png'}),name:'midan-preflight.png'},'publer',env);
   ok=/^[a-f0-9]{24}$/.test(id);reason=ok?'verified':'invalid_media_receipt';
- }catch(e){reason=e instanceof DeliveryError?e.kind:'temporary';retryAfter=reason==='rate_limited'?Math.ceil(e.retryAfter||0):0}
- await env.STUDIO_CACHE.put(key,JSON.stringify({ok,reason,checkedAt:new Date().toISOString()}),{expirationTtl:ok?86400:Math.max(900,retryAfter)});
+ }catch(e){reason=e instanceof DeliveryError?e.kind:'temporary';retryAfter=reason==='rate_limited'?Math.ceil(e.retryAfter||0):0;status=e instanceof DeliveryError?e.status:null;category=e instanceof DeliveryError?e.category:null}
+ await env.STUDIO_CACHE.put(key,JSON.stringify({ok,reason,status,category,checkedAt:new Date().toISOString()}),{expirationTtl:ok?86400:Math.max(900,retryAfter)});
 }
 async function publerRouteState(env){
  if(!env.PUBLER_API_KEY)return 'disabled';
@@ -200,9 +201,12 @@ async function publerRouteState(env){
   const age=Date.now()-Date.parse(p?.checkedAt);
   if(!p||!Number.isFinite(age)||age<0||age>=(p.ok?3600000:300000))return 'blocked';
   if(p.ok===true&&p.status===200&&p.workspaceId==='6b1d841bbe430fb0b08e0083'){
-   const m=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-media-preflight-v1')||'null');
+   const m=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-media-preflight-v2')||'null');
    const mediaAge=Date.now()-Date.parse(m?.checkedAt);
-   return m?.ok===true&&mediaAge>=0&&mediaAge<86400000?'ready':'blocked';
+   if(m?.ok===true&&mediaAge>=0&&mediaAge<86400000)return 'ready';
+   if(!m)return 'initial_unready';
+   if(m.reason==='rejected'&&[400,413,415,422].includes(m.status)&&!['policy_or_quota','permission','plan'].includes(m.category))return 'initial_unready';
+   return 'blocked';
   }
   return p.status===0||(p.status>=500&&p.status<600)?'unavailable':'blocked';
  }catch{return 'blocked'}
