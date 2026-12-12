@@ -5,7 +5,7 @@ import {probe} from './provider-probe.mjs';
 import {mediaProbe} from './media-probe.mjs';
 import {facebookCaption} from './caption-policy.mjs';
 import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
-import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher} from './facebook-delivery.mjs';
+import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher,uploadProviderImage} from './facebook-delivery.mjs';
 import {providerBudget,quotaProvider,primaryTransition} from './quota-policy.mjs';
 const providerAvailability=env=>({woop:Boolean(env.WOOPSOCIAL_API_KEY),buffer:Boolean(env.BUFFER_API_KEY),zernio:Boolean(env.ZERNIO_API_KEY),zernioPrimary:env.FACEBOOK_PRIMARY_PROVIDER==='zernio'});
 const hasProvider=env=>{const a=providerAvailability(env);return a.zernioPrimary?a.zernio:(a.woop||a.buffer||(env.FACEBOOK_PRIMARY_PROVIDER==='zernio_auto'&&a.zernio))};
@@ -133,9 +133,27 @@ async function zernioCredentialProbe(env){
  }catch{}
  await env.STUDIO_CACHE.put(key,JSON.stringify({ok,status,checkedAt:new Date().toISOString()}),{expirationTtl:3600});
 }
+// A synthetic image only; never create a social post. Reuse the production upload adapter.
+async function zernioMediaPreflight(env){
+ if(env.FACEBOOK_PRIMARY_PROVIDER!=='zernio_auto'||!env.STUDIO_CACHE||!env.ZERNIO_API_KEY)return;
+ const key='midan-zernio-media-preflight-v1';
+ const prior=await env.STUDIO_CACHE.get(key);
+ if(prior)return;
+ let ok=false,reason='unknown';
+ try{
+  const raw=Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='),c=>c.charCodeAt(0));
+  const blob=new Blob([raw],{type:'image/png'});
+  const url=await uploadProviderImage({blob,name:'midan-preflight.png'},'zernio',env);
+  const response=await fetch(url,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(8000)});
+  const uploaded=await response.arrayBuffer();
+  ok=response.ok&&response.headers.get('content-type')?.split(';')[0]==='image/png'&&uploaded.byteLength===raw.length&&new Uint8Array(uploaded).every((v,i)=>v===raw[i]);
+  reason=ok?'verified':'media_readback_mismatch';
+ }catch(e){reason=e instanceof DeliveryError?e.kind:'temporary'}
+ await env.STUDIO_CACHE.put(key,JSON.stringify({ok,reason,checkedAt:new Date().toISOString()}),{expirationTtl:ok?86400:900});
+}
 async function zernioReady(env){
  if(env.FACEBOOK_PRIMARY_PROVIDER!=='zernio_auto'||!env.STUDIO_CACHE)return false;
- try{const p=JSON.parse(await env.STUDIO_CACHE.get('midan-zernio-credential-probe-v1')||'null');const age=Date.now()-Date.parse(p?.checkedAt);return p?.ok===true&&p.status===200&&age>=0&&age<3600000}catch{return false}
+ try{const p=JSON.parse(await env.STUDIO_CACHE.get('midan-zernio-credential-probe-v1')||'null');const age=Date.now()-Date.parse(p?.checkedAt);const m=JSON.parse(await env.STUDIO_CACHE.get('midan-zernio-media-preflight-v1')||'null');const mediaAge=Date.now()-Date.parse(m?.checkedAt);return p?.ok===true&&p.status===200&&age>=0&&age<3600000&&m?.ok===true&&mediaAge>=0&&mediaAge<86400000}catch{return false}
 }
 export async function run(env,eventMessageId=null){
  if(!hasProvider(env)||env.FACEBOOK_LIVE!=='1')return {state:'unconfigured'};
@@ -147,7 +165,7 @@ export async function run(env,eventMessageId=null){
      // An RPC is only a wake-up, never authorization or content from the caller.
      const [event]=await q(sql,"select n.message_id from midan_facebook.confirmed_items n cross join midan_facebook.control c where c.id and c.enabled and n.message_id=$1 and n.message_id>c.baseline_mid and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id and o.state not in ('pending'))",[eventMessageId]);
      if(!event)return {state:'not_eligible'};
-   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));}
+   }else {await studioProbe(sql,env).catch(()=>console.log('studio probe deferred'));await zernioCredentialProbe(env).catch(()=>console.log('Zernio credential probe deferred'));await zernioMediaPreflight(env).catch(()=>console.log('Zernio media preflight deferred'));}
    const credentialReady=await zernioReady(env);
    const start=Date.now();let processed=0;
    for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
