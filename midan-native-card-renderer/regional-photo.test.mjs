@@ -20,3 +20,14 @@ test('retain wide photos, reject unknown text layouts and crop the second Khabou
  const second=await make(640,800,'<rect y="600" width="640" height="200" fill="#222"/><rect x="70" y="540" width="510" height="100" fill="#43a8aa"/>');
  const b=await cropBox('alkhabour',second);assert.ok(b.top>75&&b.top+b.height<540);
 });
+test('side statement template uses only the speaker column and fits full text',async()=>{
+ const {cropBox}=await import('./regional-photo.mjs');
+ const svg='<svg width="800" height="800"><rect x="360" y="120" width="405" height="610" fill="white"/><rect x="540" y="20" width="230" height="35" fill="white"/><rect x="720" y="96" width="60" height="60" fill="#469390"/></svg>';
+ const image=await sharp({create:{width:800,height:800,channels:3,background:'#624336'}}).composite([{input:Buffer.from(svg)}]).jpeg().toBuffer();
+ const box=await cropBox('alkhabour',image);
+ assert.ok(box.statement&&box.width<360&&box.height<730);
+ const x={source:'alkhabour',title:'تصريح رسمي',body:'الفقرة الأولى\n\nالفقرة الثانية'};
+ const out=await sharp(await compose(x,image)).metadata();
+ assert.equal(out.height,1568);
+ await assert.rejects(compose({...x,body:'نص '.repeat(700)},image),/overflow/);
+});
