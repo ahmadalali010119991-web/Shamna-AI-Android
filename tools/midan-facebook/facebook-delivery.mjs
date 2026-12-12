@@ -1,6 +1,7 @@
 import {uploadZernio,submitZernio,reconcileZernio,ZernioError} from './zernio-delivery.mjs';
 import {uploadPostZen,submitPostZen,reconcilePostZen,PostZenError} from './postzen-delivery.mjs';
 import {woopDailyQuotaDenied} from './quota-policy.mjs';
+import {uploadPubler,submitPubler,reconcilePubler,PublerError} from './publer-delivery.mjs';
 // Independent Facebook delivery adapter. No Telegram mutation. No credentials in source.
 export const IDS=Object.freeze({page:"1343527822187968",woop:"204727252389199872",project:"204726143981453312",buffer:"6b1b2ce15ead0a865d8a3489",org:"6b1b2a31a418c28a3d820030"});
 const ARCHIVE="https://midan-archive.midan-khabar.workers.dev";
@@ -54,6 +55,7 @@ export async function uploadBuffer(image,env,fetcher=fetch){
  return safeId(r.id)
 }
 export async function uploadProviderImage(image,provider,env,fetcher=fetch){
+ if(provider==='publer'){try{return await uploadPubler(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'temporary',e instanceof PublerError?e.retryAfter:null)}}
  if(provider==='buffer')return uploadBuffer(image,env,fetcher);
  if(provider==='woop')return uploadWoop(image,env,fetcher);
  if(provider==='postzen'){try{return await uploadPostZen(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'temporary')}}
@@ -61,7 +63,25 @@ export async function uploadProviderImage(image,provider,env,fetcher=fetch){
  throw new DeliveryError('unconfigured');
 }
 export async function prepareMedia(job,provider,env,fetcher=fetch,imageFetcher=fetcher){
- const ids=[];for(const url of job.images||[]){const img=await loadImage(url,imageFetcher);ids.push(await uploadProviderImage(img,provider,env,fetcher))}
+ const ids=[];
+ // Publer supports full Facebook photo sets. Cache approved media progress in bounded
+ // batches so a long upload cannot exhaust a single free Worker execution.
+ if(provider==='publer'&&env.STUDIO_CACHE){
+  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([job.messageId,job.images,job.text])))),v=>v.toString(16).padStart(2,'0')).join('');
+  const started=Date.now();let uploaded=0;
+  for(const [i,url] of (job.images||[]).entries()){
+   const key='midan-publer-media-v1-'+digest+'-'+i;
+   let id=await env.STUDIO_CACHE.get(key);
+   if(!/^[a-f0-9]{24}$/.test(id||'')){
+    if(uploaded>=3||Date.now()-started>12000)throw new DeliveryError('media_continue');
+    const img=await loadImage(url,imageFetcher);id=await uploadProviderImage(img,provider,env,fetcher);
+    await env.STUDIO_CACHE.put(key,id,{expirationTtl:3600});uploaded++;
+   }
+   ids.push(id);
+  }
+  return ids;
+ }
+ for(const url of job.images||[]){const img=await loadImage(url,imageFetcher);ids.push(await uploadProviderImage(img,provider,env,fetcher))}
  return ids
 }
 export function woopBody(job,ids){
@@ -73,6 +93,7 @@ export function bufferMutation(job,ids,draft=false){
 }
 export async function submit(job,provider,ids,env,fetcher=fetch,attempt=null){
  if(!Array.isArray(ids)||!ids.length||ids.some(x=>typeof x!=="string"||!x.trim()))throw new DeliveryError("image_required");
+ if(provider==='publer'){try{return await submitPubler(job,ids,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'unknown',e instanceof PublerError?e.retryAfter:null)}}
  if(provider==='postzen'){try{return await submitPostZen(job,ids,env,attempt,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'unknown')}}
  if(provider==="zernio"){try{return await submitZernio(job,ids,env,attempt,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"unknown",e instanceof ZernioError?e.retryAfter:null)}}
  if(provider==="woop"){
@@ -85,8 +106,9 @@ export async function submit(job,provider,ids,env,fetcher=fetch,attempt=null){
  const p=r.data?.createPost?.post;if(!p){throw new DeliveryError(r.data?.createPost?.message?"rejected":"unknown")}
  return {id:safeId(p.id),state:p.status==="sent"?"published":"submitted",externalUrl:p.externalLink||null}
 }
-export async function reconcile(provider,id,env,fetcher=fetch){
+export async function reconcile(provider,id,env,fetcher=fetch,job=null,attemptedAt=null){
  safeId(id);
+ if(provider==='publer'){try{return await reconcilePubler(id,env,job,attemptedAt,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'temporary',e instanceof PublerError?e.retryAfter:null)}}
  if(provider==='postzen'){try{return await reconcilePostZen(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'temporary')}}
  if(provider==="zernio"){try{return await reconcileZernio(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"temporary")}}
  if(provider==="woop"){
