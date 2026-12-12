@@ -47,3 +47,8 @@ export async function reconcilePostZen(id,env,fetcher=fetch){
  if(!validId(id))throw new PostZenError('unknown');
  return postZenReceipt(await request(env,'/posts/'+id,{method:'GET'},fetcher),id);
 }
+
+export async function probePostZen(env,fetcher=fetch){
+ const r=await request(env,'/accounts?platform=facebook&status=connected',{method:'GET'},fetcher);
+ return Array.isArray(r.accounts)&&r.accounts.some(a=>a._id===POSTZEN_ACCOUNT&&a.platform==='facebook'&&a.status==='connected'&&a.isActive===true&&(typeof a.profileId==='object'?a.profileId?._id:a.profileId)===PROFILE);
+}
