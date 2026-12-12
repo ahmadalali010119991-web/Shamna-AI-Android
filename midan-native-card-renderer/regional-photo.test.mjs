@@ -12,3 +12,11 @@ test('exact source allowlist, title fit and frame',async()=>{
  assert.equal(out.width,1254);assert.equal(out.height,1254);
  await assert.rejects(compose({...x,title:'عنوان'.repeat(100)},photo),/overflow/);
 });
+test('retain wide photos, reject unknown text layouts and crop the second Khabour frame',async()=>{
+ const {cropBox}=await import('./regional-photo.mjs');
+ const make=(width,height,svg)=>sharp({create:{width,height,channels:3,background:'#999999'}}).composite([{input:Buffer.from('<svg width="'+width+'" height="'+height+'">'+svg+'</svg>')}]).jpeg().toBuffer();
+ assert.equal((await cropBox('alkhabour',await make(800,450,''))).height,450);
+ await assert.rejects(cropBox('alkhabour',await make(640,800,'')),/layout/);
+ const second=await make(640,800,'<rect y="600" width="640" height="200" fill="#222"/><rect x="70" y="540" width="510" height="100" fill="#43a8aa"/>');
+ const b=await cropBox('alkhabour',second);assert.ok(b.top>75&&b.top+b.height<540);
+});

@@ -24,6 +24,22 @@ export async function cropBox(source,bytes){
  const ratio=(y,a,b,p)=>{let n=0;for(let x=a;x<b;x++){let k=(160*y+x)*3;if(p(data[k],data[k+1],data[k+2]))n++}return n/(b-a)};
  const kh=source==='alkhabour',nh=source==='nahermedia';
  const band=kh?((r,g,b)=>g>r+15&&b>r+10&&g<160&&Math.abs(g-b)<42):nh?((r,g,b)=>r>202&&g>202&&b>202):((r,g,b)=>r<35&&g<80&&b<112);
+ // Wide standalone photos from the regional channels have no card frame.
+ if(w/h>=1.74&&w/h<=1.81){
+  for(let y=0;y<200;y++)if(ratio(y,0,160,band)>.84)throw Error('layout');
+  return {left:0,top:0,width:w,height:h};
+ }
+ // Al Khabour uses a second template with cyan headline strips above a charcoal footer.
+ if(kh&&w/h>.74&&w/h<.86){
+  const cyan=(r,g,b)=>g-r>47&&b-r>45&&Math.abs(g-b)<32&&g>126;
+  const dark=(r,g,b)=>Math.max(r,g,b)<72;
+  if(ratio(184,8,152,dark)>.72){
+   for(let y=88;y<151;y++)if([0,1,2].every(i=>ratio(y+i,15,139,cyan)>.4)){
+    return {left:Math.ceil(w*.035),top:Math.ceil(.108*h),width:Math.floor(w*.93),height:Math.floor((y/200-.134)*h)};
+   }
+   throw Error('layout');
+  }
+ }
  let cut=0;
  for(let y=72;y<147;y++)if([0,1,2,3,4,5].every(i=>ratio(y+i,3,157,band)>.72)){cut=y;break}
  if(!cut||w/h<((kh||nh) ? .74:.93)||w/h>((kh||nh) ? .86:1.08))throw Error('layout');
