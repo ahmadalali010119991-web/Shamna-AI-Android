@@ -1,0 +1,13 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {providerBudget,quotaProvider} from '../quota-policy.mjs';
+const enabled={zernioPrimary:true,zernio:true,woop:true,buffer:true};
+const usage={daily:0,page_hour:0,page_cooling:false,woop_day:0,buffer_daily:0,buffer:0};
+const pick=(u={},a=enabled,priority=false)=>quotaProvider('woop',providerBudget({...usage,...u},250,a),priority);
+test('primary selection is explicit',()=>{assert.equal(pick(),'zernio');assert.equal(pick({}, {woop:true,buffer:true}),'woop')});
+test('all provider attempts count against the daily page limit',()=>{assert.equal(pick({daily:99}),'zernio');assert.equal(pick({daily:100}),null);assert.equal(pick({daily:100},enabled,true),null)});
+test('hourly cap cannot be exceeded even by urgent posts',()=>{assert.equal(pick({page_hour:24}),'zernio');assert.equal(pick({page_hour:25},enabled,true),null)});
+test('rate limit stops admissions rather than rotating providers',()=>{assert.equal(pick({page_cooling:true}),null)});
+test('missing Zernio secret fails closed without fallback',()=>{assert.equal(pick({}, {...enabled,zernio:false}),null)});
+test('invalid aggregate accounting fails closed',()=>{for(const daily of [null,undefined,-1,NaN,'0'])assert.equal(pick({daily}),null)});
+test('existing reserve and limits are unchanged when primary mode is disabled',()=>{const a={woop:true,buffer:true};assert.equal(pick({woop_day:15,buffer_daily:29},a),'buffer');assert.equal(pick({woop_day:15,buffer_daily:30},a),null);assert.equal(pick({woop_day:15,buffer_daily:34},a,true),'buffer');assert.equal(pick({woop_day:15,buffer_daily:35},a,true),null)});
