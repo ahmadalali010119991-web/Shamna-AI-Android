@@ -21,7 +21,7 @@ export function validImage(raw){
  if(scheduledImage(raw))return true;
  try{const u=new URL(raw);return u.origin===ARCHIVE&&!u.username&&!u.password&&!u.search&&!u.hash&&/^\/media\/(?:final-cards\/[a-f0-9]{64}\.(?:jpg|jpeg|png)|awareness\/[1-9]\d?\.png|channel\/[1-9]\d*\/photo(?:\/[1-9]\d*)?)$/.test(u.pathname)}catch{return false}
 }
-export class DeliveryError extends Error{constructor(kind,retryAfter=null){super(kind);this.kind=kind;this.retryAfter=retryAfter}}
+export class DeliveryError extends Error{constructor(kind,retryAfter=null,status=null,category=null){super(kind);this.kind=kind;this.retryAfter=retryAfter;this.status=status;this.category=category}}
 const safeId=(x)=>{if(!/^[a-zA-Z0-9_-]{1,120}$/.test(String(x||"")))throw new DeliveryError("unknown");return String(x)};
 const headers=(key)=>{if(!key)throw new DeliveryError("unconfigured");return {"Authorization":"Bearer "+key}};
 async function responseJson(r,submission=false){
@@ -55,7 +55,7 @@ export async function uploadBuffer(image,env,fetcher=fetch){
  return safeId(r.id)
 }
 export async function uploadProviderImage(image,provider,env,fetcher=fetch){
- if(provider==='publer'){try{return await uploadPubler(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'temporary',e instanceof PublerError?e.retryAfter:null)}}
+ if(provider==='publer'){try{return await uploadPubler(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'temporary',e instanceof PublerError?e.retryAfter:null,e instanceof PublerError?e.status:null,e instanceof PublerError?e.category:null)}}
  if(provider==='buffer')return uploadBuffer(image,env,fetcher);
  if(provider==='woop')return uploadWoop(image,env,fetcher);
  if(provider==='postzen'){try{return await uploadPostZen(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'temporary')}}
@@ -108,7 +108,7 @@ export async function submit(job,provider,ids,env,fetcher=fetch,attempt=null){
 }
 export async function reconcile(provider,id,env,fetcher=fetch,job=null,attemptedAt=null){
  safeId(id);
- if(provider==='publer'){try{return await reconcilePubler(id,env,job,attemptedAt,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'temporary',e instanceof PublerError?e.retryAfter:null)}}
+ if(provider==='publer'){try{return await reconcilePubler(id,env,job,attemptedAt,fetcher)}catch(e){throw new DeliveryError(e instanceof PublerError?e.kind:'temporary',e instanceof PublerError?e.retryAfter:null,e instanceof PublerError?e.status:null,e instanceof PublerError?e.category:null)}}
  if(provider==='postzen'){try{return await reconcilePostZen(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof PostZenError?e.kind:'temporary')}}
  if(provider==="zernio"){try{return await reconcileZernio(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"temporary")}}
  if(provider==="woop"){
