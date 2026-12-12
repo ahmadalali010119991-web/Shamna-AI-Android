@@ -89,7 +89,7 @@ async function deliver(sql,r,env){
  const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) and (not $4::boolean or coalesce((select title from midan_facebook.news_caption_input where message_id=$1),'')=$5::text) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob),r.job.kind==='news',r.job.studioTitle||'']);
  if(!claimed.length){await update(sql,r,'hold','withdrawn_or_changed');return;}
  let receipt;
- try{receipt=await submit(r.job,r.provider,ids,env)}catch(e){
+ try{receipt=await submit(r.job,r.provider,ids,env,fetch,r.attempt)}catch(e){
    // Do not switch providers after rejection or ambiguous delivery.
    const k=e instanceof DeliveryError?e.kind:'unknown';
    await update(sql,r,k==='unknown'?'unknown':'hold',k);
