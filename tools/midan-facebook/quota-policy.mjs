@@ -3,9 +3,9 @@ export const WOOP_DAY = 15;
 export const BUFFER_DAY = 35;
 const BUFFER_DAY_RESERVE = 5;
 const BUFFER_MONTH_RESERVE = 20;
-export function providerBudget(usage, bufferMonthLimit) {
-  const woop = !usage.woop_cooling && usage.woop_day < WOOP_DAY;
-  const buffer = !usage.buffer_cooling && usage.buffer_daily < BUFFER_DAY &&
+export function providerBudget(usage, bufferMonthLimit, available = {woop:true,buffer:true}) {
+  const woop = available.woop === true && !usage.woop_cooling && usage.woop_day < WOOP_DAY;
+  const buffer = available.buffer === true && !usage.buffer_cooling && usage.buffer_daily < BUFFER_DAY &&
     usage.buffer < bufferMonthLimit;
   return {woop, buffer, bufferRoutine: buffer &&
     usage.buffer_daily < BUFFER_DAY - BUFFER_DAY_RESERVE &&
