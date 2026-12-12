@@ -180,3 +180,18 @@ async function statement(x,crop){
  }
  return sharp(await c.encode('png')).jpeg({quality:93,chromaSubsampling:'4:4:4'}).toBuffer();
 }
+export async function regionalCard(input,attempt=fetchPhoto){
+ if(!valid(input))throw Error('invalid');
+ const x={...input,body:typeof input.body==='string'&&input.body.trim()&&input.body.length<=5000?input.body:input.title};
+ try{return {bytes:await attempt(x),mode:'photo'}}catch{
+  const {card,kind}=require('./text-cards.cjs');
+  let mode=kind(x),image;
+  try{image=await card(x,mode)}catch(e){
+   if(e.message!=='overflow')throw e;
+   // Full approved caption stays untouched in the publisher.
+   mode=mode==='Urgent'?'Urgent':'News';
+   image=await card({...x,body:x.title},mode);
+  }
+  return {bytes:await sharp(image).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer(),mode};
+ }
+}
