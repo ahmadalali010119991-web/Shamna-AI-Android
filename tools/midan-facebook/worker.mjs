@@ -34,7 +34,7 @@ async function claim(sql,env){
    if(usage.daily>=c.page_daily_limit)return null;
    const budget=providerBudget(usage,c.buffer_30d_limit,providerAvailability(env));
    if(!budget.woop&&!budget.buffer&&!budget.zernio)return null;
-   const allowRoutine=(budget.woop||budget.bufferRoutine||budget.zernio)&&usage.routine_gap&&usage.routine<Math.max(0,c.page_daily_limit-15);
+   const allowRoutine=(budget.woop||budget.bufferRoutine||budget.zernio)&&(budget.zernio===true||usage.routine_gap)&&usage.routine<Math.max(0,c.page_daily_limit-15);
    const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine]);
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
