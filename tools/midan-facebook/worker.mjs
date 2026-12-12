@@ -163,9 +163,9 @@ async function zernioReady(env){
 async function postzenTransfer(sql,env,key){
  const kv=env.STUDIO_CACHE;
  if(!kv)return;
- const k=key.match(/^midan-postzen-transfer-([1-9]\d{0,14})-([0-9])$/);
+ const k=key.match(/^midan-(postzen|publora)-transfer-([1-9]\d{0,14})-([0-9])$/);
  if(!k)return;
- const messageId=Number(k[1]),index=Number(k[2]),resultKey='midan-postzen-result-'+k[1]+'-'+k[2];
+ const provider=k[1],messageId=Number(k[2]),index=Number(k[3]),resultKey='midan-'+provider+'-result-'+k[2]+'-'+k[3];
  if(!Number.isSafeInteger(messageId))return;
  const raw=await kv.get(key);
  if(!raw||await kv.get(resultKey))return;
@@ -176,7 +176,12 @@ async function postzenTransfer(sql,env,key){
   const source=new URL(t.source),put=new URL(t.uploadUrl),pub=new URL(t.publicUrl);
   const match=source.pathname.match(/^\/media\/final-cards\/([a-f0-9]{64})\.jpg$/);
   if(source.origin!=='https://midan-archive.midan-khabar.workers.dev'||!match||source.search||source.hash||source.username||source.password)throw new Error('invalid_source');
-  if(put.origin!=='https://postzen-media.ee203b2a7d321a85194930c88a2517da.r2.cloudflarestorage.com'||put.username||put.password||!put.search||put.hash||pub.origin!=='https://media.postzen.dev'||pub.username||pub.password||pub.hash)throw new Error('invalid_destination');
+  if(put.username||put.password||!put.search||put.hash||pub.username||pub.password||pub.hash)throw new Error('invalid_destination');
+  if(provider==='postzen'){
+   if(put.origin!=='https://postzen-media.ee203b2a7d321a85194930c88a2517da.r2.cloudflarestorage.com'||pub.origin!=='https://media.postzen.dev')throw new Error('invalid_destination');
+  }else{
+   if(put.origin!=='https://publora-prod-media.s3.us-east-1.amazonaws.com'||pub.origin!=='https://media.publora.com'||put.pathname!==pub.pathname||pub.search||!/^\/images\/\d+-midan-\d+-\d\.jpg$/.test(put.pathname)||!put.pathname.endsWith('-midan-'+messageId+'-'+index+'.jpg')||!put.searchParams.get('X-Amz-Signature'))throw new Error('invalid_destination');
+  }
   const [row]=await q(sql,"select n.job from midan_facebook.confirmed_items n join midan_facebook.outbox o using(message_id) where n.message_id=$1 and o.state='pending'",[messageId]);
   const j=row?.job;
   if(!j||j.confirmed!==true||j.mediaRightsVerified!==true||j.hasVideo===true||!Array.isArray(j.images)||j.images.length<1||j.images.length>10||j.images[index]!==t.source||(j.imageExpected===true&&j.expectedCount!==j.images.length))throw new Error('not_approved');
@@ -192,10 +197,15 @@ async function postzenTransfer(sql,env,key){
   if(sha!==match[1])throw new Error('source_digest_mismatch');
   const sent=await fetch(put.href,{method:'PUT',headers:{'Content-Type':'image/jpeg'},body:blob,redirect:'manual',signal:AbortSignal.timeout(15000)});
   if(!sent.ok)throw new Error('upload_http_'+sent.status);
+  if(provider==='publora'){
+   // Publora completes and validates reserved media in its own API after the signed PUT.
+   result={ok:true,reason:'uploaded_pending_provider_validation',bytes:size,sha};
+  }else{
   const read=await fetch(pub.href,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(10000)});
   if(!read.ok||read.headers.get('content-type')?.split(';')[0]!=='image/jpeg'||Number(read.headers.get('content-length'))!==size)throw new Error('readback_mismatch');
   if(await digest(await read.arrayBuffer())!==sha)throw new Error('readback_digest_mismatch');
   result={ok:true,reason:'verified',publicUrl:pub.href,bytes:size,sha};
+  }
  }catch(e){const allowed=/^(invalid_transfer|invalid_source|invalid_destination|not_approved|source_media_unavailable|media_size|invalid_jpeg|source_digest_mismatch|upload_http_\d{3}|readback_mismatch|readback_digest_mismatch)$/;result={ok:false,reason:allowed.test(e?.message||'')?e.message:'transfer_error'}}
  await kv.put(resultKey,JSON.stringify({...result,checkedAt:new Date().toISOString()}),{expirationTtl:3600});
  await kv.delete(key);
@@ -203,9 +213,11 @@ async function postzenTransfer(sql,env,key){
 async function postzenTransferBatch(sql,env){
  if(!env.STUDIO_CACHE)return;
  const start=Date.now();
- const batch=await env.STUDIO_CACHE.list({prefix:'midan-postzen-transfer-',limit:20});
+ const batch=await env.STUDIO_CACHE.list({prefix:'midan-publora-transfer-',limit:20});
+ const legacy=await env.STUDIO_CACHE.list({prefix:'midan-postzen-transfer-',limit:20});
+ batch.keys.push(...legacy.keys);
  let count=0;
- for(const k of batch.keys){if(count>=3||Date.now()-start>12000)break;if(!/^midan-postzen-transfer-[1-9]\d{0,14}-[0-9]$/.test(k.name))continue;await postzenTransfer(sql,env,k.name);count++}
+ for(const k of batch.keys){if(count>=3||Date.now()-start>12000)break;if(!/^midan-(postzen|publora)-transfer-[1-9]\d{0,14}-[0-9]$/.test(k.name))continue;await postzenTransfer(sql,env,k.name);count++}
 }
 async function postzenCredentialReady(env){
  if(env.FACEBOOK_POSTZEN_ENABLED!=='1'||!env.POSTZEN_API_KEY||!env.STUDIO_CACHE)return false;
