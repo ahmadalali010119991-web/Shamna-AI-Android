@@ -125,7 +125,7 @@ async function deliver(sql,r,env){
 async function poll(sql,env){
  const rows=await q(sql,"select message_id,provider,provider_id,attempt,checks from midan_facebook.outbox where state='submitted' and provider_id is not null and next_check<=now() and (checks<3 or provider='zernio') order by next_check limit 3");
  for(const r of rows){
-   const reserved=await q(sql,"update midan_facebook.outbox set checks=least(checks+1,1000),next_check=now()+case when checks=0 then interval '2 minutes' when checks<3 then interval '5 minutes' else interval '15 minutes' end where message_id=$1 and state='submitted' and checks=$2 returning checks",[r.message_id,r.checks]);
+   const reserved=await q(sql,"update midan_facebook.outbox set checks=least(checks+1,1000),next_check=now()+case when checks=0 then interval '2 minutes' when checks<3 then interval '5 minutes' else interval '15 minutes' end where message_id=$1 and state='submitted' and checks=$2 and next_check<=now() returning checks",[r.message_id,r.checks]);
    if(!reserved.length)continue;
    try{const p=await reconcile(r.provider,r.provider_id,env);
     if(p.quotaDenied){await quotaDeferral(sql,{messageId:r.message_id,attempt:r.attempt},'submitted',p);continue}
