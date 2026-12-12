@@ -1,3 +1,4 @@
+import {uploadZernio,submitZernio,reconcileZernio,ZernioError} from './zernio-delivery.mjs';
 import {woopDailyQuotaDenied} from './quota-policy.mjs';
 // Independent Facebook delivery adapter. No Telegram mutation. No credentials in source.
 export const IDS=Object.freeze({page:"1343527822187968",woop:"204727252389199872",project:"204726143981453312",buffer:"6b1b2ce15ead0a865d8a3489",org:"6b1b2a31a418c28a3d820030"});
@@ -51,8 +52,14 @@ export async function uploadBuffer(image,env,fetcher=fetch){
  if(r.status!=="ready")throw new DeliveryError("image_unavailable");
  return safeId(r.id)
 }
+export async function uploadProviderImage(image,provider,env,fetcher=fetch){
+ if(provider==='buffer')return uploadBuffer(image,env,fetcher);
+ if(provider==='woop')return uploadWoop(image,env,fetcher);
+ if(provider==='zernio'){try{return await uploadZernio(image,env,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:'temporary')}}
+ throw new DeliveryError('unconfigured');
+}
 export async function prepareMedia(job,provider,env,fetcher=fetch,imageFetcher=fetcher){
- const ids=[];for(const url of job.images||[]){const img=await loadImage(url,imageFetcher);ids.push(await (provider==="buffer"?uploadBuffer:uploadWoop)(img,env,fetcher))}
+ const ids=[];for(const url of job.images||[]){const img=await loadImage(url,imageFetcher);ids.push(await uploadProviderImage(img,provider,env,fetcher))}
  return ids
 }
 export function woopBody(job,ids){
@@ -62,8 +69,9 @@ export function bufferMutation(job,ids,draft=false){
  const assets=ids.map(id=>"{image:{id:"+JSON.stringify(id)+"}}").join(",");
  return "mutation { createPost(input:{text:"+JSON.stringify(job.text)+",channelId:"+JSON.stringify(IDS.buffer)+",schedulingType:automatic,mode:"+(draft?"addToQueue,saveToDraft:true":"shareNow")+",metadata:{facebook:{type:post}},assets:["+assets+"]}){... on PostActionSuccess { post { id status externalLink } } ... on MutationError { message } } }";
 }
-export async function submit(job,provider,ids,env,fetcher=fetch){
+export async function submit(job,provider,ids,env,fetcher=fetch,attempt=null){
  if(!Array.isArray(ids)||!ids.length||ids.some(x=>typeof x!=="string"||!x.trim()))throw new DeliveryError("image_required");
+ if(provider==="zernio"){try{return await submitZernio(job,ids,env,attempt,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"unknown")}}
  if(provider==="woop"){
    const r=await request(fetcher,"https://api.woopsocial.com/v1/posts",{method:"POST",headers:{...headers(env.WOOPSOCIAL_API_KEY),"Content-Type":"application/json"},body:JSON.stringify(woopBody(job,ids))},true);
    const child=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
@@ -76,6 +84,7 @@ export async function submit(job,provider,ids,env,fetcher=fetch){
 }
 export async function reconcile(provider,id,env,fetcher=fetch){
  safeId(id);
+ if(provider==="zernio"){try{return await reconcileZernio(id,env,fetcher)}catch(e){throw new DeliveryError(e instanceof ZernioError?e.kind:"temporary")}}
  if(provider==="woop"){
  const r=await request(fetcher,"https://api.woopsocial.com/v1/posts/"+id,{headers:headers(env.WOOPSOCIAL_API_KEY)});
  const p=r.socialAccountPosts?.find(x=>x.socialAccountId===IDS.woop);
