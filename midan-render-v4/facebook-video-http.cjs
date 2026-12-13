@@ -19,7 +19,7 @@ function handler(key){
   for(const [n,t] of seen)if(Date.now()-t>300000)seen.delete(n);
   if(seen.has(nonce)){req.resume();return reply(res,409,'replay');}
   if(busy||seen.size>=256){req.resume();return reply(res,503,'busy');}
-  busy=true;seen.set(nonce,Date.now());let dir;
+  busy=true;seen.set(nonce,Date.now());let dir;console.info(JSON.stringify({event:'facebook_video_request',bytes:length}));
   try{
    dir=await fsp.mkdtemp(path.join(os.tmpdir(),'midan-fb-http-'));
    const input=path.join(dir,'input.mp4'),output=path.join(dir,'output.mp4');
@@ -34,7 +34,7 @@ function handler(key){
    if(size<64||size>OUT_MAX||meta.original?.sha256!==hash||meta.branded?.bytes!==size)return reply(res,422,'output_invalid');
    res.writeHead(200,{'content-type':'video/mp4','content-length':size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(meta)).toString('base64url')});
    await pipeline(fs.createReadStream(output),res);
-  }catch(e){if(!res.headersSent)reply(res,422,'processing_failed');else res.destroy();}
+  }catch(e){console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));if(!res.headersSent)reply(res,422,'processing_failed');else res.destroy();}
   finally{if(dir)await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{});busy=false;}
  };
 }
@@ -52,6 +52,7 @@ async function child(input,output,source,hash){
 function gateway({key,port,legacyPort,legacyCommand,legacyArgs=[],fallback}){
  const prepare=handler(key);
  const server=http.createServer((req,res)=>{
+  if(req.url==='/v1/facebook-video/health'&&req.method==='GET')return reply(res,200,'video_ready');
   if(req.url===ROUTE)return void prepare(req,res);
   if(!legacyPort)return fallback(req,res);
   const proxy=http.request({hostname:'127.0.0.1',port:legacyPort,path:req.url,method:req.method,headers:req.headers},r=>{res.writeHead(r.statusCode,r.headers);r.pipe(res);});
