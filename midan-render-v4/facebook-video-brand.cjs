@@ -28,12 +28,21 @@ async function brandVideo(input,output,key,{timeout=240000}={}){
  const before=probe(input),v=before.streams.find(x=>x.codec_type==='video'&&!x.disposition?.attached_pic);
  if(!v||!Number.isFinite(+before.format.duration)||+before.format.duration<=0)throw Error('invalid_video');
  const rotation=Number(v.side_data_list?.find(x=>x.rotation!==undefined)?.rotation||0),swap=Math.abs(rotation)%180===90;
- const w=Math.floor((swap?v.height:v.width)/2)*2,h=Math.floor((swap?v.width:v.height)/2)*2;
- if(w<120||h<120||w*h>4096*4096)throw Error('unsupported_dimensions');
+ const ow=swap?v.height:v.width,oh=swap?v.width:v.height;
+ if(ow<120||oh<120||ow*oh>4096*4096)throw Error('unsupported_dimensions');
+ // Compact Facebook feed derivative only: no upscale, no cropping or audio alteration.
+ const scale=Math.min(1,360/Math.min(ow,oh),640/Math.max(ow,oh));
+ const w=Math.floor(ow*scale/2)*2,h=Math.floor(oh*scale/2)*2;
+ if(w<120||h<120)throw Error('unsupported_dimensions');
+ const seconds=Number(before.format.duration);
+ const audioBps=before.streams.filter(s=>s.codec_type==='audio').reduce((sum,s)=>sum+(Number(s.bit_rate)||128000),0);
+ const budgetBps=Math.floor((22*1024*1024*8/seconds)*.94-audioBps);
+ const videoK=Math.min(400,Math.floor(budgetBps/1000));
+ if(videoK<64)throw Error('audio_or_duration_exceeds_size_budget');
  const hash=await sha256(input),dir=fs.mkdtempSync(path.join(os.tmpdir(),'midan-fb-video-')),overlay=path.join(dir,'overlay.svg'),temp=path.join(dir,'output.mp4');
  try{
   fs.writeFileSync(overlay,overlaySvg(w,h));
-  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,'-filter_complex','[0:'+v.index+']scale='+w+':'+h+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1[out]','-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','copy','-map_metadata','-1','-movflags','+faststart',temp],{timeout,maxBuffer:1024*1024});
+  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,'-filter_complex','[0:'+v.index+']scale='+w+':'+h+',fps=15,setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1[out]','-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast','-crf','32','-maxrate',videoK+'k','-bufsize',Math.max(128,videoK*2)+'k','-pix_fmt','yuv420p','-c:a','copy','-map_metadata','-1','-movflags','+faststart',temp],{timeout,maxBuffer:1024*1024});
   const after=probe(temp),diff=Math.abs(+after.format.duration-+before.format.duration),audio=x=>x.streams.filter(s=>s.codec_type==='audio').map(s=>s.codec_name).join(',');
   if(!Number.isFinite(diff)||diff>.25||audio(after)!==audio(before)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
   fs.copyFileSync(temp,output,fs.constants.COPYFILE_EXCL);
