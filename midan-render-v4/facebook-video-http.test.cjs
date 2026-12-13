@@ -20,6 +20,11 @@ test('authenticated HTTP processing, replay guard, legacy route preservation',as
   const good=await post(headers);assert.equal(good.status,200,await (good.status===200?Promise.resolve(''):good.text()));const output=Buffer.from(await good.arrayBuffer());
   const meta=JSON.parse(Buffer.from(good.headers.get('x-midan-video-metadata'),'base64url'));assert.equal(meta.original.sha256,hash);assert.equal(meta.outputSha256,crypto.createHash('sha256').update(output).digest('hex'));assert.equal(meta.branded.bytes,output.length);
   const replay=await post(headers);assert.equal(replay.status,409);await replay.text();
+  const asyncPost=()=>{const t=String(Date.now()),n=crypto.randomBytes(16).toString('hex');return post({...headers,'x-request-time':t,'x-request-nonce':n,'x-request-signature':signed(key,source,hash,t,n,bytes.length),'x-midan-async':'1'});};
+  const accepted=await asyncPost();assert.equal(accepted.status,202);await accepted.text();
+  let cached;for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const x=await asyncPost();if(x.status===200){cached=x;break}assert.equal(x.status,202);await x.text();}
+  assert.ok(cached,'asynchronous output became available');
+  const out=Buffer.from(await cached.arrayBuffer());const info=JSON.parse(Buffer.from(cached.headers.get('x-midan-video-metadata'),'base64url'));assert.equal(info.outputSha256,crypto.createHash('sha256').update(out).digest('hex'));assert.equal(info.original.sha256,hash);
   assert.equal(await (await fetch(base+'/old-route')).text(),'legacy:/old-route');
  }finally{server?.closeAllConnections();if(server)await new Promise(r=>server.close(r));legacy.closeAllConnections();await new Promise(r=>legacy.close(r));await fs.rm(dir,{recursive:true,force:true});}
 });
