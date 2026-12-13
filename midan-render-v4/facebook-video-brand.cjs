@@ -30,23 +30,32 @@ async function brandVideo(input,output,key,{timeout=240000}={}){
  const rotation=Number(v.side_data_list?.find(x=>x.rotation!==undefined)?.rotation||0),swap=Math.abs(rotation)%180===90;
  const ow=swap?v.height:v.width,oh=swap?v.width:v.height;
  if(ow<120||oh<120||ow*oh>4096*4096)throw Error('unsupported_dimensions');
- // Compact Facebook feed derivative only: no upscale, no cropping or audio alteration.
- const scale=Math.min(1,360/Math.min(ow,oh),640/Math.max(ow,oh));
- const w=Math.floor(ow*scale/2)*2,h=Math.floor(oh*scale/2)*2;
- if(w<120||h<120)throw Error('unsupported_dimensions');
- const seconds=Number(before.format.duration);
+ const seconds=Number(before.format.duration),originalBytes=fs.statSync(input).size;
  const audioBps=before.streams.filter(s=>s.codec_type==='audio').reduce((sum,s)=>sum+(Number(s.bit_rate)||128000),0);
  const budgetBps=Math.floor((22*1024*1024*8/seconds)*.94-audioBps);
- const videoK=Math.min(400,Math.floor(budgetBps/1000));
- if(videoK<64)throw Error('audio_or_duration_exceeds_size_budget');
+ const compactK=Math.min(400,Math.floor(budgetBps/1000));
  const hash=await sha256(input),dir=fs.mkdtempSync(path.join(os.tmpdir(),'midan-fb-video-')),overlay=path.join(dir,'overlay.svg'),temp=path.join(dir,'output.mp4');
+ let w,h,quality='normal';
+ const encode=(compact,ms)=>{
+  const scale=compact?Math.min(1,360/Math.min(ow,oh),640/Math.max(ow,oh)):1;
+  w=Math.floor(ow*scale/2)*2;h=Math.floor(oh*scale/2)*2;
+  if(w<120||h<120)throw Error('unsupported_dimensions');
+  if(compact&&compactK<64)throw Error('audio_or_duration_exceeds_size_budget');
+  fs.writeFileSync(overlay,overlaySvg(w,h));fs.rmSync(temp,{force:true});
+  const filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1[out]';
+  const rate=compact?['-crf','32','-maxrate',compactK+'k','-bufsize',Math.max(128,compactK*2)+'k']:['-crf','22'];
+  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,'-filter_complex',filter,'-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast',...rate,'-pix_fmt','yuv420p','-c:a','copy','-map_metadata','-1','-movflags','+faststart',temp],{timeout:ms,maxBuffer:1024*1024});
+ };
  try{
-  fs.writeFileSync(overlay,overlaySvg(w,h));
-  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,'-filter_complex','[0:'+v.index+']scale='+w+':'+h+',fps=15,setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1[out]','-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast','-crf','32','-maxrate',videoK+'k','-bufsize',Math.max(128,videoK*2)+'k','-pix_fmt','yuv420p','-c:a','copy','-map_metadata','-1','-movflags','+faststart',temp],{timeout,maxBuffer:1024*1024});
+  const started=Date.now();
+  // Keep source dimensions and frame rate unless actual size or time budget requires fallback.
+  try{encode(false,Math.max(1000,Math.floor(timeout*.55)));if(fs.statSync(temp).size>22*1024*1024)throw Error('output_size_budget');}
+  catch{quality='compact';encode(true,Math.max(1000,timeout-(Date.now()-started)));}
+  if(fs.statSync(temp).size>24*1024*1024)throw Error('output_size_budget');
   const after=probe(temp),diff=Math.abs(+after.format.duration-+before.format.duration),audio=x=>x.streams.filter(s=>s.codec_type==='audio').map(s=>s.codec_name).join(',');
   if(!Number.isFinite(diff)||diff>.25||audio(after)!==audio(before)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
   fs.copyFileSync(temp,output,fs.constants.COPYFILE_EXCL);
-  return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,bytes:fs.statSync(output).size};
+  return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,quality,bytes:fs.statSync(output).size};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 module.exports={sourcePolicy,dedupKey,overlaySvg,brandVideo};
