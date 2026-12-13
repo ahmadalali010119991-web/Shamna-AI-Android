@@ -11,14 +11,20 @@ function signed(key,source,hash,time,nonce,length){
 function same(a,b){return typeof a==='string'&&/^[0-9a-f]{64}$/.test(a)&&crypto.timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'))}
 function reply(res,status,code){if(!res.headersSent)res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({state:code}));}
 function handler(key){
- let busy=false;const seen=new Map();
+ let busy=false;const seen=new Map(),jobs=new Map();
+ const ttl=30*60*1000;
+ async function clean(){for(const [id,j] of jobs){if(j.state!=='processing'&&Date.now()-j.updated>ttl){jobs.delete(id);await fsp.rm(j.dir,{recursive:true,force:true}).catch(()=>{})}}}
+ async function render(j){try{const result=await run(process.execPath,[__filename,'--child',j.input,j.output,j.source,j.hash],{timeout:270000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:j.dir,LANG:'C.UTF-8'}});j.meta=JSON.parse(result.stdout);j.size=(await fsp.stat(j.output)).size;if(j.size<64||j.size>OUT_MAX||j.meta.original?.sha256!==j.hash||j.meta.branded?.bytes!==j.size)throw Error('output_invalid');j.state='ready';console.info(JSON.stringify({event:'facebook_video_ready',bytes:j.size}));}catch(e){j.state='failed';console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));}finally{j.updated=Date.now();await fsp.rm(j.input,{force:true}).catch(()=>{});busy=false;}}
+ async function sendReady(j,res){res.writeHead(200,{'content-type':'video/mp4','content-length':j.size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(j.meta)).toString('base64url')});await pipeline(fs.createReadStream(j.output),res);}
  return async function(req,res){
   if(req.method!=='POST'||req.url!==ROUTE)return reply(res,404,'not_found');
   const source=req.headers['x-source-key'],hash=req.headers['x-original-sha256'],time=req.headers['x-request-time'],nonce=req.headers['x-request-nonce'],sig=req.headers['x-request-signature'],length=Number(req.headers['content-length']);
   if(typeof key!=='string'||key.length<32||typeof source!=='string'||!sourcePolicy(source).allowed||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof time!=='string'||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(length)||length<64||length>MAX||req.headers['content-type']!=='video/mp4'||!same(sig,signed(key,source,hash,time,nonce,length))){req.resume();return reply(res,403,'not_authorized');}
   for(const [n,t] of seen)if(Date.now()-t>300000)seen.delete(n);
   if(seen.has(nonce)){req.resume();return reply(res,409,'replay');}
-  if(busy||seen.size>=256){req.resume();return reply(res,503,'busy');}
+  const asynchronous=req.headers['x-midan-async']==='1',id=source+':'+hash;await clean();
+  if(asynchronous){const j=jobs.get(id);if(j){seen.set(nonce,Date.now());req.resume();if(j.state==='processing')return reply(res,202,'processing');if(j.state==='failed')return reply(res,422,'processing_failed');try{return await sendReady(j,res)}catch{res.destroy();return}}}
+  if(busy||seen.size>=256||asynchronous&&jobs.size>=8){req.resume();return reply(res,503,'busy');}
   busy=true;seen.set(nonce,Date.now());let dir;console.info(JSON.stringify({event:'facebook_video_request',bytes:length}));
   try{
    dir=await fsp.mkdtemp(path.join(os.tmpdir(),'midan-fb-http-'));
@@ -28,6 +34,7 @@ function handler(key){
    req.setTimeout(45000,()=>req.destroy(Error('timeout')));
    await pipeline(req,limit,fs.createWriteStream(input,{flags:'wx'}));
    if(n!==length||digest.digest('hex')!==hash)return reply(res,422,'input_mismatch');
+   if(asynchronous){const j={dir,input,output,source,hash,state:'processing',updated:Date.now()};jobs.set(id,j);dir=null;reply(res,202,'processing');void render(j);return;}
    // Separate process: keep legacy HTTP service responsive while FFmpeg works.
    const result=await run(process.execPath,[__filename,'--child',input,output,source,hash],{timeout:270000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:dir,LANG:'C.UTF-8'}});
    const meta=JSON.parse(result.stdout);const size=(await fsp.stat(output)).size;
@@ -35,7 +42,7 @@ function handler(key){
    res.writeHead(200,{'content-type':'video/mp4','content-length':size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(meta)).toString('base64url')});
    await pipeline(fs.createReadStream(output),res);
   }catch(e){console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));if(!res.headersSent)reply(res,422,'processing_failed');else res.destroy();}
-  finally{if(dir)await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{});busy=false;}
+  finally{if(dir)await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{});if(!(asynchronous&&jobs.get(id)?.state==='processing'))busy=false;}
  };
 }
 async function child(input,output,source,hash){
