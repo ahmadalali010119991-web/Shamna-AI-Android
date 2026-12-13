@@ -6,7 +6,7 @@ const {createCanvas,loadImage}=require('@napi-rs/canvas');
 const frame=()=>readFile(new URL('./frame.webp',import.meta.url));
 const sources=['alkhabour','nahermedia','euphrats-post'];
 export function valid(x){
- return sources.includes(x?.source)&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=600&&typeof x.url==='string'&&/^https:\/\/cdn[0-9]{1,2}\.telesco\.pe\/file\/[a-zA-Z0-9_-]{30,700}\.jpg$/.test(x.url);
+ return sources.includes(x?.source)&&[undefined,'cover','identity'].includes(x.cardRole)&&typeof x.title==='string'&&x.title.trim().length>0&&x.title.length<=600&&typeof x.url==='string'&&/^https:\/\/cdn[0-9]{1,2}\.telesco\.pe\/file\/[a-zA-Z0-9_-]{30,700}\.jpg$/.test(x.url);
 }
 export async function fetchPhoto(x){
  if(!valid(x))throw Error('invalid');
@@ -86,6 +86,7 @@ export async function compose(x,bytes){
  const box=await cropBox(x.source,bytes);
  const {statement:isStatement,corner,...rect}=box;
  const crop=await sharp(bytes).extract(rect).png().toBuffer();
+ if(x.cardRole==='identity')return identityPhoto(crop,corner);
  if(isStatement)return statement(x,crop);
  const w=1126,h=535;
  const background=await sharp(crop).resize(w,h).blur(34).modulate({brightness:.54}).png().toBuffer();
@@ -130,6 +131,25 @@ export async function compose(x,bytes){
   }
  }
  if(!layout)throw Error('overflow');
+ return sharp(await c.encode('png')).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer();
+}
+// Secondary album image: only the shared brand header/footer and original scene.
+async function identityPhoto(crop,corner){
+ const c=createCanvas(1254,1254),g=c.getContext('2d'),brand=await loadImage(await frame());
+ g.fillStyle='#061c35';g.fillRect(0,0,1254,1254);
+ g.drawImage(brand,0,0,1254,182,0,0,1254,182);
+ g.drawImage(brand,0,1114,1254,140,0,1114,1254,140);
+ const w=1126,h=880,x=64,y=201;
+ const bg=await sharp(crop).resize(w,h).blur(34).modulate({brightness:.54}).png().toBuffer();
+ const fg=await sharp(crop).resize(w,h,{fit:'inside'}).png().toBuffer();
+ g.drawImage(await loadImage(bg),x,y);
+ const img=await loadImage(fg),x0=Math.round(x+(w-img.width)/2),y0=Math.round(y+(h-img.height)/2);
+ g.drawImage(img,x0,y0);
+ if(corner==='kh'||corner==='nh'||corner==='institution'){
+  const nx=corner==='kh'?.635:corner==='nh'?.797:.965,ny=corner==='kh'?.171:.18;
+  g.fillStyle='#061c35';g.fillRect(x0+Math.floor(nx*img.width),y0,Math.ceil((1-nx)*img.width),Math.ceil(ny*img.height));
+ }
+ g.strokeStyle='#d9ad54';g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2);
  return sharp(await c.encode('png')).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer();
 }
 function fitBlock(g,text,width,height,largest,smallest){
@@ -183,7 +203,9 @@ async function statement(x,crop){
 export async function regionalCard(input,attempt=fetchPhoto){
  if(!valid(input))throw Error('invalid');
  const x={...input,body:typeof input.body==='string'&&input.body.trim()&&input.body.length<=5000?input.body:input.title};
- try{return {bytes:await attempt(x),mode:'photo'}}catch{
+ try{return {bytes:await attempt(x),mode:x.cardRole==='identity'?'album-identity':x.cardRole==='cover'?'album-cover':'photo'}}catch(e){
+  // Never substitute a title-only card for an album member.
+  if(x.cardRole)throw e;
   const {card,kind}=require('./text-cards.cjs');
   let mode=kind(x),image;
   try{image=await card(x,mode)}catch(e){
