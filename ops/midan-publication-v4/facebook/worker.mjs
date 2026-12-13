@@ -200,6 +200,21 @@ function backupJob(job){
  const body=job.studioText||job.text||title;
  return {...job,images:[],imageExpected:false,expectedCount:0,studioTitle:title,studioText:body,text:body};
 }
+async function confirmedGalleryImage(job,i,env){
+ const url=job.images[i],m=typeof url==='string'&&url.match(/^https:\/\/midan-archive\.midan-khabar\.workers\.dev\/media\/final-cards\/([a-f0-9]{64})\.jpg$/);
+ if(!m||job.mediaRightsVerified!==true||job.kind!=='news'||job.images.length<2)return null;
+ try{
+  const res=await archiveMediaFetcher(env,job)(url,{signal:AbortSignal.timeout(8000)});
+  const len=Number(res.headers.get('content-length'));
+  if(!res.ok||res.headers.get('content-type')?.split(';')[0]!=='image/jpeg'||!Number.isInteger(len)||len<1000||len>4194304){await res.body?.cancel();return null}
+  const bytes=new Uint8Array(len),reader=res.body.getReader();let n=0;
+  try{for(;;){const {done,value}=await reader.read();if(done)break;if(n+value.length>len){await reader.cancel();return null}bytes.set(value,n);n+=value.length}}finally{reader.releaseLock()}
+  if(n!==len||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)return null;
+  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),b=>b.toString(16).padStart(2,'0')).join('');
+  if(sha256===m[1])return {blob:new Blob([bytes],{type:'image/jpeg'}),name:'midan-photo.jpg',sha256};
+ }catch{}
+ return null;
+}
 async function regionalMedia(r,env){
  const {job,provider,regional:a}=r;
  const start=(job.albumProgress?.receipts.length||0)*30;
@@ -218,6 +233,7 @@ async function regionalMedia(r,env){
   if(!item||!/^[a-f0-9]{24}$/.test(item.id)||!/^[a-f0-9]{64}$/.test(item.hash)||(isAlbum&&item.cardRole!==cardRole)){
    if(cache&&uploads>=3)throw new DeliveryError('media_continue');
    let img=url?await regionalImage({source:a.source,title:cardRole==='identity'?'ميدان الخبر':a.title,body:cardRole==='identity'?undefined:a.body,priority:a.priority,url,cardRole},env):null;
+   if(!img&&url&&isAlbum&&r.studioAttempts>=2)img=await confirmedGalleryImage(job,i,env);
    if(!img){
     if(isAlbum)throw new DeliveryError('media_failed');
     try{backup??=await renderStudioCard(backupJob(job),env);img=backup}
