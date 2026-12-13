@@ -1,0 +1,25 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),crypto=require('node:crypto'),http=require('node:http'),fs=require('node:fs/promises'),os=require('node:os'),path=require('node:path'),{execFileSync}=require('node:child_process');
+const {gateway,signed,ROUTE}=require('./facebook-video-http.cjs');
+test('authenticated HTTP processing, replay guard, legacy route preservation',async()=>{
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),'fb-http-test-'));
+ const key=crypto.randomBytes(32).toString('hex');
+ const legacy=http.createServer((q,r)=>{r.writeHead(200,{'content-type':'text/plain'});r.end('legacy:'+q.url)});
+ let server;
+ try{
+  await new Promise(r=>legacy.listen(0,'127.0.0.1',r));
+  server=gateway({key,port:0,legacyPort:legacy.address().port});if(!server.listening)await new Promise(r=>server.once('listening',r));
+  const base='http://127.0.0.1:'+server.address().port;
+  assert.equal(await (await fetch(base+'/health')).text(),'legacy:/health');
+  const input=path.join(dir,'input.mp4');
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=320x240:rate=15:duration=3','-f','lavfi','-i','sine=frequency=440:duration=3','-c:v','libx264','-threads','1','-c:a','aac','-y',input]);
+  const bytes=await fs.readFile(input),hash=crypto.createHash('sha256').update(bytes).digest('hex'),source='nahermedia:999',time=String(Date.now()),nonce=crypto.randomBytes(16).toString('hex');
+  const headers={'content-type':'video/mp4','content-length':String(bytes.length),'x-source-key':source,'x-original-sha256':hash,'x-request-time':time,'x-request-nonce':nonce,'x-request-signature':signed(key,source,hash,time,nonce,bytes.length)};
+  const post=h=>fetch(base+ROUTE,{method:'POST',headers:h,body:bytes});
+  const bad=await post({...headers,'x-request-signature':'0'.repeat(64)});assert.equal(bad.status,403);await bad.text();
+  const good=await post(headers);assert.equal(good.status,200,await (good.status===200?Promise.resolve(''):good.text()));const output=Buffer.from(await good.arrayBuffer());
+  const meta=JSON.parse(Buffer.from(good.headers.get('x-midan-video-metadata'),'base64url'));assert.equal(meta.original.sha256,hash);assert.equal(meta.outputSha256,crypto.createHash('sha256').update(output).digest('hex'));assert.equal(meta.branded.bytes,output.length);
+  const replay=await post(headers);assert.equal(replay.status,409);await replay.text();
+  assert.equal(await (await fetch(base+'/old-route')).text(),'legacy:/old-route');
+ }finally{server?.closeAllConnections();if(server)await new Promise(r=>server.close(r));legacy.closeAllConnections();await new Promise(r=>legacy.close(r));await fs.rm(dir,{recursive:true,force:true});}
+});
