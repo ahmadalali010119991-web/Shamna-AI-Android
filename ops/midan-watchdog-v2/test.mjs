@@ -45,3 +45,15 @@ const fn=new Function('alertPostgres',alertSource+';return notifyAccess')(()=>({
 const send=async url=>{if(url.endsWith('/sendMessage'))n++;return reply({ok:true,result:chat})};
 for(let i=0;i<2;i++)await fn({MIDAN_PRIVATE_ALERT_ID:id,TELEGRAM_BOT_TOKEN:'fake',SENDER_DB:{}},send);assert.equal(n,expected)});
 }
+
+const handler=src.slice(src.lastIndexOf('export default {')).replace('export default ','return ');
+const handlers=new Function('db','hasProvider',handler)(()=>{throw Error('unexpected DB access')},()=>false);
+for(let [label,url,method,code] of [['public tick','https://example.org/internal/tick','POST',404],['wrong verb','https://midan-facebook.internal/internal/tick','GET',404],['old slot','https://midan-facebook.internal/internal/tick','POST',403],['unexpected query','https://midan-facebook.internal/internal/tick?a=1','POST',404]]){
+ test(label,async()=>{let response=await handlers.fetch(new Request(url,{method,...(method==='POST'?{body:'{"slot":1}'}:{})}),{});assert.equal(response.status,code)});
+}
+test('lost provider response never writes',async()=>{let called=[];const pending=await reconcilePubler(id,env,job,at,async(url,init)=>{called.push(init.method||'GET');throw Error('no network')});assert.equal(pending.state,'submitted');assert(called.length>0&&called.every(m=>m==='GET'))});
+test('channel audit and readiness unaffected by observer rejection',async()=>{
+ let ran=0;const observe=async()=>{throw Error('failed')};
+ const worker=new Function('audit','readiness','observeEdge','console','return ({'+readFileSync(new URL('./schedule.inc',import.meta.url),'utf8')+'})')(async()=>{ran++},async()=>{ran++},observe,{log(){}});
+ await worker.scheduled({scheduledTime:Date.now()},{AUDIT_ENABLED:'1'});assert.equal(ran,2)
+});

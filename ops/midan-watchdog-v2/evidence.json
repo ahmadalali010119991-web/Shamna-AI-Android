@@ -1,0 +1,400 @@
+{
+  "prod": {
+    "checked": "2026-12-13 10:23:14.320739+00",
+    "tick": "2026-12-13 10:22:00+00",
+    "heartbeat": "2026-12-13 10:20:08.50226+00",
+    "backup": "2026-12-13 10:23:00.086906+00",
+    "credential_probe": {
+      "blocked": false,
+      "checked_at": "2026-12-13T10:20:37.516917+00:00"
+    },
+    "confirmed_since_first_beat": 4,
+    "state_counts": {
+      "hold": 29,
+      "pending": 35,
+      "published": 310,
+      "submitted": 5
+    },
+    "samples": [
+      {
+        "mode": "quota",
+        "agent": "edge",
+        "error": null,
+        "slots": [
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T12:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T16:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "published",
+            "tg": "sent",
+            "kind": "awareness",
+            "opening": "2026-12-12T17:30:00+00:00",
+            "verified": true
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T04:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fuel",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "gold",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T08:00:00+00:00",
+            "verified": false
+          }
+        ],
+        "intake": "2026-12-13T10:09:37.04842+00:00",
+        "checked": "2026-12-13T10:10:08.502685+00:00",
+        "duplicates": 0,
+        "tick_stale": false
+      },
+      {
+        "mode": "quota",
+        "agent": "backup",
+        "error": null,
+        "slots": [
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T12:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T16:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "published",
+            "tg": "sent",
+            "kind": "awareness",
+            "opening": "2026-12-12T17:30:00+00:00",
+            "verified": true
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T04:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fuel",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "gold",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T08:00:00+00:00",
+            "verified": false
+          }
+        ],
+        "intake": "2026-12-13T10:12:37.668613+00:00",
+        "checked": "2026-12-13T10:13:00.203805+00:00",
+        "duplicates": 0,
+        "tick_stale": false
+      },
+      {
+        "mode": "quota",
+        "agent": "edge",
+        "error": null,
+        "slots": [
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T12:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T16:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "published",
+            "tg": "sent",
+            "kind": "awareness",
+            "opening": "2026-12-12T17:30:00+00:00",
+            "verified": true
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T04:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fuel",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "gold",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T08:00:00+00:00",
+            "verified": false
+          }
+        ],
+        "intake": "2026-12-13T10:12:37.668613+00:00",
+        "checked": "2026-12-13T10:15:09.026674+00:00",
+        "duplicates": 0,
+        "tick_stale": false
+      },
+      {
+        "mode": "quota",
+        "agent": "edge",
+        "error": null,
+        "slots": [
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T12:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T16:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "published",
+            "tg": "sent",
+            "kind": "awareness",
+            "opening": "2026-12-12T17:30:00+00:00",
+            "verified": true
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T04:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fuel",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "gold",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T08:00:00+00:00",
+            "verified": false
+          }
+        ],
+        "intake": "2026-12-13T10:17:37.875438+00:00",
+        "checked": "2026-12-13T10:20:08.50226+00:00",
+        "duplicates": 0,
+        "tick_stale": false
+      },
+      {
+        "mode": "quota",
+        "agent": "backup",
+        "error": null,
+        "slots": [
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T12:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-12T16:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "published",
+            "tg": "sent",
+            "kind": "awareness",
+            "opening": "2026-12-12T17:30:00+00:00",
+            "verified": true
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T04:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fuel",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "gold",
+            "opening": "2026-12-13T06:00:00+00:00",
+            "verified": false
+          },
+          {
+            "fb": "missing",
+            "tg": "missing",
+            "kind": "fx",
+            "opening": "2026-12-13T08:00:00+00:00",
+            "verified": false
+          }
+        ],
+        "intake": "2026-12-13T10:21:35.573213+00:00",
+        "checked": "2026-12-13T10:23:00.081115+00:00",
+        "duplicates": 0,
+        "tick_stale": false
+      }
+    ]
+  },
+  "continuity": [
+    {
+      "agent": "backup",
+      "first_seen": "2026-12-13 10:13:00.203805+00",
+      "last_seen": "2026-12-13 10:23:00.081115+00",
+      "samples": 2,
+      "max_gap": "00:09:59.87731",
+      "issues": 0,
+      "continuous_only": false
+    },
+    {
+      "agent": "edge",
+      "first_seen": "2026-12-13 10:10:08.502685+00",
+      "last_seen": "2026-12-13 10:20:08.50226+00",
+      "samples": 3,
+      "max_gap": "00:05:00.523989",
+      "issues": 0,
+      "continuous_only": false
+    }
+  ],
+  "backup": {
+    "observed": "2026-12-13 10:23:05.010847+00",
+    "checked_at": "2026-12-13 10:23:00.081115+00",
+    "audit_error": null,
+    "error": null,
+    "mode": "quota",
+    "missing": "0",
+    "duplicates": "0",
+    "db_bytes": "107566771",
+    "stale": "0",
+    "pending": "35",
+    "submitted": "5",
+    "free_at": "2026-12-13T19:27:35.476455+00:00",
+    "used": "36"
+  },
+  "acl": [
+    {
+      "r": "anon",
+      "writes": false,
+      "direct_call": false,
+      "edge_call": false,
+      "write_outbox": false
+    },
+    {
+      "r": "authenticated",
+      "writes": false,
+      "direct_call": false,
+      "edge_call": false,
+      "write_outbox": false
+    },
+    {
+      "r": "midan_dispatch_sender_login_v1",
+      "writes": false,
+      "direct_call": false,
+      "edge_call": true,
+      "write_outbox": true
+    }
+  ],
+  "gate": [
+    {
+      "accepted": [
+        100,
+        101
+      ]
+    }
+  ],
+  "isolated": [
+    {
+      "mode": "quota",
+      "n": 43
+    }
+  ],
+  "limits": [
+    {
+      "held_dupes": 24,
+      "held_other": 5,
+      "published_with_url": 31
+    }
+  ]
+}
