@@ -5,7 +5,7 @@ const {sourcePolicy,brandVideo}=require('./facebook-video-brand.cjs');
 const {fingerprint}=require('./video-fingerprint.cjs');
 const {mergeGroup}=require('./facebook-video-group.cjs');
 const run=promisify(execFile);
-const ROUTE='/v1/facebook-video/prepare',MAX=20*1024*1024,OUT_MAX=48*1024*1024;
+const ROUTE='/v1/facebook-video/prepare',MAX=64*1024*1024,OUT_MAX=48*1024*1024;
 function signed(key,source,hash,time,nonce,length){
  return crypto.createHmac('sha256',key).update(['POST',ROUTE,source,hash,time,nonce,String(length)].join('\n')).digest('hex');
 }
@@ -21,7 +21,7 @@ function handler(key){
  return async function(req,res){
   if(req.method!=='POST'||req.url!==ROUTE)return reply(res,404,'not_found');
   const source=req.headers['x-source-key'],hash=req.headers['x-original-sha256'],time=req.headers['x-request-time'],nonce=req.headers['x-request-nonce'],sig=req.headers['x-request-signature'],length=Number(req.headers['content-length']);
-  if(typeof key!=='string'||key.length<32||typeof source!=='string'||!sourcePolicy(source).allowed||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof time!=='string'||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(length)||length<64||length>MAX||!['video/mp4','application/x-midan-video-group'].includes(req.headers['content-type'])||!same(sig,signed(key,source,hash,time,nonce,length))){req.resume();return reply(res,403,'not_authorized');}
+  if(typeof key!=='string'||key.length<32||typeof source!=='string'||!sourcePolicy(source).allowed||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof time!=='string'||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(length)||length<64||length>MAX||(length>20971520&&(source.startsWith('private-source99:')||req.headers['x-midan-async']!=='1'))||!['video/mp4','application/x-midan-video-group'].includes(req.headers['content-type'])||!same(sig,signed(key,source,hash,time,nonce,length))){req.resume();return reply(res,403,'not_authorized');}
   for(const [n,t] of seen)if(Date.now()-t>300000)seen.delete(n);
   if(seen.has(nonce)){req.resume();return reply(res,409,'replay');}
   const group=req.headers['content-type']==='application/x-midan-video-group',asynchronous=req.headers['x-midan-async']==='1',id=source+':'+hash+(group?':group':'');if(group){req.resume();return reply(res,422,'multiple_video_attachments_unsupported');}await clean();
