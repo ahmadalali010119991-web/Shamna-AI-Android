@@ -132,7 +132,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
       return {skip:true}
    }
    const studio=requiresStudio(job);
-   let regional=null;
+   let regional=null,approvedTitle='';
    if(!Array.isArray(job.images)||!job.images.length){
      if(!studio||env.STUDIO_ENABLED!=='1'){
        await q(tx,"update midan_facebook.outbox set state='hold',diagnostic=$2,updated_at=now() where message_id=$1",[r.message_id,studio?'studio_image_required':'image_required']);
@@ -143,7 +143,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    // All confirmed news, regardless of original media, retain the same approved heading.
    if(job.kind==='news'){
      const [t]=await q(tx,"select n.title,exists(select 1 from midan_dispatch.jobs j where j.message_id=n.message_id and j.source_key like 'private-source99:%' and j.state='confirmed') as private_item from midan_facebook.news_caption_input n where n.message_id=$1",[r.message_id]);
-     job.studioText=cleanNews(fresh.job.text,true);job.studioTitle=cleanNews(t?.title||'',true);
+     approvedTitle=t?.title||'';job.studioText=cleanNews(fresh.job.text,true);job.studioTitle=cleanNews(approvedTitle,true);
      if(job.hasVideo!==true&&job.images?.length){
       const [asset]=await q(tx,"select source_id,refs::text as refs,title from midan_facebook.regional_assets_v2 where message_id=$1",[r.message_id]);
       if(asset){
@@ -171,7 +171,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    }
    const attempt=crypto.randomUUID();
    await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),provider_id=null,external_url=null,checks=0,diagnostic=null,state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=least(1000,studio_attempts+case when $5::boolean or $2 in ('zernio','publer') then 1 else 0 end) where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id,studio]);
-   return {messageId:r.message_id,job,provider,attempt,studio,studioAttempts:Math.min(1000,r.studio_attempts+(studio||['zernio','publer'].includes(provider)?1:0)),freshJob:fresh.job,regional}
+   return {messageId:r.message_id,job,provider,attempt,studio,studioAttempts:Math.min(1000,r.studio_attempts+(studio||['zernio','publer'].includes(provider)?1:0)),freshJob:fresh.job,regional,approvedTitle}
  });
 }
 async function update(sql,r,state,diagnostic=null,receipt=null){
@@ -317,7 +317,7 @@ async function deliver(sql,r,env){
  }
  if(!Array.isArray(ids)||ids.length===0||ids.length!==(r.studio?1:r.job.images.length)){await update(sql,r,'hold','image_required');return}
  // Publication intent persisted before external call.
- const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now(),attempted_at=case when provider='publer' then now() else attempted_at end,job=case when provider='publer' and (job ? 'albumProgress' or (jsonb_typeof(job->'images')='array' and jsonb_array_length(job->'images')>1)) then jsonb_set($7::text::jsonb,'{publerMediaIds}',$6::text::jsonb,true) else $7::text::jsonb end where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) and (not $4::boolean or coalesce((select title from midan_facebook.news_caption_input where message_id=$1),'')=$5::text) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob),r.job.kind==='news',r.job.studioTitle||'',JSON.stringify(ids),JSON.stringify(r.job)]);
+ const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now(),attempted_at=case when provider='publer' then now() else attempted_at end,job=case when provider='publer' and (job ? 'albumProgress' or (jsonb_typeof(job->'images')='array' and jsonb_array_length(job->'images')>1)) then jsonb_set($7::text::jsonb,'{publerMediaIds}',$6::text::jsonb,true) else $7::text::jsonb end where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) and (not $4::boolean or coalesce((select title from midan_facebook.news_caption_input where message_id=$1),'')=$5::text) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob),r.job.kind==='news',r.approvedTitle,JSON.stringify(ids),JSON.stringify(r.job)]);
  if(!claimed.length){await update(sql,r,'hold','withdrawn_or_changed');return;}
  let receipt;
  try{receipt=await submit(r.job,r.provider,ids,env,fetch,r.attempt)}catch(e){
