@@ -11,14 +11,20 @@ function dedupKey(key,hash){
  const p=sourcePolicy(key);if(!p.allowed||!/^[a-f0-9]{64}$/.test(hash))throw Error('unapproved_source_or_hash');
  return p.private?'private:'+key:'public:'+hash;
 }
+function overlayLayout(w,h){
+ const s=Math.min(w,h),pad=Math.max(4,Math.round(s*.016)),gap=Math.max(3,Math.round(s*.012));
+ // Dedicated opaque, high contrast stacked labels; width fitting even on portrait clips.
+ const font=Math.max(7,Math.floor(Math.min(s*.046,(w-4*pad-5*gap)/14.5))),rh=Math.ceil(font*1.65),iw=Math.ceil(font*1.25);
+ const bw=Math.min(w-2*pad,Math.ceil(font*12.8+iw+gap*4)),bh=rh*2+gap*2;
+ const bx=pad,by=h-pad-bh,tw=Math.min(w-2*pad,Math.ceil(font*8.5+gap*2)),th=rh+gap*2,tx=w-pad-tw;
+ return {pad,gap,font,rh,iw,bw,bh,bx,by,tw,th,tx};
+}
 function overlaySvg(w,h){
- const s=Math.min(w,h),pad=Math.max(4,Math.round(s*.018)),font=Math.max(9,Math.round(s*.029)),rh=Math.round(font*1.65),iw=Math.round(font*1.05),gap=Math.round(font*.35);
- const wide=w/h>=1.1,handleWidth=Math.ceil(font*12.5),panelW=wide?handleWidth*2+gap*5+iw*2:handleWidth+iw+gap*4;
- const bw=Math.min(w-2*pad,panelW),bx=pad,by=h-pad-rh*(wide?1:2)-gap*2;
- const tx=bx+gap+iw+gap, y1=by+gap+rh*.72, y2=wide?y1:y1+rh, fx=wide?bx+Math.floor(bw/2)+gap:bx+gap;
- const ico=(x,y,kind)=>'<'+'g transform="translate('+x+' '+(y-iw*.86)+') scale('+iw/24+')"><circle cx="12" cy="12" r="11" fill="'+(kind==='tg'?'#249bd7':'#1877f2')+'"/>'+(kind==='tg'?'<path fill="#fff" d="M4 11l15-6-3 14-5-4-3 2 1-5 7-5-9 4z"/>':'<path fill="#fff" d="M14 21v-8h3l.5-3H14V8c0-1 .5-1.5 1.6-1.5H18V4h-3c-3 0-4 1.7-4 4v2H8v3h3v8z"/>')+'</g>';
- const labelW=Math.min(w-2*pad,Math.ceil(font*7.8)),labelX=w-pad-labelW;
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect x="'+pad/2+'" y="'+pad/2+'" width="'+(w-pad)+'" height="'+(h-pad)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,s*.002)+'"/><rect x="'+labelX+'" y="'+pad+'" width="'+labelW+'" height="'+(rh+gap*2)+'" rx="'+gap+'" fill="#061c35" opacity=".88"/><text x="'+(labelX+labelW/2)+'" y="'+(pad+gap+rh*.72)+'" text-anchor="middle" font-family="DejaVu Sans" font-size="'+font*1.1+'" font-weight="bold" fill="#e5c578">ميدان الخبر</text><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+(rh*(wide?1:2)+gap*2)+'" rx="'+gap+'" fill="#061c35" opacity=".88"/>'+ico(bx+gap,y1,'tg')+'<text x="'+tx+'" y="'+y1+'" font-family="DejaVu Sans" font-size="'+font+'" fill="#e5c578">@maydan_alkhabar</text>'+ico(fx,y2,'fb')+'<text x="'+(fx+iw+gap)+'" y="'+y2+'" font-family="DejaVu Sans" font-size="'+font+'" fill="#e5c578">@maydan.alkhabar</text></svg>';
+ const {pad,gap,font,rh,iw,bw,bh,bx,by,tw,th,tx}=overlayLayout(w,h);
+ const ico=(x,y,kind)=>'<g transform="translate('+x+' '+(y-iw*.88)+') scale('+iw/24+')"><circle cx="12" cy="12" r="11" fill="'+(kind==='tg'?'#249bd7':'#1877f2')+'"/>'+(kind==='tg'?'<path fill="#fff" d="M4 11l15-6-3 14-5-4-3 2 1-5 7-5-9 4z"/>':'<path fill="#fff" d="M14 21v-8h3l.5-3H14V8c0-1 .5-1.5 1.6-1.5H18V4h-3c-3 0-4 1.7-4 4v2H8v3h3v8z"/>')+'</g>';
+ const x=bx+gap+iw+gap,y1=by+gap+Math.round(rh*.77),y2=y1+rh;
+ const label=(str,y)=>'<text x="'+x+'" y="'+y+'" font-family="DejaVu Sans" font-size="'+font+'" font-weight="bold" fill="#ffffff">'+str+'</text>';
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect x="'+pad/2+'" y="'+pad/2+'" width="'+(w-pad)+'" height="'+(h-pad)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,Math.min(w,h)*.002)+'"/><rect x="'+tx+'" y="'+pad+'" width="'+tw+'" height="'+th+'" rx="'+gap+'" fill="#061c35" stroke="#d9ad54"/><text x="'+(tx+tw/2)+'" y="'+(pad+gap+Math.round(rh*.78))+'" text-anchor="middle" font-family="DejaVu Sans" font-size="'+font*1.2+'" font-weight="bold" fill="#fff2c8">ميدان الخبر</text><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="'+gap+'" fill="#061c35" stroke="#d9ad54"/>'+ico(bx+gap,y1,'tg')+label('@maydan_alkhabar',y1)+ico(bx+gap,y2,'fb')+label('@maydan.alkhabar',y2)+'</svg>';
 }
 function probe(file){return JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{timeout:15000,maxBuffer:1024*1024}));}
 async function sha256(file){const h=crypto.createHash('sha256');for await(const chunk of fs.createReadStream(file))h.update(chunk);return h.digest('hex');}
@@ -43,7 +49,8 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   if(w<120||h<120)throw Error('unsupported_dimensions');
   if(compact&&compactK<64)throw Error('audio_or_duration_exceeds_size_budget');
   fs.writeFileSync(overlay,overlaySvg(w,h));fs.rmSync(temp,{force:true});
-  const filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1[out]';
+  const L=overlayLayout(w,h);const roi=(x,y,rw,rh)=>',addroi=x='+x+':y='+y+':w='+rw+':h='+rh+':qoffset=-1/4';
+  const filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(L.tx,L.pad,L.tw,L.th)+roi(L.bx,L.by,L.bw,L.bh)+'[out]';
   const rate=compact?['-crf','32','-maxrate',compactK+'k','-bufsize',Math.max(128,compactK*2)+'k']:['-crf','22'];
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,'-filter_complex',filter,'-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast',...rate,'-pix_fmt','yuv420p','-c:a','copy','-map_metadata','-1','-movflags','+faststart',temp],{timeout:ms,maxBuffer:1024*1024});
  };
@@ -59,5 +66,5 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,quality,bytes:fs.statSync(output).size};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
-module.exports={sourcePolicy,dedupKey,overlaySvg,brandVideo};
+module.exports={sourcePolicy,dedupKey,overlayLayout,overlaySvg,brandVideo};
 if(require.main===module){const [input,output,key]=process.argv.slice(2);brandVideo(input,output,key).then(x=>console.log(JSON.stringify(x))).catch(e=>{console.error(e.message);process.exitCode=1});}
