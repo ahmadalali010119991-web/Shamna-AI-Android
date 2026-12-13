@@ -66,12 +66,14 @@ test('Khabour only: original length, top-right coverage and silent 5.5 second fu
   execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=white:size=128x128','-frames:v','1','-threads','1',logo]);
   execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=red:size=360x640:rate=20:duration=8','-f','lavfi','-i','sine=frequency=440:duration=8','-c:v','libx264','-threads','1','-c:a','aac','-y',input]);
   const {brandVideo,khabourLayout}=require('./facebook-video-brand.cjs');
-  const m=await brandVideo(input,out,'alkhabour:77647',{logoPath:logo});assert.equal(m.endSlateSeconds,5.5);assert.ok(Math.abs(m.duration-8)<.1);
+  const m=await brandVideo(input,out,'alkhabour:77647',{logoPath:logo});assert.equal(m.endSlateSeconds,5.5);assert.equal(m.layoutVersion,'khabour-compact-v2');assert.ok(Math.abs(m.duration-8)<.1);
   const pixel=(t,x,y)=>execFileSync('ffmpeg',['-v','error','-ss',String(t),'-i',out,'-frames:v','1','-vf','crop=2:2:'+x+':'+y,'-pix_fmt','rgb24','-f','rawvideo','-']);
   const red=p=>p[0]>150&&p[1]<80&&p[2]<80;
   assert.ok(red(pixel(2.4,20,320)));assert.ok(!red(pixel(2.55,20,320)));
   const L=khabourLayout(360,640);assert.ok(!red(pixel(1,L.x+4,L.y+4)));
   assert.ok(red(pixel(1,20,420)));
+  const {khabourOverlay}=require('./facebook-video-brand.cjs');const png=require('node:fs').readFileSync(logo);
+  for(const [w,h] of [[360,640],[640,360],[1080,1920],[1920,1080]]){const svg=khabourOverlay(w,h,png);assert.ok(svg.includes('data:image/png;base64,')&&svg.includes('@maydan_alkhabar')&&svg.includes('@maydan.alkhabar')&&svg.includes('rx=')&&svg.includes('#d9ad54'));}
   const loud=(start,len)=>{const b=execFileSync('ffmpeg',['-v','error','-ss',String(start),'-i',out,'-t',String(len),'-vn','-f','s16le','-ac','1','-ar','8000','-']);let max=0;for(let i=0;i+1<b.length;i+=2)max=Math.max(max,Math.abs(b.readInt16LE(i)));return max;};
   assert.ok(loud(.5,1)>100);assert.ok(loud(2.7,5)<5);
   const center=pixel(5,180,288);assert.ok(center[0]>200&&center[1]>200&&center[2]>200,'logo is visible in end slate');
