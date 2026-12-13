@@ -1,0 +1,31 @@
+{
+  "production": {
+    "v": [
+      {
+        "version_id": "4e449aa0-6904-4df8-b4f7-b5e0c1f6d9ba",
+        "percentage": 100
+      }
+    ],
+    "identical": true
+  },
+  "sample": [
+    {
+      "now": "2026-12-13 10:44:12.762863+00",
+      "state": "published",
+      "diagnostic": null,
+      "n": 3,
+      "last_attempt": "2026-12-13 10:43:54.435021+00",
+      "links": 3
+    }
+  ],
+  "tests": [
+    {
+      "ok": true,
+      "exhausted": false,
+      "independent_reserve_full": true,
+      "cooldown": false,
+      "active": false,
+      "hourly": false
+    }
+  ]
+}

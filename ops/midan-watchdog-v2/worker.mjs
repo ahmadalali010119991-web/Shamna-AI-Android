@@ -73,7 +73,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    // A shared rate-limit signal stops every configured route; never compensate with another provider.
    if(env.FACEBOOK_POSTZEN_ENABLED==='1'&&env.POSTZEN_API_KEY&&usage.page_cooling)return null;
    const available=providerAvailability(env);
-   // During setup, keep the previous verified route for a technical media validation issue before any Publer submission. Never do this after activation or a policy/quota rejection.
+   // Activate the two-provider policy independently of optional keys.
    available.publerConfigured=true;
    available.publerState=publerState;
    available.zernioOutage=zernioOutage;
@@ -86,14 +86,14 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    const transition=primaryTransition({mode:env.FACEBOOK_PRIMARY_PROVIDER,activated:Boolean(c.zernio_primary_since),credentialReady,usage,legacyInflight,zernioConfigured:available.zernio});
    if(transition.activate)await q(tx,"update midan_facebook.control set zernio_primary_since=now() where id and zernio_primary_since is null");
    available.zernioPrimary=transition.primary;
-   if(transition.primary)available.zernio=available.zernio===true&&credentialReady===true;
+   available.zernio=available.zernio===true&&credentialReady===true;
    // Drain sequentially without an artificial one-minute wait. The transaction lock
    // and active delivery guard prevent concurrent submissions; shared hour/day caps remain.
    if((transition.primary||available.publerConfigured)&&usage.page_active!==0)return null;
    const budget=providerBudget(usage,c.buffer_30d_limit,available);
    if(!budget.woop&&!budget.buffer&&!budget.zernio&&!budget.postzen&&!budget.publer)return null;
    const allowRoutine=(budget.woop||budget.bufferRoutine||budget.zernio||budget.postzen||budget.publer)&&(budget.zernio===true||budget.publer===true||usage.routine_gap)&&usage.routine<Math.max(0,c.page_daily_limit-15);
-   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts,o.attempt,o.diagnostic from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and ($5::boolean or (not (o.job ? 'albumProgress') and case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=30 else true end)) and ($3::boolean or o.attempt is null) and ($4::boolean or case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=10 else true end) and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine,Boolean(budget.woop||budget.buffer||budget.zernio||budget.publer),!budget.zernio||budget.publer===true,budget.publer===true]);
+   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts,o.attempt,o.diagnostic from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and o.external_url is null and o.provider_id is null and ($5::boolean or (not (o.job ? 'albumProgress') and case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=30 else true end)) and ($3::boolean or o.attempt is null) and ($4::boolean or case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=10 else true end) and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine,Boolean(budget.woop||budget.buffer||budget.zernio||budget.publer),!budget.zernio||budget.album===true,budget.album===true]);
    if(!r)return null;
    const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
    let job=normalized(fresh?.job||r.job);
@@ -124,15 +124,16 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    // Final Facebook-only text: Studio uses the unchanged studioText/title.
    job.text=regional?fresh.job.text:facebookCaption(job).text;
    const priority=['urgent','critical','important','high','عاجل','هام'].includes(String(job.priority||'').toLowerCase())||['rates','awareness'].includes(job.kind);
-   const provider=quotaProvider(route(job,true),budget,priority,r.attempt===null);
+   const albumRequired=Boolean(r.job?.albumProgress)||(job.images?.length||0)>10;
+   const provider=albumRequired?(budget.album?'publer':null):quotaProvider(route(job,true),budget,priority,r.attempt===null);
    if(!provider)return null;
    const plan=albumPart(job,fresh.job,r.job?.albumProgress);
    if(plan.error){await q(tx,"update midan_facebook.outbox set state='hold',diagnostic=$2,updated_at=now() where message_id=$1",[r.message_id,plan.error]);return {skip:true}}
    if(plan.split&&provider!=='publer'){await q(tx,"update midan_facebook.outbox set next_check=now()+interval '5 minutes',diagnostic='requires_album_provider' where message_id=$1",[r.message_id]);return {skip:true}}
    job=plan.job;
    if(provider==='zernio'&&job.images?.length>10){await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='requires_multi_image_provider',next_check=now()+interval '5 minutes' where message_id=$1",[r.message_id]);return {skip:true}}
-   if(provider==='publer'){
-     const [same]=await q(tx,"select exists(select 1 from midan_facebook.outbox where message_id<>$1 and provider='publer' and state in ('sending','submitted','unknown') and job->>'text'=$2) found",[r.message_id,job.text]);
+   if(provider==='publer'||provider==='zernio'){
+     const [same]=await q(tx,"select exists(select 1 from midan_facebook.outbox where message_id<>$1 and state in ('sending','submitted','unknown') and job->>'text'=$2) found",[r.message_id,job.text]);
      if(same?.found){await q(tx,"update midan_facebook.outbox set next_check=now()+interval '2 minutes',diagnostic='await_matching_receipt' where message_id=$1",[r.message_id]);return {skip:true}}
    }
    const attempt=crypto.randomUUID();
@@ -300,7 +301,7 @@ async function zernioCredentialProbe(env){
   status=r.status;
   if(r.ok){const j=await r.json();ok=Array.isArray(j.accounts)&&j.accounts.some(x=>(x._id||x.id)==='6b1cb687795da8962686ed95'&&x.platform==='facebook')}
  }catch{}
- await env.STUDIO_CACHE.put(key,JSON.stringify({ok,status,checkedAt:new Date().toISOString()}),{expirationTtl:3600});
+ await env.STUDIO_CACHE.put(key,JSON.stringify({ok,status,checkedAt:new Date().toISOString()}),{expirationTtl:ok||status===429?3600:300});
 }
 // A synthetic image only; never create a social post. Reuse the production upload adapter.
 async function zernioMediaPreflight(env){

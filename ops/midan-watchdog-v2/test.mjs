@@ -10,8 +10,11 @@ const budget=(state,u={})=>providerBudget({...usage,...u},250,{publerConfigured:
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Retry-After':'7300'}});
 const check=(kind)=>e=>e.kind===kind;
 for(const [label,fetcher,kind] of [['429',()=>reply({},429),'rate_limited'],['503',()=>reply({},503),'unknown'],['timeout',()=>{throw Error('timeout')},'unknown'],['lost receipt',()=>reply({}),'unknown']])test(label,async()=>{let calls=0;await assert.rejects(submitPubler(job,[id],env,()=>{calls++;return fetcher()}),e=>e.kind===kind&&(kind!=='rate_limited'||e.retryAfter===7300));assert.equal(calls,1)});
-test('independent outage only',()=>{assert(budget('ready').publer);assert(budget('unavailable').zernio);assert(!budget('blocked').zernio)});
-test('limits and cooldown stop both routes',()=>{for(let u of [{page_hour:25},{daily:250},{publer_day:36},{page_cooling:true}])for(let s of ['ready','unavailable']){let b=budget(s,u);assert(!b.publer&&!b.zernio)}});
+const backup=(u={},state='ready',down=true)=>providerBudget({...usage,...u},250,{publerConfigured:true,publerState:state,zernio:false,zernioOutage:down});
+test('Zernio default even if reserve full',()=>{assert(budget('ready').zernio);assert(!budget('ready').publer);assert(budget('ready',{publer_day:36}).zernio);assert(budget('blocked').zernio)});
+test('only verified independent outage allows reserve',()=>{assert(backup().publer);assert(!backup({},'ready',false).publer);assert(!backup({},'blocked').publer);assert(!backup({publer_day:36}).publer)});
+test('shared caps',()=>{for(const u of [{daily:250},{page_hour:25},{page_cooling:true},{daily:null}])for(const b of [budget('ready',u),backup(u)])assert(!b.publer&&!b.zernio&&!b.album)});
+test('large album support under independent cap',()=>{assert(budget('ready').album);assert(!budget('ready',{publer_day:36}).album)});
 test('failed media',async()=>{await assert.rejects(uploadPubler({},env),check('image_unavailable'));assert.throws(()=>publerBody(job,[]))});
 test('30 images retained',()=>assert.equal(publerBody({...job,images:Array(30).fill('x')},Array(30).fill(id)).bulk.posts[0].networks.facebook.media.length,30));
 const at=new Date(Date.now()-50000).toISOString(),post={id,account_id:PUBLER_ACCOUNT,text:job.text,scheduled_at:at,media:[{id}],state:'published',post_link:'https://www.facebook.com/1343527822187968/posts/1234567'};
