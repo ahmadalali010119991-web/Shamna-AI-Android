@@ -1,3 +1,4 @@
+import {reader,CAP} from './regional-parts.mjs';
 // Internal-only bridge. No Facebook submission or public media URL.
 import {postgres} from './pg.mjs';
 import {playOwnerVideo} from './owner-publish.mjs';
@@ -20,9 +21,11 @@ function metadata(value){
 }
 
 async function regionalBytes(env,src){
+ if(src.bytes>20971520)return reader(env.STAGED_MEDIA,src);
  let raw=null;
  try{raw=await env.STAGED_MEDIA.get('regional-original-v1:'+src.sha256,'arrayBuffer');}catch{}
  if(!raw){
+  try{return await reader(env.STAGED_MEDIA,src)}catch{}
   const sql=postgres(env.SENDER_DB.connectionString,{max:1,fetch_types:false,prepare:false,connect_timeout:5,idle_timeout:5});
   try{
    const bytes=new Uint8Array(src.bytes);let n=0;
@@ -58,7 +61,7 @@ export async function facebookVideoBridge(req,env,send=fetch){
  const mid=Number(m[1]);let phase='identity';
  try{
   const src=await identity(env,mid);
-  if(!src||src.messageId!==mid||!allowed.test(src.sourceKey||'')||!HEX.test(src.revision||'')||!Number.isInteger(src.bytes)||src.bytes<64||src.bytes>20971520)return json('source_not_ready',409);
+  if(!src||src.messageId!==mid||!allowed.test(src.sourceKey||'')||!HEX.test(src.revision||'')||!Number.isInteger(src.bytes)||src.bytes<64||src.bytes>(src.regional===true&&!src.group?CAP:20971520))return json('source_not_ready',409);
   phase='original';const original=src.group===true?await regionalGroupBytes(env,src):src.regional===true?await regionalBytes(env,src):await verifiedCompleteMp4(await playOwnerVideo(new Request('https://publisher.internal/archive/private-video/'+mid),env,mid));
   if(original.size!==src.bytes)return json('source_changed',409);
   const current=await identity(env,mid);
@@ -67,7 +70,7 @@ export async function facebookVideoBridge(req,env,send=fetch){
   const key=await crypto.subtle.importKey('raw',te.encode(env.MIDAN_WORKER_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
   const signature=hex(await crypto.subtle.sign('HMAC',key,te.encode(['POST',ROUTE,src.sourceKey,original.sha256,time,nonce,String(original.size)].join('\n'))));
   phase='processor_health';const health=await send('https://midan-video-worker-preflight.onrender.com/v1/facebook-video/health',{method:'GET',redirect:'manual',signal:AbortSignal.timeout(90000)});let ready=false;try{if(health.ok){const check=await health.json();ready=check?.state==='video_ready'}else await health.body?.cancel()}catch{}if(!ready)return json('processor_health_'+health.status,503);
-  phase='processor';const response=await send(TARGET,{method:'POST',redirect:'manual',headers:{'content-type':src.group===true?'application/x-midan-video-group':'video/mp4','x-source-key':src.sourceKey,'x-original-sha256':original.sha256,'x-request-time':time,'x-request-nonce':nonce,'x-request-signature':signature,'x-midan-async':'1'},body:original.bytes,signal:AbortSignal.timeout(285000)});
+  phase='processor';const response=await send(TARGET,{method:'POST',redirect:'manual',headers:{'content-type':src.group===true?'application/x-midan-video-group':'video/mp4','x-source-key':src.sourceKey,'x-original-sha256':original.sha256,'x-request-time':time,'x-request-nonce':nonce,'x-request-signature':signature,'x-midan-async':'1'},body:original.stream?original.stream():original.bytes,signal:AbortSignal.timeout(285000)});
   if(response.status===202){await response.body?.cancel();return json('processor_pending',202);}
   if(response.status!==200||!response.body||response.headers.get('content-type')!=='video/mp4'){await response.body?.cancel();return json('processor_http_'+response.status,503);}
   phase='metadata';const len=Number(response.headers.get('content-length')),raw=response.headers.get('x-midan-video-metadata'),meta=metadata(raw);
