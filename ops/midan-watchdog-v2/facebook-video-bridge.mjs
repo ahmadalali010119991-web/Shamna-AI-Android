@@ -60,17 +60,17 @@ export async function facebookVideoBridge(req,env,send=fetch){
  if(u.hostname!=='publisher.internal'||req.method!=='POST'||!m||u.search||!env.SENDER_DB||typeof env.MIDAN_WORKER_KEY!=='string'||env.MIDAN_WORKER_KEY.length<32)return json('not_found',404);
  const mid=Number(m[1]);let phase='identity';
  try{
-  const src=await identity(env,mid);
+  const src=await identity(env,mid);const rawMode=typeof src?.originalCaption==="string";
   if(!src||src.messageId!==mid||!allowed.test(src.sourceKey||'')||!HEX.test(src.revision||'')||!Number.isInteger(src.bytes)||src.bytes<64||src.bytes>(src.regional===true&&!src.group?CAP:20971520))return json('source_not_ready',409);
   phase='original';const original=src.group===true?await regionalGroupBytes(env,src):src.regional===true?await regionalBytes(env,src):await verifiedCompleteMp4(await playOwnerVideo(new Request('https://publisher.internal/archive/private-video/'+mid),env,mid));
   if(original.size!==src.bytes)return json('source_changed',409);
   const current=await identity(env,mid);
-  if(!current||current.sourceKey!==src.sourceKey||current.bytes!==src.bytes||current.revision!==src.revision)return json('source_changed',409);
+  if(!current||current.originalCaption!==src.originalCaption||current.sourceKey!==src.sourceKey||current.bytes!==src.bytes||current.revision!==src.revision)return json('source_changed',409);
   const time=String(Date.now()),nonce=hex(crypto.getRandomValues(new Uint8Array(16)));
   const key=await crypto.subtle.importKey('raw',te.encode(env.MIDAN_WORKER_KEY),{name:'HMAC',hash:'SHA-256'},false,['sign']);
-  const signature=hex(await crypto.subtle.sign('HMAC',key,te.encode(['POST',ROUTE,src.sourceKey,original.sha256,time,nonce,String(original.size)].join('\n'))));
+  const signature=hex(await crypto.subtle.sign('HMAC',key,te.encode(['POST',ROUTE,src.sourceKey,original.sha256,time,nonce,String(original.size),...(rawMode?['original-v1']:[])].join('\n'))));
   phase='processor_health';const health=await send('https://midan-video-worker-preflight.onrender.com/v1/facebook-video/health',{method:'GET',redirect:'manual',signal:AbortSignal.timeout(90000)});let ready=false;try{if(health.ok){const check=await health.json();ready=check?.state==='video_ready'}else await health.body?.cancel()}catch{}if(!ready)return json('processor_health_'+health.status,503);
-  phase='processor';const response=await send(TARGET,{method:'POST',redirect:'manual',headers:{'content-type':src.group===true?'application/x-midan-video-group':'video/mp4','x-source-key':src.sourceKey,'x-original-sha256':original.sha256,'x-request-time':time,'x-request-nonce':nonce,'x-request-signature':signature,'x-midan-async':'1'},body:original.stream?original.stream():original.bytes,signal:AbortSignal.timeout(285000)});
+  phase='processor';const response=await send(TARGET,{method:'POST',redirect:'manual',headers:{'content-type':src.group===true?'application/x-midan-video-group':'video/mp4','x-source-key':src.sourceKey,'x-original-sha256':original.sha256,'x-request-time':time,'x-request-nonce':nonce,'x-request-signature':signature,'x-midan-async':'1',...(rawMode?{'x-midan-mode':'original-v1'}:{})},body:original.stream?original.stream():original.bytes,signal:AbortSignal.timeout(285000)});
   if(response.status===202){await response.body?.cancel();return json('processor_pending',202);}
   if(response.status!==200||!response.body||response.headers.get('content-type')!=='video/mp4'){await response.body?.cancel();return json('processor_http_'+response.status,503);}
   phase='metadata';const len=Number(response.headers.get('content-length')),raw=response.headers.get('x-midan-video-metadata'),meta=metadata(raw);
@@ -78,9 +78,9 @@ export async function facebookVideoBridge(req,env,send=fetch){
   const b=meta.branded,d=meta.original.durationMs/1000,isKh=src.sourceKey.startsWith('alkhabour:');
   const expected=!isKh||d<=5.5?0:d<15?d*.2:5.5;
   const slateOK=expected===0?b.endSlateSeconds===undefined:b.brandingVersion==='khabour-end-v1'&&Number.isFinite(b.endSlateSeconds)&&Math.abs(b.endSlateSeconds-expected)<.002;
-  if(b.layoutVersion!=='midan-adaptive-v4'||!Number.isFinite(d)||d<=0||!Number.isInteger(b.footerHeight)||b.footerHeight<1||b.footerHeight>=b.height||!slateOK){await response.body.cancel();return json('processor_brand_version_pending',503);}
+  if(rawMode?(b.layoutVersion!=='original-v1'||meta.outputSha256!==original.sha256||len!==original.size):b.layoutVersion!=='midan-adaptive-v4'||!Number.isFinite(d)||d<=0||!Number.isInteger(b.footerHeight)||b.footerHeight<1||b.footerHeight>=b.height||!slateOK){await response.body.cancel();return json('processor_brand_version_pending',503);}
   const final=await identity(env,mid);
-  if(!final||final.sourceKey!==src.sourceKey||final.revision!==src.revision||final.bytes!==src.bytes){await response.body.cancel();return json('source_changed',409);}
+  if(!final||final.originalCaption!==src.originalCaption||final.sourceKey!==src.sourceKey||final.revision!==src.revision||final.bytes!==src.bytes){await response.body.cancel();return json('source_changed',409);}
   return new Response(response.body,{status:200,headers:{'content-type':'video/mp4','content-length':String(len),'x-midan-video-metadata':raw,'x-midan-source-revision':src.revision,'cache-control':'no-store','x-content-type-options':'nosniff'}});
  }catch(e){console.log(JSON.stringify({job:'facebook_video_bridge',mid,phase}));return json('video_bridge_'+phase,503);}
 }

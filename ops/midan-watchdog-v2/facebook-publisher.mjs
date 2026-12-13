@@ -119,7 +119,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
      }
      const provider=videoProvider(usage,c.buffer_30d_limit,available,{zernio:true,publer:true,woop:true,buffer:true},r.attempt===null);
      if(!provider){await q(tx,"update midan_facebook.outbox set next_check=now()+interval '1 minute' where message_id=$1",[r.message_id]);return {skip:true}}
-     job={...job,sourceKey:src.sourceKey,videoSourceRevision:src.revision,images:[],imageExpected:false,expectedCount:0,text:facebookCaption(job).text};
+     job={...job,sourceKey:src.sourceKey,videoSourceRevision:src.revision,images:[],imageExpected:false,expectedCount:0,text:src.originalCaption??facebookCaption(job).text};
      if(r.job?.videoRegistry&&r.job?.videoQuotaReceipt){job.videoRegistry=r.job.videoRegistry;job.videoQuotaReceipt=r.job.videoQuotaReceipt}
      const attempt=crypto.randomUUID();
      await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),provider_id=null,external_url=null,checks=0,diagnostic=null,state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=least(1000,studio_attempts+1) where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id]);
@@ -255,10 +255,10 @@ async function deliverVideo(sql,r,env){
   if(!env.SCHEDULED_MEDIA)throw Error('bridge unavailable');
   const res=await env.SCHEDULED_MEDIA.fetch(new Request('https://publisher.internal/internal/facebook-video-prepare/'+r.messageId,{method:'POST',signal:AbortSignal.timeout(380000)}));
   const len=Number(res.headers.get('content-length')),raw=res.headers.get('x-midan-video-metadata');
-  if(res.status!==200||!res.body||res.headers.get('content-type')!=='video/mp4'||!Number.isSafeInteger(len)||len<64||len>24*1024*1024||!raw||raw.length>8192||! /^[A-Za-z0-9_-]+$/.test(raw)||res.headers.get('x-midan-source-revision')!==r.source.revision){let reason='video_preparation_retry';if(res.status!==200){try{const x=await res.json();if(typeof x.state==='string'&&/^[a-z0-9_]{1,55}$/.test(x.state))reason='video_'+x.state}catch{} }else await res.body?.cancel();await retry(reason,reason==='video_processor_pending'?1:reason==='video_processor_http_503'?2:5);return}
+  if(res.status!==200||!res.body||res.headers.get('content-type')!=='video/mp4'||!Number.isSafeInteger(len)||len<64||len>(r.source.originalCaption?48:24)*1024*1024||!raw||raw.length>8192||! /^[A-Za-z0-9_-]+$/.test(raw)||res.headers.get('x-midan-source-revision')!==r.source.revision){let reason='video_preparation_retry';if(res.status!==200){try{const x=await res.json();if(typeof x.state==='string'&&/^[a-z0-9_]{1,55}$/.test(x.state))reason='video_'+x.state}catch{} }else await res.body?.cancel();await retry(reason,reason==='video_processor_pending'?1:reason==='video_processor_http_503'?2:5);return}
   meta=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
   const o=meta.original,b=meta.branded,hex=/^[a-f0-9]{64}$/;
-  if(!hex.test(o?.sha256||'')||!hex.test(meta.outputSha256||'')||o.version!=='central-dhash7-v1'||!Number.isSafeInteger(o.durationMs)||o.durationMs<1||b?.originalSha256!==o.sha256||b?.sourceKey!==r.source.sourceKey||b?.bytes!==len||(r.source.group===true&&(b?.groupClips!==r.source.clips.length||JSON.stringify(o.groupClips)!==JSON.stringify(r.source.clips.map(c=>c.sha256))))){await res.body.cancel();await retry('video_invalid_metadata',5);return}
+  if((r.source.originalCaption?(b?.layoutVersion!=="original-v1"||meta.outputSha256!==o?.sha256||len!==r.source.bytes||r.job.text!==r.source.originalCaption):b?.layoutVersion!=="midan-adaptive-v4")||!hex.test(o?.sha256||'')||!hex.test(meta.outputSha256||'')||o.version!=='central-dhash7-v1'||!Number.isSafeInteger(o.durationMs)||o.durationMs<1||b?.originalSha256!==o.sha256||b?.sourceKey!==r.source.sourceKey||b?.bytes!==len||(r.source.group===true&&(b?.groupClips!==r.source.clips.length||JSON.stringify(o.groupClips)!==JSON.stringify(r.source.clips.map(c=>c.sha256))))){await res.body.cancel();await retry('video_invalid_metadata',5);return}
   const reader=res.body.getReader();const bytes=new Uint8Array(len);let n=0;
   try{for(;;){const x=await reader.read();if(x.done)break;if(n+x.value.length>len){await reader.cancel();throw Error('video size mismatch')}bytes.set(x.value,n);n+=x.value.length}}finally{reader.releaseLock()}
   if(n!==len)throw Error('video length mismatch');
@@ -276,7 +276,7 @@ async function deliverVideo(sql,r,env){
   claimed=await sql.begin(async tx=>{
    await q(tx,"select pg_advisory_xact_lock(1343527822)");
    const [row]=await q(tx,"select o.job,midan_dispatch.facebook_delivery_video_source_v1(o.message_id) as src from midan_facebook.outbox o where o.message_id=$1 and o.attempt=$2::uuid and o.state='preparing' and o.lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.delivery_items_v1 where message_id=$1 and job=$3::text::jsonb) for update",[r.messageId,r.attempt,JSON.stringify(r.freshJob)]);
-   if(!row?.src||row.src.sourceKey!==r.source.sourceKey||row.src.revision!==r.source.revision)return false;
+   if(!row?.src||row.src.originalCaption!==r.source.originalCaption||row.src.sourceKey!==r.source.sourceKey||row.src.revision!==r.source.revision)return false;
    const o=meta.original;
    const [reg]=await q(tx,"select midan_facebook.reserve_video_delivery_v2($1,$2::integer,$3,$4::bigint,$5,case when $6::text is null then null else array(select jsonb_array_elements_text($6::text::jsonb)) end) as decision",[r.source.sourceKey,r.source.position||1,o.sha256,o.durationMs,o.version,o.frames===null?null:JSON.stringify(o.frames)]);
    const knownRetry=reg?.decision==='existing_reserved'&&row.job?.videoQuotaReceipt&&row.job?.videoRegistry?.sourceKey===r.source.sourceKey&&row.job?.videoRegistry?.sha256===o.sha256&&Number(row.job?.videoRegistry?.position||1)===(r.source.position||1);
