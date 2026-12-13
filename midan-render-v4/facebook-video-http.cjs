@@ -16,7 +16,7 @@ function handler(key){
  const ttl=30*60*1000;
  async function clean(){for(const [id,j] of jobs){if(j.state!=='processing'&&Date.now()-j.updated>(j.state==='failed'?60000:ttl)){jobs.delete(id);await fsp.rm(j.dir,{recursive:true,force:true}).catch(()=>{})}}}
  const cleanup=setInterval(()=>clean().catch(()=>{}),60000);cleanup.unref();
- async function render(j){try{const result=await run(process.execPath,[__filename,j.group?'--group':'--child',j.input,j.output,j.source,j.hash],{timeout:270000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:j.dir,LANG:'C.UTF-8'}});j.meta=JSON.parse(result.stdout);j.size=(await fsp.stat(j.output)).size;if(j.size<64||j.size>OUT_MAX||j.meta.original?.sha256!==j.hash||j.meta.branded?.bytes!==j.size)throw Error('output_invalid');j.state='ready';console.info(JSON.stringify({event:'facebook_video_ready',bytes:j.size,layout:j.meta.branded.layoutVersion,elapsedMs:Date.now()-j.updated,detected:j.meta.branded.box?.hits}));}catch(e){j.state='failed';console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));}finally{j.updated=Date.now();await fsp.rm(j.input,{force:true}).catch(()=>{});busy=false;}}
+ async function render(j){try{const result=await run(process.execPath,[__filename,j.group?'--group':'--child',j.input,j.output,j.source,j.hash],{timeout:840000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:j.dir,LANG:'C.UTF-8'}});j.meta=JSON.parse(result.stdout);j.size=(await fsp.stat(j.output)).size;if(j.size<64||j.size>OUT_MAX||j.meta.original?.sha256!==j.hash||j.meta.branded?.bytes!==j.size)throw Error('output_invalid');j.state='ready';console.info(JSON.stringify({event:'facebook_video_ready',bytes:j.size,layout:j.meta.branded.layoutVersion,elapsedMs:Date.now()-j.updated,detected:j.meta.branded.box?.hits}));}catch(e){j.state='failed';console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':(['timeout','footer_validation','logo_visible','output_validation_failed','output_size_budget'].find(t=>t===String(e.stderr||'').trim())||'processing')}));}finally{j.updated=Date.now();await fsp.rm(j.input,{force:true}).catch(()=>{});busy=false;}}
  async function sendReady(j,res){res.writeHead(200,{'content-type':'video/mp4','content-length':j.size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(j.meta)).toString('base64url')});await pipeline(fs.createReadStream(j.output),res);}
  return async function(req,res){
   if(req.method!=='POST'||req.url!==ROUTE)return reply(res,404,'not_found');
@@ -38,12 +38,12 @@ function handler(key){
    if(n!==length||digest.digest('hex')!==hash)return reply(res,422,'input_mismatch');
    if(asynchronous){const j={dir,input,output,source,hash,group,state:'processing',updated:Date.now()};jobs.set(id,j);dir=null;reply(res,202,'processing');void render(j);return;}
    // Separate process: keep legacy HTTP service responsive while FFmpeg works.
-   const result=await run(process.execPath,[__filename,'--child',input,output,source,hash],{timeout:270000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:dir,LANG:'C.UTF-8'}});
+   const result=await run(process.execPath,[__filename,'--child',input,output,source,hash],{timeout:840000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:dir,LANG:'C.UTF-8'}});
    const meta=JSON.parse(result.stdout);const size=(await fsp.stat(output)).size;
    if(size<64||size>OUT_MAX||meta.original?.sha256!==hash||meta.branded?.bytes!==size)return reply(res,422,'output_invalid');
    res.writeHead(200,{'content-type':'video/mp4','content-length':size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(meta)).toString('base64url')});
    await pipeline(fs.createReadStream(output),res);
-  }catch(e){console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));if(!res.headersSent)reply(res,422,'processing_failed');else res.destroy();}
+  }catch(e){console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':(['timeout','footer_validation','logo_visible','output_validation_failed','output_size_budget'].find(t=>t===String(e.stderr||'').trim())||'processing')}));if(!res.headersSent)reply(res,422,'processing_failed');else res.destroy();}
   finally{if(dir)await fsp.rm(dir,{recursive:true,force:true}).catch(()=>{});if(!(asynchronous&&jobs.get(id)?.state==='processing'))busy=false;}
  };
 }
@@ -53,7 +53,7 @@ async function child(input,output,source,hash){
  // Conservative resource bound for the existing free server. No truncation.
  if(!v||v.width*v.height>3840*2160||!Number.isFinite(+probe.format.duration)||+probe.format.duration<=0||+probe.format.duration>1200)throw Error('resource_bound');
  const original=await fingerprint(input);if(original.sha256!==hash)throw Error('hash_mismatch');
- const branded=await brandVideo(input,output,source,{timeout:200000});
+ const branded=await brandVideo(input,output,source,{timeout:720000});
  if(branded.originalSha256!==hash)throw Error('source_changed');
  const h=crypto.createHash('sha256');for await(const b of fs.createReadStream(output))h.update(b);
  console.log(JSON.stringify({original,branded,outputSha256:h.digest('hex')}));
@@ -76,5 +76,5 @@ function gateway({key,port,legacyPort,legacyCommand,legacyArgs=[],fallback}){
  return server.listen(port,'0.0.0.0');
 }
 module.exports={handler,signed,gateway,ROUTE};
-if(require.main===module&&process.argv[2]==='--child')child(...process.argv.slice(3)).catch(e=>{console.error('processing_failed');process.exitCode=1});
+if(require.main===module&&process.argv[2]==='--child')child(...process.argv.slice(3)).catch(e=>{console.error(e.code==='ETIMEDOUT'?'timeout':(['footer_validation','logo_visible','output_validation_failed','output_size_budget'].includes(e.message)?e.message:'processing_failed'));process.exitCode=1});
 if(require.main===module&&process.argv[2]==='--group')mergeGroup(...process.argv.slice(3)).then(x=>console.log(JSON.stringify(x))).catch(()=>{console.error('group_processing_failed');process.exitCode=1});
