@@ -4,7 +4,7 @@ import {postgres} from './pg.mjs';
 import {probe} from './provider-probe.mjs';
 import {mediaProbe} from './media-probe.mjs';
 import {facebookCaption} from './caption-policy.mjs';
-import {requiresStudio,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
+import {requiresStudio,renderStudioCard,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher,uploadProviderImage} from './facebook-delivery.mjs';
 import {providerBudget,quotaProvider,primaryTransition} from './quota-policy.mjs';
 import {probePostZen} from './postzen-delivery.mjs';
@@ -115,9 +115,13 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    if(job.kind==='news'){
      const [t]=await q(tx,"select title from midan_facebook.news_caption_input where message_id=$1",[r.message_id]);
      job.studioText=fresh.job.text;job.studioTitle=t?.title||'';
-     if(job.mediaRightsVerified===true&&job.hasVideo!==true&&job.images?.length<=1&&job.studioTitle&&env.STUDIO_ENABLED==='1'){
-      const [asset]=await q(tx,"select source_id,photo_url from midan_facebook.regional_photo_input_v1 where message_id=$1 and title=$2",[r.message_id,job.studioTitle]);
-      if(asset&&['alkhabour','nahermedia','euphrats-post'].includes(asset.source_id))regional={source:asset.source_id,url:asset.photo_url,title:job.studioTitle,body:fresh.job.text.length<=5000?fresh.job.text:undefined,priority:fresh.job.priority||"normal"};
+     if(job.hasVideo!==true&&job.images?.length){
+      const [asset]=await q(tx,"select source_id,refs::text as refs,title from midan_facebook.regional_assets_v2 where message_id=$1",[r.message_id]);
+      if(asset){
+       const refs=JSON.parse(asset.refs||'null');
+       const valid=env.STUDIO_ENABLED==='1'&&job.mediaRightsVerified===true&&job.studioTitle&&asset.title===job.studioTitle&&Array.isArray(refs)&&refs.length===job.images.length;
+       regional={source:asset.source_id,urls:valid?refs:job.images.map(()=>null),title:job.studioTitle,body:fresh.job.text.length<=5000?fresh.job.text:undefined,priority:fresh.job.priority||"normal"};
+      }
      }
      if(!regional)job.text=normalized({...job,text:editorialText(job).caption}).text;
    }
@@ -156,16 +160,63 @@ async function regionalImage(asset,env){
  if(res.ok&&res.headers.get('x-card-engine')==='regional-photo-v1'&&res.headers.get('content-type')==='image/jpeg'&&Number(res.headers.get('content-length'))<=4194304){
  const bytes=await res.arrayBuffer(),a=new Uint8Array(bytes);
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
- if(a.length>=1000&&a.length<=4194304&&a[0]===255&&a[1]===216&&a.at(-2)===255&&a.at(-1)===217&&hash===res.headers.get('x-card-sha256'))return {blob:new Blob([bytes],{type:'image/jpeg'}),name:'midan-photo.jpg'};
+ if(a.length>=1000&&a.length<=4194304&&a[0]===255&&a[1]===216&&a.at(-2)===255&&a.at(-1)===217&&hash===res.headers.get('x-card-sha256'))return {blob:new Blob([bytes],{type:'image/jpeg'}),name:'midan-photo.jpg',sha256:hash};
  }else await res.body?.cancel();
  }catch{}
  return null;
 }
+function backupJob(job){
+ const title=job.studioTitle||job.studioText||job.text;
+ return {...job,images:[],imageExpected:false,expectedCount:0,studioTitle:title,studioText:title,text:title};
+}
+async function regionalMedia(r,env){
+ const {job,provider,regional:a}=r;
+ const start=(job.albumProgress?.receipts.length||0)*30;
+ const urls=a.urls.slice(start,start+job.images.length);
+ if(urls.length!==job.images.length||!urls.length)throw new DeliveryError('media_failed');
+ const ids=[],seen=new Set(),indices=[];
+ let backup;
+ const stamp=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([r.messageId,provider,start,a])))),b=>b.toString(16).padStart(2,'0')).join('');
+ let uploads=0;
+ for(const [i,url] of urls.entries()){
+  const key='regional-ready-v2-'+stamp+'-'+i;
+  const cache=provider==='publer'&&urls.length>3&&env.STUDIO_CACHE;
+  let item=cache?await cache.get(key,'json'):null;
+  if(!item||!/^[a-f0-9]{24}$/.test(item.id)||!/^[a-f0-9]{64}$/.test(item.hash)){
+   if(cache&&uploads>=3)throw new DeliveryError('media_continue');
+   let img=url?await regionalImage({source:a.source,title:a.title,body:a.body,priority:a.priority,url},env):null;
+   if(!img){
+    try{backup??=await renderStudioCard(backupJob(job),env);img=backup}
+    catch{throw new DeliveryError('media_failed')}
+   }
+   if(!job.albumProgress&&seen.has(img.sha256))continue;
+   item={id:await uploadProviderImage(img,provider,env),hash:img.sha256};
+   uploads++;
+   if(cache)await cache.put(key,JSON.stringify(item),{expirationTtl:86400});
+  }
+  if(!job.albumProgress&&seen.has(item.hash))continue;
+  ids.push(item.id);indices.push(i);seen.add(item.hash);
+ }
+ if(!ids.length)throw new DeliveryError('media_failed');
+ if(indices.length!==job.images.length){
+  job.regionalOriginalCount=job.images.length;
+  job.regionalIndices=indices;
+  job.images=indices.map(i=>job.images[i]);job.expectedCount=ids.length;
+ }
+ console.log(JSON.stringify({event:'regional_ready_v2',source:a.source,input:urls.length,output:ids.length,backup:!!backup}));
+ return ids;
+}
+async function warmRegional(sql,env){
+ if(env.STUDIO_ENABLED!=='1'||!env.STUDIO_CACHE)return;
+ const rows=await q(sql,"select o.message_id,j.job,r.title from midan_facebook.outbox o join midan_facebook.regional_assets_v2 r using(message_id) join midan_facebook.confirmed_items j using(message_id) where o.state='pending' and o.provider_id is null and o.external_url is null and r.title<>'' and j.job->>'kind'='news' and j.job->>'hasVideo'='false' and j.job->>'mediaRightsVerified'='true' and jsonb_array_length(j.job->'images')>0 and o.created_at>now()-interval '24 hours' order by o.message_id limit 80");
+ if(!rows.length)return;
+ const row=rows[Math.floor(Date.now()/60000)%rows.length];
+ const img=await renderStudioCard(backupJob({...row.job,studioTitle:row.title}),env);
+ console.log(JSON.stringify({event:'regional_backup_ready',cached:img.cached}));
+}
 async function deliver(sql,r,env){
  let ids;
- try{const photo=await regionalImage(r.regional,env);
- if(r.regional)console.log(JSON.stringify({event:'regional_photo_v1',source:r.regional.source,rendered:!!photo}));
- ids=photo?[await uploadProviderImage(photo,r.provider,env)]:r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env,r.job))}catch(e){
+ try{ids=r.regional?await regionalMedia(r,env):r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env,r.job))}catch(e){
    const reason=e instanceof DeliveryError?e.kind:'media_failed';
    if(r.studioAttempts<12&&['zernio','publer'].includes(r.provider)&&(['temporary','media_failed','rate_limited','media_continue'].includes(reason)||(r.provider==='publer'&&reason==='image_unavailable'))){
      const delay=reason==='rate_limited'?Math.max(60,Math.ceil((e.retryAfter||0)/60)):reason==='media_continue'?1:([2,5,15,30][r.studioAttempts-1]||60);
@@ -178,7 +229,7 @@ async function deliver(sql,r,env){
  }
  if(!Array.isArray(ids)||ids.length===0||ids.length!==(r.studio?1:r.job.images.length)){await update(sql,r,'hold','image_required');return}
  // Publication intent persisted before external call.
- const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now(),attempted_at=case when provider='publer' then now() else attempted_at end,job=case when provider='publer' and (job ? 'albumProgress' or (jsonb_typeof(job->'images')='array' and jsonb_array_length(job->'images')>1)) then jsonb_set(job,'{publerMediaIds}',$6::text::jsonb,true) else job end where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) and (not $4::boolean or coalesce((select title from midan_facebook.news_caption_input where message_id=$1),'')=$5::text) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob),r.job.kind==='news',r.job.studioTitle||'',JSON.stringify(ids)]);
+ const claimed=await q(sql,"update midan_facebook.outbox set state='sending',lease_until=now()+interval '5 minutes',updated_at=now(),attempted_at=case when provider='publer' then now() else attempted_at end,job=case when provider='publer' and (job ? 'albumProgress' or (jsonb_typeof(job->'images')='array' and jsonb_array_length(job->'images')>1)) then jsonb_set($7::text::jsonb,'{publerMediaIds}',$6::text::jsonb,true) else $7::text::jsonb end where message_id=$1 and attempt=$2::uuid and state='preparing' and lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.confirmed_items where message_id=$1 and job=$3::text::jsonb) and (not $4::boolean or coalesce((select title from midan_facebook.news_caption_input where message_id=$1),'')=$5::text) returning message_id",[r.messageId,r.attempt,JSON.stringify(r.freshJob),r.job.kind==='news',r.job.studioTitle||'',JSON.stringify(ids),JSON.stringify(r.job)]);
  if(!claimed.length){await update(sql,r,'hold','withdrawn_or_changed');return;}
  let receipt;
  try{receipt=await submit(r.job,r.provider,ids,env,fetch,r.attempt)}catch(e){
@@ -422,7 +473,7 @@ export async function run(env,eventMessageId=null){
    const zernioOutage=await zernioVerifiedOutage(env);
    const start=Date.now();let processed=0;
    for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady,postzenReady,publerState,zernioOutage);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
-   if(eventMessageId===null)await poll(sql,env);
+   if(eventMessageId===null){await poll(sql,env);if(!processed)await warmRegional(sql,env).catch(()=>console.log('regional backup deferred'))}
    return {state:'ok',processed};
  }finally{await sql.end({timeout:2})}
 }
