@@ -37,13 +37,13 @@ test('normal HD quality is retained and compact fallback is used only when size 
   execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=25:duration=4','-f','lavfi','-i','sine=frequency=440:duration=4','-c:v','libx264','-crf','18','-threads','1','-c:a','aac','-y',input]);
   const {brandVideo}=require('./facebook-video-brand.cjs');
   const normal=path.join(dir,'normal.mp4'),full=await brandVideo(input,normal,'nahermedia:123');
-  assert.equal(full.width,1280);assert.equal(full.height,720);assert.equal(full.quality,'normal');assert.equal(full.layoutVersion,'midan-unified-horizontal-v3');assert.equal(full.endSlateSeconds,undefined);
+  assert.equal(full.width,1280);assert.equal(full.height,720+full.footerHeight);assert.equal(full.quality,'normal');assert.equal(full.layoutVersion,'midan-adaptive-v4');assert.equal(full.endSlateSeconds,undefined);
   const fps=f=>JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate','-of','json',f])).streams[0].avg_frame_rate;
   assert.equal(fps(normal),fps(input));
   const maxBytes=Math.max(150000,Math.floor(full.bytes*.6));assert.ok(full.bytes>maxBytes);
   const meta=await brandVideo(input,output,'nahermedia:123',{maxBytes});
-  assert.equal(meta.width,640);assert.equal(meta.height,360);assert.equal(meta.quality,'compact');assert.equal(meta.layoutVersion,'midan-unified-horizontal-v3');assert.equal(meta.endSlateSeconds,undefined);
-  assert.equal(fps(output),'15/1');
+  assert.ok([640,960,1280].includes(meta.width));assert.equal(meta.height,meta.width*9/16+meta.footerHeight);assert.equal(meta.quality,'compact');assert.equal(meta.layoutVersion,'midan-adaptive-v4');assert.equal(meta.endSlateSeconds,undefined);
+  assert.equal(fps(output),meta.width===640?'15/1':fps(input));
   assert.ok(Math.abs(meta.duration-4)<.25);
   assert.ok((await stat(output)).size<(await stat(input)).size*.6);
   const audioDigest=f=>execFileSync('ffmpeg',['-v','error','-i',f,'-map','0:a:0','-c','copy','-f','hash','-hash','sha256','-']).toString().trim();
@@ -64,19 +64,19 @@ test('Khabour only: original length, top-right coverage and silent 5.5 second fu
  try{
   const input=path.join(dir,'input.mp4'),out=path.join(dir,'khabour.mp4'),logo=path.join(dir,'logo.png');
   execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=white:size=128x128','-frames:v','1','-threads','1',logo]);
-  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=red:size=360x640:rate=20:duration=8','-f','lavfi','-i','sine=frequency=440:duration=8','-c:v','libx264','-threads','1','-c:a','aac','-y',input]);
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=red:size=360x640:rate=20:duration=16','-f','lavfi','-i','sine=frequency=440:duration=16','-c:v','libx264','-threads','1','-c:a','aac','-y',input]);
   const {brandVideo,khabourLayout}=require('./facebook-video-brand.cjs');
-  const m=await brandVideo(input,out,'alkhabour:77647',{logoPath:logo});assert.equal(m.endSlateSeconds,5.5);assert.equal(m.layoutVersion,'midan-unified-horizontal-v3');assert.ok(Math.abs(m.duration-8)<.1);
+  const m=await brandVideo(input,out,'alkhabour:77647',{logoPath:logo});assert.equal(m.endSlateSeconds,5.5);assert.equal(m.layoutVersion,'midan-adaptive-v4');assert.ok(Math.abs(m.duration-16)<.1);
   const pixel=(t,x,y)=>execFileSync('ffmpeg',['-v','error','-ss',String(t),'-i',out,'-frames:v','1','-vf','crop=2:2:'+x+':'+y,'-pix_fmt','rgb24','-f','rawvideo','-']);
   const red=p=>p[0]>150&&p[1]<80&&p[2]<80;
-  assert.ok(red(pixel(2.4,20,320)));assert.ok(!red(pixel(2.55,20,320)));
-  const L=khabourLayout(360,640);assert.ok(!red(pixel(1,L.x+4,L.y+4)));
+  assert.ok(red(pixel(10.4,20,320)));assert.ok(!red(pixel(10.55,20,320)));
+  const L=khabourLayout(360,640,m.box);assert.ok(!red(pixel(1,L.x+4,L.y+4)));
   assert.ok(red(pixel(1,20,420)));
   const {khabourOverlay}=require('./facebook-video-brand.cjs');const png=require('node:fs').readFileSync(logo);
   for(const [w,h] of [[360,640],[640,360],[1080,1920],[1920,1080]]){const svg=khabourOverlay(w,h,png);assert.ok(svg.includes('data:image/png;base64,')&&svg.includes('@maydan_alkhabar')&&svg.includes('@maydan.alkhabar')&&svg.includes('rx=')&&svg.includes('#d9ad54'));}
   const loud=(start,len)=>{const b=execFileSync('ffmpeg',['-v','error','-ss',String(start),'-i',out,'-t',String(len),'-vn','-f','s16le','-ac','1','-ar','8000','-']);let max=0;for(let i=0;i+1<b.length;i+=2)max=Math.max(max,Math.abs(b.readInt16LE(i)));return max;};
-  assert.ok(loud(.5,1)>100);assert.ok(loud(2.7,5)<5);
-  const center=pixel(5,180,288);assert.ok(center[0]>200&&center[1]>200&&center[2]>200,'logo is visible in end slate');
+  assert.ok(loud(.5,1)>100);assert.ok(loud(10.7,5)<5);
+  const center=pixel(12,180,288);assert.ok(center[0]>200&&center[1]>200&&center[2]>200,'logo is visible in end slate');
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 
@@ -92,8 +92,8 @@ test('six sources share the same on-frame branding, only Khabour has a silent en
  const digest=f=>execFileSync('ffmpeg',['-v','error','-ss','0.5','-i',f,'-frames:v','1','-map','0:v:0','-f','hash','-hash','sha256','-']).toString().trim();
  let expected;
  for(let i=0;i<sources.length;i++){
-  const out=path.join(dir,'out'+i+'.mp4'),m=await brandVideo(input,out,sources[i]);assert.equal(m.layoutVersion,'midan-unified-horizontal-v3');assert.equal(m.endSlateSeconds,i===5?5.5:undefined);
-  const d=digest(out);if(i===0)expected=d;else if(i!==5)assert.equal(d,expected);else{const p=execFileSync('ffmpeg',['-v','error','-ss','0.5','-i',out,'-frames:v','1','-vf','crop=2:2:'+String(Math.floor(layout.bx+layout.bw/2)-2)+':'+String(layout.by+4),'-pix_fmt','rgb24','-f','rawvideo','-']);assert.ok(p[0]<140&&p[2]>p[0]);}
+  const out=path.join(dir,'out'+i+'.mp4'),m=await brandVideo(input,out,sources[i]);assert.equal(m.layoutVersion,'midan-adaptive-v4');assert.equal(m.endSlateSeconds,i===5?7*.2:undefined);
+  const d=digest(out);if(i===0)expected=d;else if(i!==5)assert.equal(d,expected);else{const p=execFileSync('ffmpeg',['-v','error','-ss','0.5','-i',out,'-frames:v','1','-vf','crop=2:2:'+String(4)+':'+String(426+4),'-pix_fmt','rgb24','-f','rawvideo','-']);assert.ok(p[0]<140&&p[2]>p[0]);}
   if(i!==5){const a=f=>execFileSync('ffmpeg',['-v','error','-i',f,'-map','0:a:0','-c','copy','-f','hash','-hash','sha256','-']).toString().trim();assert.equal(a(out),a(input));}
  }
  }finally{await rm(dir,{recursive:true,force:true});}

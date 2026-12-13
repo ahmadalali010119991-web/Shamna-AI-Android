@@ -14,8 +14,9 @@ function reply(res,status,code){if(!res.headersSent)res.writeHead(status,{'conte
 function handler(key){
  let busy=false;const seen=new Map(),jobs=new Map();
  const ttl=30*60*1000;
- async function clean(){for(const [id,j] of jobs){if(j.state!=='processing'&&Date.now()-j.updated>ttl){jobs.delete(id);await fsp.rm(j.dir,{recursive:true,force:true}).catch(()=>{})}}}
- async function render(j){try{const result=await run(process.execPath,[__filename,j.group?'--group':'--child',j.input,j.output,j.source,j.hash],{timeout:270000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:j.dir,LANG:'C.UTF-8'}});j.meta=JSON.parse(result.stdout);j.size=(await fsp.stat(j.output)).size;if(j.size<64||j.size>OUT_MAX||j.meta.original?.sha256!==j.hash||j.meta.branded?.bytes!==j.size)throw Error('output_invalid');j.state='ready';console.info(JSON.stringify({event:'facebook_video_ready',bytes:j.size}));}catch(e){j.state='failed';console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));}finally{j.updated=Date.now();await fsp.rm(j.input,{force:true}).catch(()=>{});busy=false;}}
+ async function clean(){for(const [id,j] of jobs){if(j.state!=='processing'&&Date.now()-j.updated>(j.state==='failed'?60000:ttl)){jobs.delete(id);await fsp.rm(j.dir,{recursive:true,force:true}).catch(()=>{})}}}
+ const cleanup=setInterval(()=>clean().catch(()=>{}),60000);cleanup.unref();
+ async function render(j){try{const result=await run(process.execPath,[__filename,j.group?'--group':'--child',j.input,j.output,j.source,j.hash],{timeout:270000,maxBuffer:32768,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:j.dir,LANG:'C.UTF-8'}});j.meta=JSON.parse(result.stdout);j.size=(await fsp.stat(j.output)).size;if(j.size<64||j.size>OUT_MAX||j.meta.original?.sha256!==j.hash||j.meta.branded?.bytes!==j.size)throw Error('output_invalid');j.state='ready';console.info(JSON.stringify({event:'facebook_video_ready',bytes:j.size,layout:j.meta.branded.layoutVersion,elapsedMs:Date.now()-j.updated,detected:j.meta.branded.box?.hits}));}catch(e){j.state='failed';console.info(JSON.stringify({event:'facebook_video_failed',kind:e?.killed?'timeout':'processing'}));}finally{j.updated=Date.now();await fsp.rm(j.input,{force:true}).catch(()=>{});busy=false;}}
  async function sendReady(j,res){res.writeHead(200,{'content-type':'video/mp4','content-length':j.size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(j.meta)).toString('base64url')});await pipeline(fs.createReadStream(j.output),res);}
  return async function(req,res){
   if(req.method!=='POST'||req.url!==ROUTE)return reply(res,404,'not_found');
@@ -23,9 +24,9 @@ function handler(key){
   if(typeof key!=='string'||key.length<32||typeof source!=='string'||!sourcePolicy(source).allowed||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof time!=='string'||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(length)||length<64||length>MAX||!['video/mp4','application/x-midan-video-group'].includes(req.headers['content-type'])||!same(sig,signed(key,source,hash,time,nonce,length))){req.resume();return reply(res,403,'not_authorized');}
   for(const [n,t] of seen)if(Date.now()-t>300000)seen.delete(n);
   if(seen.has(nonce)){req.resume();return reply(res,409,'replay');}
-  const group=req.headers['content-type']==='application/x-midan-video-group',asynchronous=req.headers['x-midan-async']==='1',id=source+':'+hash+(group?':group':'');if(group&&!asynchronous){req.resume();return reply(res,400,'group_requires_async');}await clean();
+  const group=req.headers['content-type']==='application/x-midan-video-group',asynchronous=req.headers['x-midan-async']==='1',id=source+':'+hash+(group?':group':'');if(group){req.resume();return reply(res,422,'multiple_video_attachments_unsupported');}await clean();
   if(asynchronous){const j=jobs.get(id);if(j){seen.set(nonce,Date.now());req.resume();if(j.state==='processing')return reply(res,202,'processing');if(j.state==='failed')return reply(res,422,'processing_failed');try{return await sendReady(j,res)}catch{res.destroy();return}}}
-  if(busy||seen.size>=256||asynchronous&&jobs.size>=8){req.resume();return reply(res,503,'busy');}
+  if(busy||seen.size>=256||asynchronous&&jobs.size>=8){res.setHeader('Retry-After','60');req.resume();return reply(res,503,'busy');}
   busy=true;seen.set(nonce,Date.now());let dir;console.info(JSON.stringify({event:'facebook_video_request',bytes:length}));
   try{
    dir=await fsp.mkdtemp(path.join(os.tmpdir(),'midan-fb-http-'));
