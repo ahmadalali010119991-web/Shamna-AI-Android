@@ -22,7 +22,7 @@ function overlaySvg(w,h){
 }
 function probe(file){return JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{timeout:15000,maxBuffer:1024*1024}));}
 async function sha256(file){const h=crypto.createHash('sha256');for await(const chunk of fs.createReadStream(file))h.update(chunk);return h.digest('hex');}
-async function brandVideo(input,output,key,{timeout=240000}={}){
+async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024}={}){
  if(!sourcePolicy(key).allowed)throw Error('source_not_allowed');
  if(path.resolve(input)===path.resolve(output)||fs.existsSync(output))throw Error('output_must_be_new');
  const before=probe(input),v=before.streams.find(x=>x.codec_type==='video'&&!x.disposition?.attached_pic);
@@ -32,7 +32,8 @@ async function brandVideo(input,output,key,{timeout=240000}={}){
  if(ow<120||oh<120||ow*oh>4096*4096)throw Error('unsupported_dimensions');
  const seconds=Number(before.format.duration),originalBytes=fs.statSync(input).size;
  const audioBps=before.streams.filter(s=>s.codec_type==='audio').reduce((sum,s)=>sum+(Number(s.bit_rate)||128000),0);
- const budgetBps=Math.floor((22*1024*1024*8/seconds)*.94-audioBps);
+ if(!Number.isSafeInteger(maxBytes)||maxBytes<100000||maxBytes>22*1024*1024)throw Error('invalid_size_budget');
+ const budgetBps=Math.floor((maxBytes*8/seconds)*.94-audioBps);
  const compactK=Math.min(400,Math.floor(budgetBps/1000));
  const hash=await sha256(input),dir=fs.mkdtempSync(path.join(os.tmpdir(),'midan-fb-video-')),overlay=path.join(dir,'overlay.svg'),temp=path.join(dir,'output.mp4');
  let w,h,quality='normal';
@@ -49,9 +50,9 @@ async function brandVideo(input,output,key,{timeout=240000}={}){
  try{
   const started=Date.now();
   // Keep source dimensions and frame rate unless actual size or time budget requires fallback.
-  try{encode(false,Math.max(1000,Math.floor(timeout*.55)));if(fs.statSync(temp).size>22*1024*1024)throw Error('output_size_budget');}
-  catch{quality='compact';encode(true,Math.max(1000,timeout-(Date.now()-started)));}
-  if(fs.statSync(temp).size>24*1024*1024)throw Error('output_size_budget');
+  try{encode(false,originalBytes>12*1024*1024?Math.max(1000,Math.floor(timeout*.55)):Math.max(1000,Math.floor(timeout*.8)));if(fs.statSync(temp).size>maxBytes)throw Error('output_size_budget');}
+  catch(e){if(e.message!=='output_size_budget'&&!(originalBytes>12*1024*1024&&(e.code==='ETIMEDOUT'||e.signal==='SIGTERM')))throw e;quality='compact';encode(true,Math.max(1000,timeout-(Date.now()-started)));}
+  if(fs.statSync(temp).size>Math.min(24*1024*1024,Math.floor(maxBytes*1.09)))throw Error('output_size_budget');
   const after=probe(temp),diff=Math.abs(+after.format.duration-+before.format.duration),audio=x=>x.streams.filter(s=>s.codec_type==='audio').map(s=>s.codec_name).join(',');
   if(!Number.isFinite(diff)||diff>.25||audio(after)!==audio(before)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
   fs.copyFileSync(temp,output,fs.constants.COPYFILE_EXCL);
