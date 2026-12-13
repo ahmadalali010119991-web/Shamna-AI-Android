@@ -12,7 +12,8 @@ if(process.argv.includes('--check-only')){console.log('ciphertext and dependenci
 // Keep the build-only test unchanged; enable the authenticated worker only with an explicit runtime flag.
 const runtimeConfigured=/^[a-f0-9]{64}$/.test(process.env.MIDAN_ARCHIVE_KEY||'')&&typeof process.env.MIDAN_WORKER_KEY==='string'&&Buffer.byteLength(process.env.MIDAN_WORKER_KEY)>=32;
 if(process.env.MIDAN_WORKER_ENABLED==='1'&&runtimeConfigured){
- require('./bootstrap.cjs');
+ require('./facebook-video-http.cjs').gateway({key:process.env.MIDAN_WORKER_KEY,port:Number(process.env.PORT||8080),legacyPort:18081,legacyCommand:process.execPath,legacyArgs:[path.join(__dirname,'bootstrap.cjs')]});
+ console.info('Facebook video endpoint enabled alongside legacy worker');
  return;
 }
 const os=require('node:os');
@@ -32,8 +33,8 @@ function syntheticTest(){
  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
 const synthetic=syntheticTest();
-http.createServer((req,res)=>{
+require('./facebook-video-http.cjs').gateway({key:process.env.MIDAN_WORKER_KEY,port:Number(process.env.PORT||8080),fallback:(req,res)=>{
  const health=req.method==='GET'&&req.url==='/health';
  res.writeHead(health?200:503,{'content-type':'application/json','cache-control':'no-store'});
  res.end(JSON.stringify({ok:false,ready:false,mode:'build-verification-only',archiveVerified:true,dependenciesVerified:true,processingEnabled:false,runtimeConfigured,activationRequested:process.env.MIDAN_WORKER_ENABLED==='1',synthetic}));
-}).listen(Number(process.env.PORT||8080),'0.0.0.0');
+}});
