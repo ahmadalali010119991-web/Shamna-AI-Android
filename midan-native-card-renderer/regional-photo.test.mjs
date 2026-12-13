@@ -31,3 +31,17 @@ test('side statement template uses only the speaker column and fits full text',a
  assert.equal(out.height,1568);
  await assert.rejects(compose({...x,body:'نص '.repeat(700)},image),/overflow/);
 });
+
+test('album identity ignores headline and body, retains photograph, rejects fallback',async()=>{
+ const {regionalCard}=await import('./regional-photo.mjs');
+ const x={source:'alkhabour',url:'https://cdn4.telesco.pe/file/'+'a'.repeat(60)+'.jpg',title:'عنوان أول',cardRole:'identity'};
+ const pic=await sharp({create:{width:800,height:450,channels:3,background:'#baaba0'}}).jpeg().toBuffer();
+ const other=await sharp({create:{width:800,height:450,channels:3,background:'#214563'}}).jpeg().toBuffer();
+ const a=await compose(x,pic),b=await compose({...x,title:'عنوان مختلف',body:'نص مختلف'},pic);
+ assert.deepEqual(a,b);assert.notDeepEqual(a,await compose(x,other));
+ assert.notDeepEqual(a,await compose({...x,cardRole:'cover'},pic));
+ assert.equal((await regionalCard(x,async()=>a)).mode,'album-identity');
+ assert.equal((await regionalCard({...x,cardRole:'cover'},async()=>a)).mode,'album-cover');
+ await assert.rejects(regionalCard(x,async()=>{throw Error('layout')}),/layout/);
+ assert.ok(!valid({...x,cardRole:'unknown'}));
+});
