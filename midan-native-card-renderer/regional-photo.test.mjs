@@ -47,3 +47,18 @@ test('album identity ignores headline and body, retains photograph, rejects fall
  await assert.rejects(regionalCard(x,async()=>{throw Error('layout')}),/layout/);
  assert.ok(!valid({...x,cardRole:'unknown'}));
 });
+
+test('independent gallery family selects three formats and accepts only image data',async()=>{
+ const {galleryTemplate,renderGalleryPhoto,GALLERY_TEMPLATES}=await import('./gallery-templates.mjs');
+ assert.equal(Object.keys(GALLERY_TEMPLATES).length,3);
+ const sizes=[[1000,500,'landscape'],[500,1000,'portrait'],[800,800,'square']];
+ for(const [width,height,format] of sizes){
+  assert.equal(galleryTemplate(width,height).id,'gallery-'+format+'-v1');
+  const photo=await sharp({create:{width,height,channels:3,background:'#bd7650'}}).jpeg().toBuffer();
+  const out=await sharp(await renderGalleryPhoto(photo)).metadata();
+  assert.equal(out.width,1254);assert.equal(out.height,1254);
+ }
+ const photo=await sharp({create:{width:800,height:450,channels:3,background:'#baaba0'}}).jpeg().toBuffer();
+ const x={source:'alkhabour',title:'عنوان الخبر'};
+ assert.deepEqual(await compose(x,photo),await compose({...x,cardRole:'cover'},photo));
+});
