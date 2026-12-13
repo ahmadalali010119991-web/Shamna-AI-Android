@@ -21,7 +21,7 @@ test('preparation, public cross-source duplicate, private exception, and closed 
   };
   const run=(sourceKey,file=input,extra={})=>prepareVideo({input:file,output:path.join(dir,sourceKey.replaceAll(':','-')+'.mp4'),sourceKey,mediaRightsVerified:true,reserve,...extra});
   const first=await run('nahermedia:1');assert.equal(first.state,'prepared');assert.ok((await stat(first.output)).size>0);
-  assert.equal((await run('alkhabour:2')).state,'duplicate_public');
+  assert.equal((await run('euphrats-post:2')).state,'duplicate_public');
   const re=await run('d24net:3',other);assert.equal(re.state,'duplicate_visual');await assert.rejects(stat(path.join(dir,'d24net-3.mp4')));
   assert.equal((await run('private-source99:4')).state,'prepared');assert.equal((await run('private-source99:5')).state,'prepared');
   assert.equal((await run('private-source99:4',input,{output:path.join(dir,'retry.mp4')})).state,'existing_reserved');
@@ -57,4 +57,23 @@ test('branding panels remain inside frame at compact and portrait sizes',()=>{
   const l=overlayLayout(w,h);assert.ok(l.tx>=0&&l.tx+l.tw<=w);assert.ok(l.by>=0&&l.by+l.bh<=h);assert.ok(l.bx+l.bw<=w);assert.ok(l.font>=7);
   const svg=overlaySvg(w,h);assert.ok(svg.includes('@maydan_alkhabar')&&svg.includes('@maydan.alkhabar')&&svg.includes('ميدان الخبر'));assert.ok(svg.includes('font-weight="bold"')&&svg.includes('fill="#ffffff"'));
  }
+});
+
+test('Khabour only: original length, top-right coverage and silent 5.5 second full-frame end slate',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'midan-khabour-test-'));
+ try{
+  const input=path.join(dir,'input.mp4'),out=path.join(dir,'khabour.mp4'),logo=path.join(dir,'logo.png');
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=white:size=128x128','-frames:v','1','-threads','1',logo]);
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=red:size=360x640:rate=20:duration=8','-f','lavfi','-i','sine=frequency=440:duration=8','-c:v','libx264','-threads','1','-c:a','aac','-y',input]);
+  const {brandVideo,khabourLayout}=require('./facebook-video-brand.cjs');
+  const m=await brandVideo(input,out,'alkhabour:77647',{logoPath:logo});assert.equal(m.endSlateSeconds,5.5);assert.ok(Math.abs(m.duration-8)<.1);
+  const pixel=(t,x,y)=>execFileSync('ffmpeg',['-v','error','-ss',String(t),'-i',out,'-frames:v','1','-vf','crop=2:2:'+x+':'+y,'-pix_fmt','rgb24','-f','rawvideo','-']);
+  const red=p=>p[0]>150&&p[1]<80&&p[2]<80;
+  assert.ok(red(pixel(2.4,20,320)));assert.ok(!red(pixel(2.55,20,320)));
+  const L=khabourLayout(360,640);assert.ok(!red(pixel(1,L.x+4,L.y+4)));
+  assert.ok(red(pixel(1,20,420)));
+  const loud=(start,len)=>{const b=execFileSync('ffmpeg',['-v','error','-ss',String(start),'-i',out,'-t',String(len),'-vn','-f','s16le','-ac','1','-ar','8000','-']);let max=0;for(let i=0;i+1<b.length;i+=2)max=Math.max(max,Math.abs(b.readInt16LE(i)));return max;};
+  assert.ok(loud(.5,1)>100);assert.ok(loud(2.7,5)<5);
+  const center=pixel(5,180,288);assert.ok(center[0]>200&&center[1]>200&&center[2]>200,'logo is visible in end slate');
+ }finally{await rm(dir,{recursive:true,force:true});}
 });
