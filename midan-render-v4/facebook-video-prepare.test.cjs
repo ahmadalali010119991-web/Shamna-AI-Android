@@ -30,17 +30,23 @@ test('preparation, public cross-source duplicate, private exception, and closed 
  }finally{await rm(dir,{recursive:true,force:true});}
 });
 
-test('compact derivative reduces HD resolution and preserves audio packets and duration',async()=>{
+test('normal HD quality is retained and compact fallback is used only when size requires it',async()=>{
  const dir=await mkdtemp(path.join(os.tmpdir(),'midan-low-quality-test-'));
  try{
   const input=path.join(dir,'in.mp4'),output=path.join(dir,'out.mp4');
   execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=25:duration=4','-f','lavfi','-i','sine=frequency=440:duration=4','-c:v','libx264','-crf','18','-threads','1','-c:a','aac','-y',input]);
   const {brandVideo}=require('./facebook-video-brand.cjs');
-  const meta=await brandVideo(input,output,'nahermedia:123');
-  assert.equal(meta.width,640);assert.equal(meta.height,360);
+  const normal=path.join(dir,'normal.mp4'),full=await brandVideo(input,normal,'nahermedia:123');
+  assert.equal(full.width,1280);assert.equal(full.height,720);assert.equal(full.quality,'normal');
+  const fps=f=>JSON.parse(execFileSync('ffprobe',['-v','error','-select_streams','v:0','-show_entries','stream=avg_frame_rate','-of','json',f])).streams[0].avg_frame_rate;
+  assert.equal(fps(normal),fps(input));
+  const maxBytes=Math.max(150000,Math.floor(full.bytes*.6));assert.ok(full.bytes>maxBytes);
+  const meta=await brandVideo(input,output,'nahermedia:123',{maxBytes});
+  assert.equal(meta.width,640);assert.equal(meta.height,360);assert.equal(meta.quality,'compact');
+  assert.equal(fps(output),'15/1');
   assert.ok(Math.abs(meta.duration-4)<.25);
   assert.ok((await stat(output)).size<(await stat(input)).size*.6);
   const audioDigest=f=>execFileSync('ffmpeg',['-v','error','-i',f,'-map','0:a:0','-c','copy','-f','hash','-hash','sha256','-']).toString().trim();
-  assert.equal(audioDigest(input),audioDigest(output));
+  assert.equal(audioDigest(input),audioDigest(output));assert.equal(audioDigest(input),audioDigest(normal));
  }finally{await rm(dir,{recursive:true,force:true});}
 });
