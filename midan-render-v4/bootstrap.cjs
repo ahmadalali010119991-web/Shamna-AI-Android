@@ -54,6 +54,8 @@ try{
  archive.fill(0);sealed.fill(0);
  const check=spawnSync('python',['verify_assets.py'],{cwd:root,env,timeout:15000,stdio:'ignore'});
  if(check.status!==0)throw Error('ASSET_INTEGRITY');
+ const logoPath=path.join(os.tmpdir(),'midan-facebook-approved-logo.png');
+ const logoTemp=logoPath+'.'+process.pid;fs.copyFileSync(path.join(root,'assets','midan_logo.png'),logoTemp,fs.constants.COPYFILE_EXCL);fs.renameSync(logoTemp,logoPath);
  optimizeVisualEncoder(root);
  console.info('encrypted archive, approved assets and visual encoder verified; starting worker');
  const worker=spawn(process.execPath,['worker-service.cjs'],{cwd:root,env:process.env,stdio:'inherit'});
