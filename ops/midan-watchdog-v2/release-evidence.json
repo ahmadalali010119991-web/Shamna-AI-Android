@@ -1,0 +1,33 @@
+{
+  "production": [
+    {
+      "checked_at": "2026-12-13 10:30:08.763287+00",
+      "reason": "publer_rolling_24h",
+      "confirmed": "31",
+      "unresolved": "5",
+      "release": "2026-12-13T19:27:35.476455+00:00",
+      "pending": "37",
+      "hourly": "0",
+      "daily": "111"
+    }
+  ],
+  "tests": [
+    {
+      "ok": true,
+      "exhausted": false,
+      "full": false,
+      "cooldown": false,
+      "active": false,
+      "hourly": false
+    }
+  ],
+  "deployment": {
+    "v": [
+      {
+        "version_id": "47f5a237-3351-4030-867f-a4b70e29bed0",
+        "percentage": 100
+      }
+    ],
+    "identical": true
+  }
+}

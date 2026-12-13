@@ -2,7 +2,7 @@ async function observeEdge(env){
  const sql=db(env);
  try{const [r]=await sql`select midan_facebook.edge_observe_v2() as mode`;
  if(!r||r.mode==='error')console.log('watchdog edge needs inspection');
- if(r?.mode==='tick_stale'&&env.FB_RECOVERY){
+ if((r?.mode==='tick_stale'||r?.mode==='release_wake')&&env.FB_RECOVERY){
   let outcome='unavailable';
   try{
    const slot=Math.floor(Date.now()/60000);

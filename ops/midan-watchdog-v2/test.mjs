@@ -26,14 +26,14 @@ test('failed watchdog isolated',async()=>{let done=false;let x=await Promise.all
 test('deployment drift aborts',()=>{const publish=(v,expected,put)=>{if(v.length!==1||v[0].version_id!==expected||v[0].percentage!==100)return 'version_changed';return put()};assert.equal(publish([{version_id:'new',percentage:100}],'old',()=>assert.fail()),'version_changed')});
 
 const edgeSource=readFileSync(new URL('./edge.inc',import.meta.url),'utf8');
-for(const mode of ['quota','normal','tick_stale','error','offline','restart']){
+for(const mode of ['quota','normal','tick_stale','error','offline','restart','release_wake']){
  test('edge '+mode,async()=>{
   let wakes=0,logs=[],closed=false;
   const sql=async()=>{if(mode==='offline')throw Error('unavailable');return [{mode:mode==='restart'?'tick_stale':mode}]};
   sql.end=async()=>{closed=true};sql.unsafe=async(q,a)=>logs.push(a[0]);
   const edge=new Function('db','console',edgeSource+';return observeEdge')(()=>sql,{log(){}});
   await edge({FB_RECOVERY:{fetch:async(url,o)=>{assert.equal(url,'https://midan-facebook.internal/internal/tick');assert.equal(o.method,'POST');wakes++;return reply({state:mode==='restart'?'duplicate_tick':'ok'})}}});
-  assert(closed);assert.equal(wakes,['tick_stale','restart'].includes(mode)?1:0);
+  assert(closed);assert.equal(wakes,['tick_stale','restart','release_wake'].includes(mode)?1:0);
   if(wakes)assert.equal(logs[0],mode==='restart'?'already_running':'completed');
  });
 }
