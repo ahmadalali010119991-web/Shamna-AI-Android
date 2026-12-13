@@ -1,5 +1,6 @@
 import {createRequire} from 'node:module';
 import {readFile} from 'node:fs/promises';
+import {renderGalleryPhoto} from './gallery-templates.mjs';
 const require=createRequire(import.meta.url);
 const sharp=require('sharp');
 const {createCanvas,loadImage}=require('@napi-rs/canvas');
@@ -86,7 +87,7 @@ export async function compose(x,bytes){
  const box=await cropBox(x.source,bytes);
  const {statement:isStatement,corner,...rect}=box;
  const crop=await sharp(bytes).extract(rect).png().toBuffer();
- if(x.cardRole==='identity')return identityPhoto(crop,corner);
+ if(x.cardRole==='identity')return renderGalleryPhoto(crop,corner);
  if(isStatement)return statement(x,crop);
  const w=1126,h=535;
  const background=await sharp(crop).resize(w,h).blur(34).modulate({brightness:.54}).png().toBuffer();
@@ -131,25 +132,6 @@ export async function compose(x,bytes){
   }
  }
  if(!layout)throw Error('overflow');
- return sharp(await c.encode('png')).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer();
-}
-// Secondary album image: only the shared brand header/footer and original scene.
-async function identityPhoto(crop,corner){
- const c=createCanvas(1254,1254),g=c.getContext('2d'),brand=await loadImage(await frame());
- g.fillStyle='#061c35';g.fillRect(0,0,1254,1254);
- g.drawImage(brand,0,0,1254,182,0,0,1254,182);
- g.drawImage(brand,0,1114,1254,140,0,1114,1254,140);
- const w=1126,h=880,x=64,y=201;
- const bg=await sharp(crop).resize(w,h).blur(34).modulate({brightness:.54}).png().toBuffer();
- const fg=await sharp(crop).resize(w,h,{fit:'inside'}).png().toBuffer();
- g.drawImage(await loadImage(bg),x,y);
- const img=await loadImage(fg),x0=Math.round(x+(w-img.width)/2),y0=Math.round(y+(h-img.height)/2);
- g.drawImage(img,x0,y0);
- if(corner==='kh'||corner==='nh'||corner==='institution'){
-  const nx=corner==='kh'?.635:corner==='nh'?.797:.965,ny=corner==='kh'?.171:.18;
-  g.fillStyle='#061c35';g.fillRect(x0+Math.floor(nx*img.width),y0,Math.ceil((1-nx)*img.width),Math.ceil(ny*img.height));
- }
- g.strokeStyle='#d9ad54';g.lineWidth=2;g.strokeRect(x-1,y-1,w+2,h+2);
  return sharp(await c.encode('png')).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer();
 }
 function fitBlock(g,text,width,height,largest,smallest){
