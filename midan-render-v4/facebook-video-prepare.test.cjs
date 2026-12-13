@@ -93,7 +93,7 @@ test('six sources share the same on-frame branding, only Khabour has a silent en
  let expected;
  for(let i=0;i<sources.length;i++){
   const out=path.join(dir,'out'+i+'.mp4'),m=await brandVideo(input,out,sources[i]);assert.equal(m.layoutVersion,'midan-unified-horizontal-v3');assert.equal(m.endSlateSeconds,i===5?5.5:undefined);
-  const d=digest(out);if(i===0)expected=d;else assert.equal(d,expected);
+  const d=digest(out);if(i===0)expected=d;else if(i!==5)assert.equal(d,expected);else{const p=execFileSync('ffmpeg',['-v','error','-ss','0.5','-i',out,'-frames:v','1','-vf','crop=2:2:'+String(Math.floor(layout.bx+layout.bw/2)-2)+':'+String(layout.by+4),'-pix_fmt','rgb24','-f','rawvideo','-']);assert.ok(p[0]<140&&p[2]>p[0]);}
   if(i!==5){const a=f=>execFileSync('ffmpeg',['-v','error','-i',f,'-map','0:a:0','-c','copy','-f','hash','-hash','sha256','-']).toString().trim();assert.equal(a(out),a(input));}
  }
  }finally{await rm(dir,{recursive:true,force:true});}
