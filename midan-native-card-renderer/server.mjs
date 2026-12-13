@@ -97,7 +97,7 @@ const server=http.createServer(async(req,res)=>{
    const {regionalCard}=await import('./regional-photo.mjs');
    const {bytes,mode}=await regionalCard(await read(req));
    console.info(JSON.stringify({event:mode==='photo'?'regional_photo_verified':'regional_text_verified',mode}));
-   res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,'X-Card-SHA256':sha(bytes),'X-Card-Engine':'regional-photo-v1','Cache-Control':'no-store'});
+   res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,'X-Card-SHA256':sha(bytes),'X-Card-Engine':'regional-photo-v1','X-Card-Role':mode==='album-identity'?'identity':mode==='album-cover'?'cover':'legacy','Cache-Control':'no-store'});
    return res.end(bytes);
   }catch(e){const reason=['invalid','size','unavailable','layout','overflow','small'].includes(e.message)?e.message:'unavailable';console.info(JSON.stringify({event:'regional_photo_fallback',reason}));return reply(res,422,{error:reason})}finally{busy=false}
  }
