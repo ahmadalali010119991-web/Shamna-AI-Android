@@ -31,10 +31,16 @@ function khabourLayout(w,h){
  const portrait=h>w, x=Math.floor(w*(portrait?.66:.76)), y=Math.floor(h*(portrait?.085:.025)), right=Math.ceil(w*.99), bottom=Math.ceil(h*(portrait?.155:.115));
  return {x,y,width:right-x,height:bottom-y};
 }
-function khabourOverlay(w,h){
- const L=khabourLayout(w,h),font=Math.floor(Math.min(L.height*.53,L.width*.14)),s=Math.min(w,h),pad=Math.max(2,Math.round(s*.008));
- const accountFont=Math.max(8,Math.floor(Math.min(w*.033,h*.038))),aw=Math.ceil(accountFont*13),ay=L.y+L.height+pad;
- return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect x="'+pad+'" y="'+pad+'" width="'+(w-pad*2)+'" height="'+(h-pad*2)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,s*.002)+'"/><rect x="'+L.x+'" y="'+L.y+'" width="'+L.width+'" height="'+L.height+'" fill="#061c35"/><text x="'+(L.x+L.width/2)+'" y="'+(L.y+L.height*.68)+'" font-family="DejaVu Sans" font-size="'+font+'" font-weight="bold" fill="#fff2c8" text-anchor="middle">ميدان الخبر</text><rect x="'+(w-aw-pad*2)+'" y="'+ay+'" width="'+(aw+pad)+'" height="'+(accountFont*3.25)+'" rx="'+pad+'" fill="#061c35"/><text x="'+(w-aw/2-pad*1.5)+'" y="'+(ay+accountFont*1.2)+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+accountFont+'" fill="white">@maydan_alkhabar</text><text x="'+(w-aw/2-pad*1.5)+'" y="'+(ay+accountFont*2.6)+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+accountFont+'" fill="white">@maydan.alkhabar</text></svg>';
+function khabourOverlay(w,h,logo){
+ const L=khabourLayout(w,h),s=Math.min(w,h),pad=Math.max(2,Math.round(s*.008)),g=Math.max(2,Math.round(s*.008));
+ const round=Math.min(g*1.5,L.height*.12),line=Math.max(.6,s*.0015);
+ const logoSize=Math.floor(Math.min(L.height*.68,L.width*.23)),titleFont=Math.max(7,Math.floor(Math.min(L.height*.36,(L.width-logoSize-3*g)/5.8)));
+ const font=Math.max(6,Math.floor(Math.min(s*.031,(L.width-4*g)/11.5))),icoSize=Math.ceil(font*1.04),rh=Math.ceil(font*1.5);
+ const socialH=rh*2+2*g,sy=L.y+L.height+g,ty=L.y+L.height*.61;
+ const lx=L.x+g,ly=L.y+(L.height-logoSize)/2,tx=L.x+logoSize+2*g+(L.width-logoSize-3*g)/2;
+ const icon=(x,y,kind)=>'<g transform="translate('+x+' '+y+') scale('+icoSize/24+')"><circle cx="12" cy="12" r="11" fill="'+(kind==='tg'?'#249bd7':'#1877f2')+'"/>'+(kind==='tg'?'<path fill="#fff" d="M4 11l15-6-3 14-5-4-3 2 1-5 7-5-9 4z"/>':'<path fill="#fff" d="M14 21v-8h3l.5-3H14V8c0-1 .5-1.5 1.6-1.5H18V4h-3c-3 0-4 1.7-4 4v2H8v3h3v8z"/>')+'</g>';
+ const row=(i,kind,handle)=>{const y=sy+g+rh*i;return icon(L.x+g,y+(rh-icoSize)/2,kind)+'<text x="'+(L.x+2*g+icoSize)+'" y="'+(y+rh*.76)+'" font-family="DejaVu Sans" font-weight="bold" font-size="'+font+'" fill="#fff">'+handle+'</text>'};
+ return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect x="'+pad+'" y="'+pad+'" width="'+(w-pad*2)+'" height="'+(h-pad*2)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,s*.002)+'"/><rect x="'+L.x+'" y="'+L.y+'" width="'+L.width+'" height="'+L.height+'" rx="'+round+'" fill="#061c35" stroke="#d9ad54" stroke-width="'+line+'"/><image x="'+lx+'" y="'+ly+'" width="'+logoSize+'" height="'+logoSize+'" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,'+logo.toString('base64')+'"/><text x="'+tx+'" y="'+ty+'" font-family="DejaVu Sans" font-size="'+titleFont+'" font-weight="bold" fill="#fff2c8" text-anchor="middle">ميدان الخبر</text><rect x="'+L.x+'" y="'+sy+'" width="'+L.width+'" height="'+socialH+'" rx="'+round+'" fill="#061c35" fill-opacity=".94" stroke="#d9ad54" stroke-width="'+line+'"/>'+row(0,'tg','@maydan_alkhabar')+row(1,'fb','@maydan.alkhabar')+'</svg>';
 }
 function khabourSlate(w,h,logo){
  const s=Math.min(w,h),size=Math.round(s*.56),x=Math.round((w-size)/2),y=Math.round(h*.45-size/2),font=Math.max(10,Math.round(s*.047));
@@ -64,7 +70,7 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   w=Math.floor(ow*scale/2)*2;h=Math.floor(oh*scale/2)*2;
   if(w<120||h<120)throw Error('unsupported_dimensions');
   if(compact&&compactK<64)throw Error('audio_or_duration_exceeds_size_budget');
-  fs.writeFileSync(overlay,khabour?khabourOverlay(w,h):overlaySvg(w,h));fs.rmSync(temp,{force:true});
+  fs.writeFileSync(overlay,khabour?khabourOverlay(w,h,logo):overlaySvg(w,h));fs.rmSync(temp,{force:true});
   const L=overlayLayout(w,h);const roi=(x,y,rw,rh)=>',addroi=x='+x+':y='+y+':w='+rw+':h='+rh+':qoffset=-1/4';
   let filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(L.tx,L.pad,L.tw,L.th)+roi(L.bx,L.by,L.bw,L.bh)+'[out]';
   const slate=path.join(dir,'end.svg');if(khabour){fs.writeFileSync(slate,khabourSlate(w,h,logo));const K=khabourLayout(w,h);filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(K.x,K.y,K.width,K.height)+'[branded];[branded][2:v]overlay=enable=\'gte(t,'+endAt+')\':eof_action=repeat:repeatlast=1[out]';}
@@ -80,7 +86,7 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   const after=probe(temp),diff=Math.abs(+after.format.duration-+before.format.duration),audio=x=>x.streams.filter(s=>s.codec_type==='audio').map(s=>s.codec_name).join(',');
   if(!Number.isFinite(diff)||diff>.25||(!khabour&&audio(after)!==audio(before))||(khabour&&after.streams.filter(s=>s.codec_type==='audio').length!==before.streams.filter(s=>s.codec_type==='audio').length)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
   fs.copyFileSync(temp,output,fs.constants.COPYFILE_EXCL);
-  return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,quality,...(khabour?{brandingVersion:'khabour-end-v1',endSlateSeconds:5.5}:{}),bytes:fs.statSync(output).size};
+  return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,quality,...(khabour?{brandingVersion:'khabour-end-v1',layoutVersion:'khabour-compact-v2',endSlateSeconds:5.5}:{}),bytes:fs.statSync(output).size};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
 module.exports={sourcePolicy,dedupKey,overlayLayout,overlaySvg,khabourLayout,khabourOverlay,khabourSlate,brandVideo};
