@@ -1,0 +1,82 @@
+[
+  [
+    [
+      "index.mjs",
+      "[audit(env,slot),readiness(env,event)]",
+      "[audit(env,slot),readiness(env,event),observeEdge(env)]"
+    ],
+    [
+      "index.mjs",
+      "async function readiness(env,event)",
+      "async function observeEdge(env){\n const sql=db(env);\n try{const [r]=await sql`select midan_facebook.edge_observe_v2() as mode`;\n if(!r||r.mode==='error'||r.mode==='tick_stale')console.log('watchdog edge needs inspection');\n }catch{console.log('watchdog edge unavailable')}finally{await sql.end({timeout:1}).catch(()=>{})}\n}\nasync function readiness(env,event)"
+    ]
+  ],
+  [
+    [
+      "worker.mjs",
+      "and (checks<3 or provider in ('zernio','publer')) order by next_check",
+      "and (checks<3 or (provider in ('zernio','publer') and checks<96)) order by next_check"
+    ],
+    [
+      "worker.mjs",
+      "when checks<3 then interval '5 minutes' else interval '15 minutes' end where message_id=$1 and state='submitted' and checks=$2 and next_check<=now() returning checks\",[r.message_id,r.checks]",
+      "when checks<3 then interval '5 minutes' when checks<16 then interval '15 minutes' when checks<48 then interval '1 hour' else interval '4 hours' end where message_id=$1 and state='submitted' and checks=$2 and next_check<=now() and attempt=$3::uuid and provider_id=$4 returning checks\",[r.message_id,r.checks,r.attempt,r.provider_id]"
+    ],
+    [
+      "worker.mjs",
+      "where message_id=$5 and attempt=$6::uuid\",[state,diagnostic",
+      "where message_id=$5 and attempt=$6::uuid and state in ('preparing','sending','submitted') and external_url is null\",[state,diagnostic"
+    ],
+    [
+      "worker.mjs",
+      "where provider in ('zernio','publer') and state='preparing' and lease_until<now()",
+      "where provider in ('zernio','publer') and studio_attempts<12 and state='preparing' and lease_until<now()"
+    ],
+    [
+      "worker.mjs",
+      "and studio_attempts between 1 and 5",
+      "and studio_attempts between 1 and 5 and provider_id is null and external_url is null"
+    ],
+    [
+      "worker.mjs",
+      "if(['zernio','publer'].includes(r.provider)&&(['temporary'",
+      "if(r.studioAttempts<12&&['zernio','publer'].includes(r.provider)&&(['temporary'"
+    ],
+    [
+      "worker.mjs",
+      "available.publerConfigured=Boolean(env.PUBLER_API_KEY)&&!(publerState==='initial_unready'&&usage.publer_total===0);",
+      "available.publerConfigured=true;"
+    ],
+    [
+      "worker.mjs",
+      "if(usage.daily>=c.page_daily_limit)return null;",
+      "if(usage.daily>=Math.min(250,c.page_daily_limit)||usage.page_hour>=25)return null;"
+    ]
+  ],
+  [
+    [
+      "index.mjs",
+      "if(!r||r.mode==='error'||r.mode==='tick_stale')console.log('watchdog edge needs inspection');",
+      "if(!r||r.mode==='error')console.log('watchdog edge needs inspection');\n if(r?.mode==='tick_stale'&&env.FB_RECOVERY){\n  let outcome='unavailable';\n  try{\n   const slot=Math.floor(Date.now()/60000);\n   const res=await env.FB_RECOVERY.fetch('https://midan-facebook.internal/internal/tick',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot}),signal:AbortSignal.timeout(26000)});\n   if(res.ok){const v=await res.json();outcome=v.state==='duplicate_tick'?'already_running':v.state==='ok'?'completed':'deferred'}\n   else await res.body?.cancel();\n  }catch{}\n  await sql.unsafe(\"select midan_facebook.observe_recovery_v2($1)\",[outcome]);\n }"
+    ]
+  ],
+  [
+    [
+      "worker.mjs",
+      "const publerState=await publerRouteState(env);",
+      "const publerState=await publerRouteState(env);\n   if(eventMessageId===null&&Math.floor(Date.now()/60000)%5===0){\n    try{\n     const rec=JSON.parse(await env.STUDIO_CACHE.get('midan-publer-credential-probe-v1')||'null');\n     const age=Date.now()-Date.parse(rec?.checkedAt);\n     const denied=rec?.ok===false&&[401,403].includes(rec?.status);\n     if(age>=0&&age<(denied?300000:3600000)&&(denied||rec?.ok===true))\n       await q(sql,\"select midan_facebook.observe_access_v2($1::boolean)\",[denied]);\n    }catch{console.log('credential observation deferred')}\n   }"
+    ]
+  ],
+  [
+    [
+      "index.mjs",
+      "import {scheduledFacebookPhoto}",
+      "import {postgres as alertPostgres} from './pg.mjs';\nasync function notifyAccess(env,send=fetch){\n const id=env.MIDAN_PRIVATE_ALERT_ID;\n if(!/^[1-9][0-9]{4,15}$/.test(id||'')||!env.TELEGRAM_BOT_TOKEN||!env.SENDER_DB)return;\n const sql=alertPostgres(env.SENDER_DB.connectionString,{max:1,fetch_types:false,prepare:false,connect_timeout:4,idle_timeout:3});\n try{\n  const [r]=await sql.unsafe('select midan_facebook.reserve_alert_v2() as send');\n  if(r?.send!==true)return;\n  const bot=async(method,params)=>{const res=await send('https://api.telegram.org/bot'+env.TELEGRAM_BOT_TOKEN+'/'+method,{method:'POST',redirect:'error',signal:AbortSignal.timeout(6000),headers:{'Content-Type':'application/json'},body:JSON.stringify(params)});if(!res.ok)return null;const data=await res.json();return data.ok?data.result:null};\n  const chat=await bot('getChat',{chat_id:id});\n  if(chat?.type!=='private'||String(chat.id)!==id)return;\n  const m=await bot('sendMessage',{chat_id:id,protect_content:true,text:'ميدان الخبر | يتكرر رفض صلاحيات Publer منذ أكثر من عشرين دقيقة. يرجى مراجعة صلاحيات الحساب والربط. حُفظت الأخبار المنتظرة.'});\n  if(m?.chat?.type==='private'&&String(m.chat.id)===id&&m.message_id)await sql.unsafe('select midan_facebook.mark_alert_v2()');\n }finally{await sql.end({timeout:1}).catch(()=>{})}\n}\nimport {scheduledFacebookPhoto}"
+    ],
+    [
+      "index.mjs",
+      "  async scheduled(controller,env,ctx) {",
+      "  async scheduled(controller,env,ctx) {\n    if(env.MIDAN_PRIVATE_ALERT_ID&&Math.floor(controller.scheduledTime/60000)%5===2)ctx.waitUntil(notifyAccess(env).catch(()=>console.log('private alert unavailable')));"
+    ]
+  ]
+]

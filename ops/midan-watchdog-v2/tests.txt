@@ -1,0 +1,39 @@
+✔ 429 (4.140815ms)
+✔ 503 (0.435676ms)
+✔ timeout (0.225915ms)
+✔ lost receipt (1.329689ms)
+✔ independent outage only (0.456186ms)
+✔ limits and cooldown stop both routes (0.194759ms)
+✔ failed media (0.359403ms)
+✔ 30 images retained (0.156031ms)
+✔ valid (2.077618ms)
+✔ no receipt (1.944732ms)
+✔ wrong text (1.145688ms)
+✔ wrong page (0.748479ms)
+✔ ambiguous (0.463477ms)
+✔ missing media (0.543425ms)
+✔ db unavailable (0.440503ms)
+✔ concurrent polls and restart (0.457478ms)
+✔ expired send fenced (0.100469ms)
+✔ bounded polling and media retry (0.14147ms)
+✔ failed watchdog isolated (0.157183ms)
+✔ deployment drift aborts (0.117995ms)
+✔ edge quota (0.346052ms)
+✔ edge normal (0.248248ms)
+✔ edge tick_stale (0.443687ms)
+✔ edge error (0.223592ms)
+✔ edge offline (0.252253ms)
+✔ edge restart (0.356328ms)
+✔ alert no recipient (0.344441ms)
+✔ alert public (0.253296ms)
+✔ alert channel (0.436888ms)
+✔ alert mismatch (0.264332ms)
+✔ alert private (0.408666ms)
+ℹ tests 31
+ℹ suites 0
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 150.084231

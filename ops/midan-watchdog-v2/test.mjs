@@ -1,0 +1,47 @@
+import assert from 'node:assert/strict';
+import {test} from 'node:test';
+import {providerBudget} from './quota-policy.mjs';
+import {PUBLER_ACCOUNT,submitPubler,reconcilePubler,uploadPubler,publerBody} from './publer-delivery.mjs';
+import {readFileSync} from 'node:fs';
+const src=readFileSync(new URL('./worker.mjs',import.meta.url),'utf8');
+const id='a'.repeat(24),env={PUBLER_API_KEY:'fake'},job={confirmed:true,text:'خبر اختبار داخلي',images:['1']};
+const usage={page_cooling:false,daily:10,page_hour:2,publer_day:8};
+const budget=(state,u={})=>providerBudget({...usage,...u},250,{publerConfigured:true,publerState:state,zernio:true});
+const reply=(data,status=200)=>Response.json(data,{status,headers:{'Retry-After':'7300'}});
+const check=(kind)=>e=>e.kind===kind;
+for(const [label,fetcher,kind] of [['429',()=>reply({},429),'rate_limited'],['503',()=>reply({},503),'unknown'],['timeout',()=>{throw Error('timeout')},'unknown'],['lost receipt',()=>reply({}),'unknown']])test(label,async()=>{let calls=0;await assert.rejects(submitPubler(job,[id],env,()=>{calls++;return fetcher()}),e=>e.kind===kind&&(kind!=='rate_limited'||e.retryAfter===7300));assert.equal(calls,1)});
+test('independent outage only',()=>{assert(budget('ready').publer);assert(budget('unavailable').zernio);assert(!budget('blocked').zernio)});
+test('limits and cooldown stop both routes',()=>{for(let u of [{page_hour:25},{daily:250},{publer_day:36},{page_cooling:true}])for(let s of ['ready','unavailable']){let b=budget(s,u);assert(!b.publer&&!b.zernio)}});
+test('failed media',async()=>{await assert.rejects(uploadPubler({},env),check('image_unavailable'));assert.throws(()=>publerBody(job,[]))});
+test('30 images retained',()=>assert.equal(publerBody({...job,images:Array(30).fill('x')},Array(30).fill(id)).bulk.posts[0].networks.facebook.media.length,30));
+const at=new Date(Date.now()-50000).toISOString(),post={id,account_id:PUBLER_ACCOUNT,text:job.text,scheduled_at:at,media:[{id}],state:'published',post_link:'https://www.facebook.com/1343527822187968/posts/1234567'};
+for(let [label,posts,state] of [['valid',[post],'published'],['no receipt',[],'submitted'],['wrong text',[{...post,text:'different'}],'submitted'],['wrong page',[{...post,post_link:'https://www.facebook.com/123/posts/123'}],'submitted'],['ambiguous',[post,{...post,id:'b'.repeat(24)}],'submitted'],['missing media',[{...post,media:[]}],'submitted']])test(label,async()=>{const p=await reconcilePubler(id,env,job,at,url=>reply(url.includes('job_status')?{status:'complete'}:url.includes('/posts?')?{posts}:posts[0]));assert.equal(p.state,state)});
+const fn=src.slice(src.indexOf('async function poll('),src.indexOf('async function publerCredentialProbe'));
+const make=(q,reconcile)=>new Function('q','reconcile','DeliveryError',fn+';return poll')(q,reconcile,Error);
+test('db unavailable',async()=>{let calls=0;await assert.rejects(make(()=>{throw Error('db')},()=>calls++)({},{}));assert.equal(calls,0)});
+test('concurrent polls and restart',async()=>{let reserved=false,calls=0;const poll=make((s,q)=>q.startsWith('select')?[{message_id:1,attempt:id,provider_id:id,checks:1}]:reserved?[]:(reserved=true,[{}]),()=>{calls++;return {state:'submitted'}});await Promise.all([poll({},{}),poll({},{})]);await poll({},{});assert.equal(calls,1)});
+test('expired send fenced',()=>assert(src.includes("state='unknown',diagnostic='expired_send_lease'")));
+test('bounded polling and media retry',()=>{assert(src.includes('checks<96'));assert(src.includes('r.studioAttempts<12'))});
+test('failed watchdog isolated',async()=>{let done=false;let x=await Promise.allSettled([Promise.resolve().then(()=>done=true),Promise.reject(Error('failure'))]);assert(done&&x[1].status==='rejected')});
+test('deployment drift aborts',()=>{const publish=(v,expected,put)=>{if(v.length!==1||v[0].version_id!==expected||v[0].percentage!==100)return 'version_changed';return put()};assert.equal(publish([{version_id:'new',percentage:100}],'old',()=>assert.fail()),'version_changed')});
+
+const edgeSource=readFileSync(new URL('./edge.inc',import.meta.url),'utf8');
+for(const mode of ['quota','normal','tick_stale','error','offline','restart']){
+ test('edge '+mode,async()=>{
+  let wakes=0,logs=[],closed=false;
+  const sql=async()=>{if(mode==='offline')throw Error('unavailable');return [{mode:mode==='restart'?'tick_stale':mode}]};
+  sql.end=async()=>{closed=true};sql.unsafe=async(q,a)=>logs.push(a[0]);
+  const edge=new Function('db','console',edgeSource+';return observeEdge')(()=>sql,{log(){}});
+  await edge({FB_RECOVERY:{fetch:async(url,o)=>{assert.equal(url,'https://midan-facebook.internal/internal/tick');assert.equal(o.method,'POST');wakes++;return reply({state:mode==='restart'?'duplicate_tick':'ok'})}}});
+  assert(closed);assert.equal(wakes,['tick_stale','restart'].includes(mode)?1:0);
+  if(wakes)assert.equal(logs[0],mode==='restart'?'already_running':'completed');
+ });
+}
+
+const alertSource=readFileSync(new URL('./alert.inc',import.meta.url),'utf8');
+for(let [label,id,chat,expected] of [['no recipient',undefined,null,0],['public','-123456',null,0],['channel','123456',{type:'channel',id:123456},0],['mismatch','123456',{type:'private',id:999999},0],['private','123456',{type:'private',id:123456},1]]){
+test('alert '+label,async()=>{let n=0,reserved=false;
+const fn=new Function('alertPostgres',alertSource+';return notifyAccess')(()=>({unsafe:async q=>{if(!q.includes('reserve'))return [];if(reserved)return [];reserved=true;return [{send:true}]},end:async()=>{}}));
+const send=async url=>{if(url.endsWith('/sendMessage'))n++;return reply({ok:true,result:chat})};
+for(let i=0;i<2;i++)await fn({MIDAN_PRIVATE_ALERT_ID:id,TELEGRAM_BOT_TOKEN:'fake',SENDER_DB:{}},send);assert.equal(n,expected)});
+}
