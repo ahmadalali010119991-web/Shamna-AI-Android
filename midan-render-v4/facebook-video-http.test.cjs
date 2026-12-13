@@ -25,6 +25,13 @@ test('authenticated HTTP processing, replay guard, legacy route preservation',as
   let cached;for(let i=0;i<100;i++){await new Promise(r=>setTimeout(r,100));const x=await asyncPost();if(x.status===200){cached=x;break}assert.equal(x.status,202);await x.text();}
   assert.ok(cached,'asynchronous output became available');
   const out=Buffer.from(await cached.arrayBuffer());const info=JSON.parse(Buffer.from(cached.headers.get('x-midan-video-metadata'),'base64url'));assert.equal(info.outputSha256,crypto.createHash('sha256').update(out).digest('hex'));assert.equal(info.original.sha256,hash);
+  const originalPost=(auth=true)=>{const t=String(Date.now()),n=crypto.randomBytes(16).toString('hex');return post({...headers,'x-request-time':t,'x-request-nonce':n,'x-request-signature':signed(key,source,hash,t,n,bytes.length,auth),'x-midan-async':'1','x-midan-mode':'original-v1'})};
+  const deny=await originalPost(false);assert.equal(deny.status,403);await deny.text();
+  let original;
+  for(let i=0;i<100;i++){const x=await originalPost();if(x.status===200){original=x;break}assert.equal(x.status,202);await x.text();await new Promise(r=>setTimeout(r,100))}
+  assert.ok(original);assert.equal(JSON.parse(Buffer.from(original.headers.get('x-midan-video-metadata'),'base64url')).branded.layoutVersion,'original-v1');
+  assert.deepEqual(Buffer.from(await original.arrayBuffer()),bytes);
+  const after=await asyncPost();assert.equal(after.status,200);assert.deepEqual(Buffer.from(await after.arrayBuffer()),out);
   const second=path.join(dir,'second.mp4');execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','color=red:size=240x320:rate=25:duration=2','-f','lavfi','-i','sine=frequency=880:duration=2','-c:v','libx264','-threads','1','-c:a','aac','-y',second]);
   const clips=[bytes,await fs.readFile(second)],head=Buffer.alloc(8);head.write('MDV1');head.writeUInt32BE(clips.length,4);const ordered=clips.map(b=>{const h=Buffer.alloc(36);h.writeUInt32BE(b.length);crypto.createHash('sha256').update(b).digest().copy(h,4);return Buffer.concat([h,b])});const pack=Buffer.concat([head,...ordered]),groupHash=crypto.createHash('sha256').update(pack).digest('hex');
   const groupPost=()=>{const t=String(Date.now()),n=crypto.randomBytes(16).toString('hex');return fetch(base+ROUTE,{method:'POST',headers:{...headers,'content-type':'application/x-midan-video-group','content-length':String(pack.length),'x-original-sha256':groupHash,'x-request-time':t,'x-request-nonce':n,'x-request-signature':signed(key,source,groupHash,t,n,pack.length),'x-midan-async':'1'},body:pack})};
