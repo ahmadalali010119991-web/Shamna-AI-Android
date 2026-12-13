@@ -26,9 +26,24 @@ function overlaySvg(w,h){
  const label=(str,y)=>'<text x="'+x+'" y="'+y+'" font-family="DejaVu Sans" font-size="'+font+'" font-weight="bold" fill="#ffffff">'+str+'</text>';
  return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'"><rect x="'+pad/2+'" y="'+pad/2+'" width="'+(w-pad)+'" height="'+(h-pad)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,Math.min(w,h)*.002)+'"/><rect x="'+tx+'" y="'+pad+'" width="'+tw+'" height="'+th+'" rx="'+gap+'" fill="#061c35" stroke="#d9ad54"/><text x="'+(tx+tw/2)+'" y="'+(pad+gap+Math.round(rh*.78))+'" text-anchor="middle" font-family="DejaVu Sans" font-size="'+font*1.2+'" font-weight="bold" fill="#fff2c8">ميدان الخبر</text><rect x="'+bx+'" y="'+by+'" width="'+bw+'" height="'+bh+'" rx="'+gap+'" fill="#061c35" stroke="#d9ad54"/>'+ico(bx+gap,y1,'tg')+label('@maydan_alkhabar',y1)+ico(bx+gap,y2,'fb')+label('@maydan.alkhabar',y2)+'</svg>';
 }
+
+function khabourLayout(w,h){
+ const portrait=h>w, x=Math.floor(w*(portrait?.66:.76)), y=Math.floor(h*(portrait?.085:.025)), right=Math.ceil(w*.99), bottom=Math.ceil(h*(portrait?.155:.115));
+ return {x,y,width:right-x,height:bottom-y};
+}
+function khabourOverlay(w,h){
+ const L=khabourLayout(w,h),font=Math.floor(Math.min(L.height*.53,L.width*.14)),s=Math.min(w,h),pad=Math.max(2,Math.round(s*.008));
+ const accountFont=Math.max(8,Math.floor(Math.min(w*.033,h*.038))),aw=Math.ceil(accountFont*13),ay=L.y+L.height+pad;
+ return '<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'"><rect x="'+pad+'" y="'+pad+'" width="'+(w-pad*2)+'" height="'+(h-pad*2)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,s*.002)+'"/><rect x="'+L.x+'" y="'+L.y+'" width="'+L.width+'" height="'+L.height+'" fill="#061c35"/><text x="'+(L.x+L.width/2)+'" y="'+(L.y+L.height*.68)+'" font-family="DejaVu Sans" font-size="'+font+'" font-weight="bold" fill="#fff2c8" text-anchor="middle">ميدان الخبر</text><rect x="'+(w-aw-pad*2)+'" y="'+ay+'" width="'+(aw+pad)+'" height="'+(accountFont*3.25)+'" rx="'+pad+'" fill="#061c35"/><text x="'+(w-aw/2-pad*1.5)+'" y="'+(ay+accountFont*1.2)+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+accountFont+'" fill="white">@maydan_alkhabar</text><text x="'+(w-aw/2-pad*1.5)+'" y="'+(ay+accountFont*2.6)+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+accountFont+'" fill="white">@maydan.alkhabar</text></svg>';
+}
+function khabourSlate(w,h,logo){
+ const s=Math.min(w,h),size=Math.round(s*.56),x=Math.round((w-size)/2),y=Math.round(h*.45-size/2),font=Math.max(10,Math.round(s*.047));
+ return '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="'+w+'" height="'+h+'"><rect width="'+w+'" height="'+h+'" fill="#061c35"/><rect x="'+s*.025+'" y="'+s*.025+'" width="'+(w-s*.05)+'" height="'+(h-s*.05)+'" fill="none" stroke="#d9ad54" stroke-width="'+Math.max(1,s*.003)+'"/><image x="'+x+'" y="'+y+'" width="'+size+'" height="'+size+'" preserveAspectRatio="xMidYMid meet" xlink:href="data:image/png;base64,'+logo.toString('base64')+'"/><text x="'+w/2+'" y="'+h*.79+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+font+'" fill="#fff2c8">ميدان الخبر</text><text x="'+w/2+'" y="'+h*.86+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+font*.65+'" fill="white">@maydan_alkhabar</text><text x="'+w/2+'" y="'+h*.91+'" text-anchor="middle" font-family="DejaVu Sans" font-weight="bold" font-size="'+font*.65+'" fill="white">@maydan.alkhabar</text></svg>';
+}
+
 function probe(file){return JSON.parse(execFileSync('ffprobe',['-v','error','-show_streams','-show_format','-of','json',file],{timeout:15000,maxBuffer:1024*1024}));}
 async function sha256(file){const h=crypto.createHash('sha256');for await(const chunk of fs.createReadStream(file))h.update(chunk);return h.digest('hex');}
-async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024}={}){
+async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024,logoPath=path.join('/tmp','midan-facebook-approved-logo.png')}={}){
  if(!sourcePolicy(key).allowed)throw Error('source_not_allowed');
  if(path.resolve(input)===path.resolve(output)||fs.existsSync(output))throw Error('output_must_be_new');
  const before=probe(input),v=before.streams.find(x=>x.codec_type==='video'&&!x.disposition?.attached_pic);
@@ -37,6 +52,7 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
  const ow=swap?v.height:v.width,oh=swap?v.width:v.height;
  if(ow<120||oh<120||ow*oh>4096*4096)throw Error('unsupported_dimensions');
  const seconds=Number(before.format.duration),originalBytes=fs.statSync(input).size;
+ const khabour=/^alkhabour:[0-9]+$/.test(key);if(khabour&&seconds<=5.5)throw Error('khabour_clip_too_short');const endAt=(seconds-5.5).toFixed(6);const logo=khabour?fs.readFileSync(logoPath):null;if(khabour&&(!logo||logo.length<64||logo.length>5*1024*1024||logo.subarray(0,8).toString('hex')!=='89504e470d0a1a0a'))throw Error('approved_logo_missing');
  const audioBps=before.streams.filter(s=>s.codec_type==='audio').reduce((sum,s)=>sum+(Number(s.bit_rate)||128000),0);
  if(!Number.isSafeInteger(maxBytes)||maxBytes<100000||maxBytes>22*1024*1024)throw Error('invalid_size_budget');
  const budgetBps=Math.floor((maxBytes*8/seconds)*.94-audioBps);
@@ -48,11 +64,12 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   w=Math.floor(ow*scale/2)*2;h=Math.floor(oh*scale/2)*2;
   if(w<120||h<120)throw Error('unsupported_dimensions');
   if(compact&&compactK<64)throw Error('audio_or_duration_exceeds_size_budget');
-  fs.writeFileSync(overlay,overlaySvg(w,h));fs.rmSync(temp,{force:true});
+  fs.writeFileSync(overlay,khabour?khabourOverlay(w,h):overlaySvg(w,h));fs.rmSync(temp,{force:true});
   const L=overlayLayout(w,h);const roi=(x,y,rw,rh)=>',addroi=x='+x+':y='+y+':w='+rw+':h='+rh+':qoffset=-1/4';
-  const filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(L.tx,L.pad,L.tw,L.th)+roi(L.bx,L.by,L.bw,L.bh)+'[out]';
+  let filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(L.tx,L.pad,L.tw,L.th)+roi(L.bx,L.by,L.bw,L.bh)+'[out]';
+  const slate=path.join(dir,'end.svg');if(khabour){fs.writeFileSync(slate,khabourSlate(w,h,logo));const K=khabourLayout(w,h);filter='[0:'+v.index+']scale='+w+':'+h+(compact?',fps=15':'')+',setsar=1[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(K.x,K.y,K.width,K.height)+'[branded];[branded][2:v]overlay=enable=\'gte(t,'+endAt+')\':eof_action=repeat:repeatlast=1[out]';}
   const rate=compact?['-crf','32','-maxrate',compactK+'k','-bufsize',Math.max(128,compactK*2)+'k']:['-crf','22'];
-  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,'-filter_complex',filter,'-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast',...rate,'-pix_fmt','yuv420p','-c:a','copy','-map_metadata','-1','-movflags','+faststart',temp],{timeout:ms,maxBuffer:1024*1024});
+  execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,...(khabour?['-i',slate]:[]),'-filter_complex',filter,'-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','veryfast',...rate,'-pix_fmt','yuv420p',...(khabour?['-af','volume=0:enable=\'gte(t,'+endAt+')\'','-c:a','aac','-b:a','128k']:['-c:a','copy']),'-map_metadata','-1','-movflags','+faststart',temp],{timeout:ms,maxBuffer:1024*1024});
  };
  try{
   const started=Date.now();
@@ -61,10 +78,10 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   catch(e){if(e.message!=='output_size_budget'&&!(originalBytes>12*1024*1024&&(e.code==='ETIMEDOUT'||e.signal==='SIGTERM')))throw e;quality='compact';encode(true,Math.max(1000,timeout-(Date.now()-started)));}
   if(fs.statSync(temp).size>Math.min(24*1024*1024,Math.floor(maxBytes*1.09)))throw Error('output_size_budget');
   const after=probe(temp),diff=Math.abs(+after.format.duration-+before.format.duration),audio=x=>x.streams.filter(s=>s.codec_type==='audio').map(s=>s.codec_name).join(',');
-  if(!Number.isFinite(diff)||diff>.25||audio(after)!==audio(before)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
+  if(!Number.isFinite(diff)||diff>.25||(!khabour&&audio(after)!==audio(before))||(khabour&&after.streams.filter(s=>s.codec_type==='audio').length!==before.streams.filter(s=>s.codec_type==='audio').length)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
   fs.copyFileSync(temp,output,fs.constants.COPYFILE_EXCL);
-  return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,quality,bytes:fs.statSync(output).size};
+  return {sourceKey:key,originalSha256:hash,dedupKey:dedupKey(key,hash),duration:+after.format.duration,width:w,height:h,quality,...(khabour?{brandingVersion:'khabour-end-v1',endSlateSeconds:5.5}:{}),bytes:fs.statSync(output).size};
  }finally{fs.rmSync(dir,{recursive:true,force:true});}
 }
-module.exports={sourcePolicy,dedupKey,overlayLayout,overlaySvg,brandVideo};
+module.exports={sourcePolicy,dedupKey,overlayLayout,overlaySvg,khabourLayout,khabourOverlay,khabourSlate,brandVideo};
 if(require.main===module){const [input,output,key]=process.argv.slice(2);brandVideo(input,output,key).then(x=>console.log(JSON.stringify(x))).catch(e=>{console.error(e.message);process.exitCode=1});}
