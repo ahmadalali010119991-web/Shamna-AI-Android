@@ -30,8 +30,9 @@ async function mergeGroup(input,output,source,hash){
  }
  // Uniform canvas with no crop, preserve all clips in original order. Audio is
  // normalized to AAC only because independent inputs may use different formats.
- const vertical=meta[0].height>meta[0].width,w=vertical?360:640,h=vertical?640:360;
- const bitrate=Math.min(1500,Math.floor((20*1024*1024*8/duration*.90-96000)/1000));
+ const bitrate=Math.min(4500,Math.floor((20*1024*1024*8/duration*.90-96000)/1000));
+ const scale=bitrate<500?Math.min(1,360/Math.min(meta[0].width,meta[0].height),640/Math.max(meta[0].width,meta[0].height)):1;
+ const w=Math.floor(meta[0].width*scale/2)*2,h=Math.floor(meta[0].height*scale/2)*2;
  if(bitrate<96)throw Error('group_size_budget');
  const parts=[];
  for(let i=0;i<files.length;i++){
