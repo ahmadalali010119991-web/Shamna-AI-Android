@@ -14,7 +14,7 @@ export async function importRegionalClip(env){
   try{
    const u=new URL(url);
    if(u.protocol!=='https:'||u.username||u.password||u.port||!/(^|\.)(telegram-cdn\.org|telesco\.pe|telegram\.org|cdn-telegram\.org)$/i.test(u.hostname))throw Error('invalid_file');
-   const response=await fetch(u.href,{redirect:'manual',signal:AbortSignal.timeout(20000)});
+   const response=await fetch(u.href,{redirect:'manual',signal:AbortSignal.timeout(80000)});
    if(response.status!==200){
     status=[404,429].includes(response.status)?'http_'+response.status:'http_error';
     await response.body?.cancel();
