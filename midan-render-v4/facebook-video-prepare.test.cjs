@@ -50,3 +50,11 @@ test('normal HD quality is retained and compact fallback is used only when size 
   assert.equal(audioDigest(input),audioDigest(output));assert.equal(audioDigest(input),audioDigest(normal));
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('branding panels remain inside frame at compact and portrait sizes',()=>{
+ const {overlayLayout,overlaySvg}=require('./facebook-video-brand.cjs');
+ for(const [w,h] of [[640,360],[360,640],[360,360],[240,426],[120,120],[1920,1080]]){
+  const l=overlayLayout(w,h);assert.ok(l.tx>=0&&l.tx+l.tw<=w);assert.ok(l.by>=0&&l.by+l.bh<=h);assert.ok(l.bx+l.bw<=w);assert.ok(l.font>=7);
+  const svg=overlaySvg(w,h);assert.ok(svg.includes('@maydan_alkhabar')&&svg.includes('@maydan.alkhabar')&&svg.includes('ميدان الخبر'));assert.ok(svg.includes('font-weight="bold"')&&svg.includes('fill="#ffffff"'));
+ }
+});
