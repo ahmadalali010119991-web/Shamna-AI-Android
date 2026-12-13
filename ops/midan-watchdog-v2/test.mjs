@@ -5,7 +5,7 @@ import {PUBLER_ACCOUNT,submitPubler,reconcilePubler,uploadPubler,publerBody} fro
 import {readFileSync} from 'node:fs';
 const src=readFileSync(new URL('./worker.mjs',import.meta.url),'utf8');
 const id='a'.repeat(24),env={PUBLER_API_KEY:'fake'},job={confirmed:true,text:'خبر اختبار داخلي',images:['1']};
-const usage={page_cooling:false,daily:10,page_hour:2,publer_day:8};
+const usage={page_cooling:false,daily:10,page_hour:2,z_hour:2,z_day:8,publer_day:8};
 const budget=(state,u={})=>providerBudget({...usage,...u},250,{publerConfigured:true,publerState:state,zernio:true});
 const reply=(data,status=200)=>Response.json(data,{status,headers:{'Retry-After':'7300'}});
 const check=(kind)=>e=>e.kind===kind;
@@ -13,7 +13,12 @@ for(const [label,fetcher,kind] of [['429',()=>reply({},429),'rate_limited'],['50
 const backup=(u={},state='ready',down=true)=>providerBudget({...usage,...u},250,{publerConfigured:true,publerState:state,zernio:false,zernioOutage:down});
 test('Zernio default even if reserve full',()=>{assert(budget('ready').zernio);assert(!budget('ready').publer);assert(budget('ready',{publer_day:36}).zernio);assert(budget('blocked').zernio)});
 test('only verified independent outage allows reserve',()=>{assert(backup().publer);assert(!backup({},'ready',false).publer);assert(!backup({},'blocked').publer);assert(!backup({publer_day:36}).publer)});
-test('shared caps',()=>{for(const u of [{daily:250},{page_hour:25},{page_cooling:true},{daily:null}])for(const b of [budget('ready',u),backup(u)])assert(!b.publer&&!b.zernio&&!b.album)});
+test('shared cooldown or corrupt counter stops both',()=>{for(const u of [{page_cooling:true},{z_day:null},{z_hour:-1},{publer_day:NaN}])for(const b of [budget('ready',u),backup(u)])assert(!b.publer&&!b.zernio&&!b.album)});
+test('hourly window and failback',()=>{assert.deepEqual([24,25,25,24].map(z_hour=>{let b=budget('ready',{z_hour,z_day:120});return [b.zernio,b.publer]}),[[true,false],[false,true],[false,true],[true,false]])});
+test('day window and failback',()=>{assert(budget('ready',{z_day:250}).publer);assert(budget('ready',{z_day:249}).zernio)});
+test('both full',()=>{for(let b of [budget('ready',{z_hour:25,publer_day:36}),budget('ready',{z_day:250,publer_day:36})])assert(!b.publer&&!b.zernio&&!b.album)});
+test('no shared count mistaken for provider consumption',()=>assert(budget('ready',{daily:253,page_hour:27,z_hour:22,z_day:235}).zernio));
+test('reserve offline',()=>{let b=budget('blocked',{z_hour:25});assert(!b.publer&&!b.zernio)});
 test('large album support under independent cap',()=>{assert(budget('ready').album);assert(!budget('ready',{publer_day:36}).album)});
 test('failed media',async()=>{await assert.rejects(uploadPubler({},env),check('image_unavailable'));assert.throws(()=>publerBody(job,[]))});
 test('30 images retained',()=>assert.equal(publerBody({...job,images:Array(30).fill('x')},Array(30).fill(id)).bulk.posts[0].networks.facebook.media.length,30));

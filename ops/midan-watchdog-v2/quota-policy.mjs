@@ -17,11 +17,12 @@ export function providerBudget(usage, bufferMonthLimit, available = {woop:true,b
   const optionalPostZen=enabled=>available.postzen===true?{postzen:enabled}:{};
   // Zernio is the permanent default. Fail closed for page limits, authorization and ambiguous health.
   if(available.publerConfigured===true){
-    const open=usage.page_cooling===false&&Number.isInteger(usage.daily)&&usage.daily>=0&&usage.daily<ZERNIO_PAGE_DAY&&
-      Number.isInteger(usage.page_hour)&&usage.page_hour>=0&&usage.page_hour<ZERNIO_PAGE_HOUR;
-    const zernio=open&&available.zernio===true&&available.zernioOutage!==true;
-    const reserve=open&&available.publerState==='ready'&&Number.isInteger(usage.publer_day)&&usage.publer_day>=0&&usage.publer_day<PUBLER_DAY;
-    const publer=reserve&&!zernio&&available.zernioOutage===true;
+    const valid=n=>Number.isInteger(n)&&n>=0;
+    const open=usage.page_cooling===false&&valid(usage.z_day)&&valid(usage.z_hour)&&valid(usage.publer_day);
+    const full=open&&(usage.z_day>=ZERNIO_PAGE_DAY||usage.z_hour>=ZERNIO_PAGE_HOUR);
+    const zernio=open&&!full&&available.zernio===true&&available.zernioOutage!==true;
+    const reserve=open&&available.publerState==='ready'&&usage.publer_day<PUBLER_DAY;
+    const publer=reserve&&!zernio&&(available.zernioOutage===true||(full&&available.zernio===true));
     return {zernio,publer,album:reserve&&(zernio||publer),woop:false,buffer:false,bufferRoutine:false,postzen:false};
   }
   // Opt-in replacement, not an extra quota pool. Count all page attempts, not just Zernio.

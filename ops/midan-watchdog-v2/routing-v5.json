@@ -1,0 +1,47 @@
+{
+  "version": {
+    "v": [
+      {
+        "version_id": "80166d32-5e55-4450-b4d7-0e86b2d3cdbe",
+        "percentage": 100
+      }
+    ],
+    "identical": true
+  },
+  "sample": [
+    {
+      "now": "2026-12-13 10:47:50.538853+00",
+      "state": "pending",
+      "diagnostic": "studio_temporary",
+      "n": 1,
+      "last_attempt": "2026-12-13 10:46:35.220474+00",
+      "links": 0
+    },
+    {
+      "now": "2026-12-13 10:47:50.538853+00",
+      "state": "published",
+      "diagnostic": null,
+      "n": 12,
+      "last_attempt": "2026-12-13 10:47:36.554663+00",
+      "links": 12
+    },
+    {
+      "now": "2026-12-13 10:47:50.538853+00",
+      "state": "sending",
+      "diagnostic": null,
+      "n": 1,
+      "last_attempt": "2026-12-13 10:47:44.873671+00",
+      "links": 0
+    }
+  ],
+  "dbTests": [
+    {
+      "ok": true,
+      "exhausted": false,
+      "full": false,
+      "cooldown": false,
+      "active": false,
+      "reserve_available": true
+    }
+  ]
+}
