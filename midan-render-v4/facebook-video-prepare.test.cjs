@@ -29,3 +29,18 @@ test('preparation, public cross-source duplicate, private exception, and closed 
   const failure=path.join(dir,'failure.mp4');await assert.rejects(run('voice:suhebb0:8',input,{output:failure,reserve:async()=>{throw Error('db unavailable')}}));await assert.rejects(stat(failure));
  }finally{await rm(dir,{recursive:true,force:true});}
 });
+
+test('compact derivative reduces HD resolution and preserves audio packets and duration',async()=>{
+ const dir=await mkdtemp(path.join(os.tmpdir(),'midan-low-quality-test-'));
+ try{
+  const input=path.join(dir,'in.mp4'),output=path.join(dir,'out.mp4');
+  execFileSync('ffmpeg',['-v','error','-f','lavfi','-i','testsrc2=size=1280x720:rate=25:duration=4','-f','lavfi','-i','sine=frequency=440:duration=4','-c:v','libx264','-crf','18','-threads','1','-c:a','aac','-y',input]);
+  const {brandVideo}=require('./facebook-video-brand.cjs');
+  const meta=await brandVideo(input,output,'nahermedia:123');
+  assert.equal(meta.width,640);assert.equal(meta.height,360);
+  assert.ok(Math.abs(meta.duration-4)<.25);
+  assert.ok((await stat(output)).size<(await stat(input)).size*.6);
+  const audioDigest=f=>execFileSync('ffmpeg',['-v','error','-i',f,'-map','0:a:0','-c','copy','-f','hash','-hash','sha256','-']).toString().trim();
+  assert.equal(audioDigest(input),audioDigest(output));
+ }finally{await rm(dir,{recursive:true,force:true});}
+});
