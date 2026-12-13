@@ -1,14 +1,13 @@
 import {WorkerEntrypoint} from 'cloudflare:workers';
 // Separate Cloudflare worker. No Telegram mutation; disabled by default.
 import {postgres} from './pg.mjs';
-import {probe,backupCredentials} from './provider-probe.mjs';
+import {probe} from './provider-probe.mjs';
 import {mediaProbe} from './media-probe.mjs';
 import {facebookCaption} from './caption-policy.mjs';
 import {requiresStudio,renderStudioCard,prepareStudioMedia,studioProbe,editorialText} from './studio-render.mjs';
 import {route,prepareMedia,submit,reconcile,DeliveryError,archiveMediaFetcher,uploadProviderImage} from './facebook-delivery.mjs';
 import {providerBudget,quotaProvider,primaryTransition} from './quota-policy.mjs';
 import {probePostZen} from './postzen-delivery.mjs';
-import {videoProvider,uploadVideo,submitVideo} from './video-delivery.mjs';
 const providerAvailability=env=>({woop:Boolean(env.WOOPSOCIAL_API_KEY),buffer:Boolean(env.BUFFER_API_KEY),zernio:Boolean(env.ZERNIO_API_KEY),zernioPrimary:env.FACEBOOK_PRIMARY_PROVIDER==='zernio'});
 const hasProvider=env=>{const a=providerAvailability(env);return Boolean(env.PUBLER_API_KEY)||(a.zernioPrimary?a.zernio:(a.woop||a.buffer||(env.FACEBOOK_PRIMARY_PROVIDER==='zernio_auto'&&a.zernio)))};
 const db=env=>postgres(env.SENDER_DB.connectionString,{max:1,prepare:false,fetch_types:false,connect_timeout:5,idle_timeout:5});
@@ -55,7 +54,7 @@ function albumFinish(row,receipt){
  if(complete)next.publerMediaIds=receipts.flatMap(r=>r.mediaIds);
  return {state:complete?'published':'pending',job:next};
 }
-async function claim(sql,env,credentialReady=false,postzenReady=false,publerState='disabled',zernioOutage=false,backup={}){
+async function claim(sql,env,credentialReady=false,postzenReady=false,publerState='disabled',zernioOutage=false){
  return sql.begin(async tx=>{
    await q(tx,"select pg_advisory_xact_lock(1343527822)");
    const [c]=await q(tx,"select * from midan_facebook.control where id");
@@ -66,10 +65,8 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='preparation_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where provider in ('zernio','publer') and studio_attempts<12 and state='preparing' and lease_until<now() and provider_id is null and external_url is null");
    await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='studio_retry',next_check=now()+interval '5 minutes',lease_until=null,updated_at=now() where state='preparing' and lease_until<now() and studio_attempts between 1 and 5 and provider_id is null and external_url is null");
    await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='expired_preparation_lease',updated_at=now() where state='preparing' and lease_until<now()");
-   await q(tx,"select midan_facebook.enqueue_regional_video_v1()");
-   await q(tx,"select midan_facebook.enqueue_regional_video_groups_v1()");
-   await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.delivery_items_v1 n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
-   const [usage]=await q(tx,"select count(*) filter(where provider='zernio' and attempted_at>now()-interval '1 hour')::integer z_hour,count(*) filter(where provider='zernio' and attempted_at>now()-interval '24 hours')::integer z_day,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(provider,'')='publer' and state='pending' and provider_id is null and external_url is null and coalesce(diagnostic,'') in ('media_retry','media_rate_limited','preparation_retry','media_continue')))::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour' and not (coalesce(provider,'')='publer' and state='pending' and provider_id is null and external_url is null and coalesce(diagnostic,'') in ('media_retry','media_rate_limited','preparation_retry','media_continue')))::integer page_hour,count(*) filter(where state in ('preparing','sending'))::integer page_active,count(*) filter(where provider='publer' and attempted_at>now()-interval '24 hours' and not (coalesce(provider,'')='publer' and state='pending' and provider_id is null and external_url is null and coalesce(diagnostic,'') in ('media_retry','media_rate_limited','preparation_retry','media_continue')))::integer publer_day,count(*) filter(where provider='publer')::integer publer_total,coalesce(bool_or(diagnostic in ('rate_limited','media_rate_limited') and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and greatest(updated_at+interval '60 minutes',next_check)>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap,count(*) filter(where provider='postzen' and attempted_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')::integer postzen_month,coalesce(bool_or(provider='postzen' and ((diagnostic='provider_quota' and updated_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) postzen_cooling from midan_facebook.quota_outbox_v1");
+   await q(tx,"insert into midan_facebook.outbox(message_id,job) select n.message_id,n.job from midan_facebook.confirmed_items n where n.message_id>$1 and not exists(select 1 from midan_facebook.outbox o where o.message_id=n.message_id) order by n.message_id limit 100 on conflict(message_id) do nothing",[c.baseline_mid]);
+   const [usage]=await q(tx,"select count(*) filter(where provider='zernio' and attempted_at>now()-interval '1 hour')::integer z_hour,count(*) filter(where provider='zernio' and attempted_at>now()-interval '24 hours')::integer z_day,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(provider,'')='publer' and state='pending' and provider_id is null and external_url is null and coalesce(diagnostic,'') in ('media_retry','media_rate_limited','preparation_retry','media_continue')))::integer daily,count(*) filter(where attempted_at>now()-interval '1 hour' and not (coalesce(provider,'')='publer' and state='pending' and provider_id is null and external_url is null and coalesce(diagnostic,'') in ('media_retry','media_rate_limited','preparation_retry','media_continue')))::integer page_hour,count(*) filter(where state in ('preparing','sending'))::integer page_active,count(*) filter(where provider='publer' and attempted_at>now()-interval '24 hours' and not (coalesce(provider,'')='publer' and state='pending' and provider_id is null and external_url is null and coalesce(diagnostic,'') in ('media_retry','media_rate_limited','preparation_retry','media_continue')))::integer publer_day,count(*) filter(where provider='publer')::integer publer_total,coalesce(bool_or(diagnostic in ('rate_limited','media_rate_limited') and greatest(updated_at+interval '60 minutes',next_check)>now()),false) page_cooling,count(*) filter(where provider='buffer' and attempted_at>now()-interval '30 days')::integer buffer,count(*) filter(where provider='buffer' and attempted_at>now()-interval '24 hours')::integer buffer_daily,count(*) filter(where provider='woop' and state in ('preparing','sending','submitted','published','unknown') and case when state='published' then greatest(attempted_at,updated_at) else attempted_at end>now()-interval '24 hours')::integer woop_day,coalesce(bool_or(provider='woop' and ((diagnostic='woop_daily_quota' and next_check>now()) or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) woop_cooling,coalesce(bool_or(provider='buffer' and diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'),false) buffer_cooling,count(*) filter(where attempted_at>now()-interval '24 hours' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))::integer routine,count(*) filter(where attempted_at>now()-interval '1 minute' and not (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')))=0 as routine_gap,count(*) filter(where provider='postzen' and attempted_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC')::integer postzen_month,coalesce(bool_or(provider='postzen' and ((diagnostic='provider_quota' and updated_at>=date_trunc('month',now() at time zone 'UTC') at time zone 'UTC') or (diagnostic='rate_limited' and updated_at>now()-interval '60 minutes'))),false) postzen_cooling from midan_facebook.outbox");
    const [albumUsage]=await q(tx,"select count(*) filter(where sent_at>now()-interval '24 hours')::integer daily,count(*) filter(where sent_at>now()-interval '1 hour')::integer hourly,count(*) filter(where sent_at>now()-interval '24 hours' and routine)::integer routine,count(*) filter(where sent_at>now()-interval '1 minute' and routine)::integer recent_routine from (select (a.value->>'sentAt')::timestamptz sent_at,not (coalesce(o.job->>'priority','') in ('urgent','critical','important','high') or coalesce(o.job->>'kind','') in ('rates','awareness')) routine from midan_facebook.outbox o cross join lateral jsonb_array_elements(case when jsonb_typeof(o.job->'albumProgress'->'receipts')='array' then o.job->'albumProgress'->'receipts' else '[]'::jsonb end) a(value) where a.value->>'attempt' is distinct from o.attempt::text) s");
    usage.daily+=albumUsage.daily;usage.page_hour+=albumUsage.hourly;usage.publer_day+=albumUsage.daily;usage.routine+=albumUsage.routine;if(albumUsage.recent_routine)usage.routine_gap=false;
    if(usage.page_cooling!==false)return null;
@@ -78,9 +75,6 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    const available=providerAvailability(env);
    // Activate the two-provider policy independently of optional keys.
    available.publerConfigured=true;
-   available.zernioConfigured=available.zernio;
-   available.woop=available.woop&&backup.woop===true;
-   available.buffer=available.buffer&&backup.buffer===true;
    available.publerState=publerState;
    available.zernioOutage=zernioOutage;
    available.postzen=postzenReady===true&&Boolean(env.POSTZEN_API_KEY)&&env.FACEBOOK_POSTZEN_ENABLED==='1';
@@ -98,34 +92,12 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    if((transition.primary||available.publerConfigured)&&usage.page_active!==0)return null;
    const budget=providerBudget(usage,c.buffer_30d_limit,available);
    if(!budget.woop&&!budget.buffer&&!budget.zernio&&!budget.postzen&&!budget.publer)return null;
-   const allowRoutine=budget.zernio===true||budget.publer===true||budget.woop===true||budget.bufferRoutine===true||budget.postzen===true;
-   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts,o.attempt,o.diagnostic from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and o.external_url is null and o.provider_id is null and ($5::boolean or (not (o.job ? 'albumProgress') and case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=30 else true end)) and ($3::boolean or o.attempt is null) and ($4::boolean or case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=10 else true end) and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine,Boolean(budget.woop||budget.buffer||budget.zernio||budget.publer),budget.album===true,budget.album===true]);
+   const allowRoutine=budget.zernio===true||budget.publer===true;
+   const [r]=await q(tx,"select o.message_id,o.job,o.studio_attempts,o.attempt,o.diagnostic from midan_facebook.outbox o where (state='pending' or ($1::boolean and state='hold' and diagnostic='studio_image_required')) and next_check<=now() and o.external_url is null and o.provider_id is null and ($5::boolean or (not (o.job ? 'albumProgress') and case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=30 else true end)) and ($3::boolean or o.attempt is null) and ($4::boolean or case when jsonb_typeof(o.job->'images')='array' then jsonb_array_length(o.job->'images')<=10 else true end) and ($2::boolean or (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness'))) order by case when o.job->>'priority' in ('urgent','critical') then 0 when (coalesce(job->>'priority','') IN ('urgent','critical','important','high') OR coalesce(job->>'kind','') IN ('rates','awareness')) then 1 else 2 end,o.message_id for update skip locked limit 1",[env.STUDIO_ENABLED==='1',allowRoutine,Boolean(budget.woop||budget.buffer||budget.zernio||budget.publer),!budget.zernio||budget.album===true,budget.album===true]);
    if(!r)return null;
-   const [fresh]=await q(tx,"select job from midan_facebook.delivery_items_v1 where message_id=$1",[r.message_id]);
+   const [fresh]=await q(tx,"select job from midan_facebook.confirmed_items where message_id=$1",[r.message_id]);
    let job=normalized(fresh?.job||r.job);
    const policy=fresh?ready(job):'hold';
-
-   if(policy==='manual_video'&&job.hasVideo===true){
-     const [authorized]=job.regionalVideo===true?[{source_key:job.sourceKey,rights:job.mediaRightsVerified===true?'true':'false'}]:await q(tx,"select source_key,approved_draft->>'mediaRightsVerified' rights from midan_dispatch.jobs where message_id=$1 and state='confirmed'",[r.message_id]);
-     if(!authorized||! /^(?:private-source99|nahermedia|alkhabour|euphrats-post|d24net|voice:suhebb0):[0-9]+$/.test(authorized.source_key||'')||authorized.rights!=='true'){
-       await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='video_source_not_approved',updated_at=now() where message_id=$1",[r.message_id]);
-       return {skip:true};
-     }
-     const [identity]=await q(tx,"select midan_dispatch.facebook_delivery_video_source_v1($1::bigint) as item",[r.message_id]);
-     const src=identity?.item;
-     if(!src||(job.regionalVideo===true&&(src.regional!==true||src.sourceKey!==job.sourceKey||src.position!==job.videoPosition||src.sha256!==job.sourceSha256))||job.mediaRightsVerified!==true||job.confirmed!==true||!job.text?.trim()){
-       await q(tx,"update midan_facebook.outbox set state='pending',diagnostic='video_source_not_ready',next_check=now()+interval '5 minutes',updated_at=now() where message_id=$1",[r.message_id]);
-       return {skip:true};
-     }
-     const provider=videoProvider(usage,c.buffer_30d_limit,available,{zernio:true,publer:true,woop:true,buffer:true},r.attempt===null);
-     if(!provider){await q(tx,"update midan_facebook.outbox set next_check=now()+interval '1 minute' where message_id=$1",[r.message_id]);return {skip:true}}
-     job={...job,sourceKey:src.sourceKey,videoSourceRevision:src.revision,images:[],imageExpected:false,expectedCount:0,text:facebookCaption(job).text};
-     if(r.job?.videoRegistry&&r.job?.videoQuotaReceipt){job.videoRegistry=r.job.videoRegistry;job.videoQuotaReceipt=r.job.videoQuotaReceipt}
-     const attempt=crypto.randomUUID();
-     await q(tx,"update midan_facebook.outbox set job=$1::text::jsonb,provider=$2,attempt=$3::uuid,attempted_at=now(),provider_id=null,external_url=null,checks=0,diagnostic=null,state='preparing',lease_until=now()+interval '10 minutes',updated_at=now(),studio_attempts=least(1000,studio_attempts+1) where message_id=$4",[JSON.stringify(job),provider,attempt,r.message_id]);
-     return {messageId:r.message_id,job,provider,attempt,video:true,freshJob:fresh.job,source:src,studioAttempts:r.studio_attempts+1};
-   }
-
    if(policy==='hold'||policy==='manual_video'){
       await q(tx,"update midan_facebook.outbox set state=$1,diagnostic=$2,updated_at=now() where message_id=$3",[policy,fresh?'policy':'withdrawn_or_unconfirmed',r.message_id]);
       return {skip:true}
@@ -177,7 +149,6 @@ async function update(sql,r,state,diagnostic=null,receipt=null){
  await q(sql,"update midan_facebook.outbox set state=$1,diagnostic=$2,provider_id=coalesce($3,provider_id),external_url=coalesce($4,external_url),next_check=now()+case when $1='submitted' then interval '1 minute' else interval '5 minutes' end,updated_at=now(),lease_until=null where message_id=$5 and attempt=$6::uuid and state in ('preparing','sending','submitted') and external_url is null",[state,diagnostic,receipt?.id||null,receipt?.externalUrl||null,r.messageId,r.attempt]);
 }
 async function quotaDeferral(sql,r,fromState,receipt){
- const [v]=await q(sql,"update midan_facebook.outbox set state='pending',diagnostic='woop_daily_quota',job=jsonb_set(job,'{videoQuotaReceipt}',jsonb_build_object('provider','woop','id',coalesce($4,provider_id),'attempt',attempt::text,'at',now()),true),provider_id=null,next_check=now(),lease_until=null,updated_at=now() where message_id=$1 and attempt=$2::uuid and state=$3 and provider='woop' and external_url is null and job ? 'videoRegistry' returning message_id",[r.messageId,r.attempt,fromState,receipt?.id||null]);if(v)return;
  // A terminal negative receipt with no Facebook post permits deferred routing.
  // Keep the prior provider/id as evidence until the same row is atomically claimed again.
  await q(sql,"update midan_facebook.outbox set state='pending',diagnostic='woop_daily_quota',provider_id=coalesce($4,provider_id),next_check=now()+interval '60 minutes',lease_until=null,updated_at=now() where message_id=$1 and attempt=$2::uuid and state=$3 and provider='woop' and external_url is null",[r.messageId,r.attempt,fromState,receipt?.id||null]);
@@ -186,7 +157,7 @@ async function regionalImage(asset,env){
  if(!asset||!['alkhabour','nahermedia','euphrats-post'].includes(asset.source))return null;
  try{
  const res=await env.RATES_MEDIA.fetch(new Request('https://midan-card-preparation.internal/internal/studio/regional-photo',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(asset),signal:AbortSignal.timeout(16000)}));
- if(res.ok&&res.headers.get('x-card-engine')==='regional-photo-v1'&&(!asset.cardRole||res.headers.get('x-card-role')===asset.cardRole)&&res.headers.get('content-type')==='image/jpeg'&&Number(res.headers.get('content-length'))<=4194304){
+ if(res.ok&&res.headers.get('x-card-engine')==='regional-photo-v1'&&res.headers.get('content-type')==='image/jpeg'&&Number(res.headers.get('content-length'))<=4194304){
  const bytes=await res.arrayBuffer(),a=new Uint8Array(bytes);
  const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
  if(a.length>=1000&&a.length<=4194304&&a[0]===255&&a[1]===216&&a.at(-2)===255&&a.at(-1)===217&&hash===res.headers.get('x-card-sha256'))return {blob:new Blob([bytes],{type:'image/jpeg'}),name:'midan-photo.jpg',sha256:hash};
@@ -196,41 +167,37 @@ async function regionalImage(asset,env){
 }
 function backupJob(job){
  const title=job.studioTitle||job.studioText||job.text;
- const body=job.studioText||job.text||title;
- return {...job,images:[],imageExpected:false,expectedCount:0,studioTitle:title,studioText:body,text:body};
+ return {...job,images:[],imageExpected:false,expectedCount:0,studioTitle:title,studioText:title,text:title};
 }
 async function regionalMedia(r,env){
  const {job,provider,regional:a}=r;
  const start=(job.albumProgress?.receipts.length||0)*30;
  const urls=a.urls.slice(start,start+job.images.length);
- const isAlbum=a.urls.length>1||start>0;
  if(urls.length!==job.images.length||!urls.length)throw new DeliveryError('media_failed');
  const ids=[],seen=new Set(),indices=[];
  let backup;
  const stamp=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(JSON.stringify([r.messageId,provider,start,a])))),b=>b.toString(16).padStart(2,'0')).join('');
  let uploads=0;
  for(const [i,url] of urls.entries()){
-  const cardRole=isAlbum?(start+i===0?'cover':'identity'):undefined;
-  const key=(isAlbum?'regional-ready-album-gallery-v4-':'regional-ready-v2-')+stamp+'-'+i;
+  const key='regional-ready-v2-'+stamp+'-'+i;
   const cache=provider==='publer'&&urls.length>3&&env.STUDIO_CACHE;
   let item=cache?await cache.get(key,'json'):null;
-  if(!item||!/^[a-f0-9]{24}$/.test(item.id)||!/^[a-f0-9]{64}$/.test(item.hash)||(isAlbum&&item.cardRole!==cardRole)){
+  if(!item||!/^[a-f0-9]{24}$/.test(item.id)||!/^[a-f0-9]{64}$/.test(item.hash)){
    if(cache&&uploads>=3)throw new DeliveryError('media_continue');
-   let img=url?await regionalImage({source:a.source,title:cardRole==='identity'?'ميدان الخبر':a.title,body:cardRole==='identity'?undefined:a.body,priority:a.priority,url,cardRole},env):null;
+   let img=url?await regionalImage({source:a.source,title:a.title,body:a.body,priority:a.priority,url},env):null;
    if(!img){
-    if(isAlbum)throw new DeliveryError('media_failed');
     try{backup??=await renderStudioCard(backupJob(job),env);img=backup}
     catch{throw new DeliveryError('media_failed')}
    }
-   if(!isAlbum&&!job.albumProgress&&seen.has(img.sha256))continue;
-   item={id:await uploadProviderImage(img,provider,env),hash:img.sha256,cardRole};
+   if(!job.albumProgress&&seen.has(img.sha256))continue;
+   item={id:await uploadProviderImage(img,provider,env),hash:img.sha256};
    uploads++;
    if(cache)await cache.put(key,JSON.stringify(item),{expirationTtl:86400});
   }
-  if(!isAlbum&&!job.albumProgress&&seen.has(item.hash))continue;
+  if(!job.albumProgress&&seen.has(item.hash))continue;
   ids.push(item.id);indices.push(i);seen.add(item.hash);
  }
- if(!ids.length||(isAlbum&&ids.length!==job.images.length))throw new DeliveryError('media_failed');
+ if(!ids.length)throw new DeliveryError('media_failed');
  if(indices.length!==job.images.length){
   job.regionalOriginalCount=job.images.length;
   job.regionalIndices=indices;
@@ -247,61 +214,7 @@ async function warmRegional(sql,env){
  const img=await renderStudioCard(backupJob({...row.job,studioTitle:row.title}),env);
  console.log(JSON.stringify({event:'regional_backup_ready',cached:img.cached}));
 }
-
-async function deliverVideo(sql,r,env){
- const retry=async(reason,minutes=2)=>q(sql,"update midan_facebook.outbox set state=case when studio_attempts>=6 and $1 in ('video_processor_http_422','video_invalid_metadata','video_source_changed','video_invalid_processor_output') then 'hold' else 'pending' end,diagnostic=case when studio_attempts>=6 and $1 in ('video_processor_http_422','video_invalid_metadata','video_source_changed','video_invalid_processor_output') then 'video_unrecoverable_skipped' else $1 end,next_check=now()+($2::integer*interval '1 minute'),lease_until=null,attempted_at=case when job ? 'videoQuotaReceipt' then attempted_at else null end,updated_at=now() where message_id=$3 and attempt=$4::uuid and state='preparing' and provider_id is null and external_url is null",[reason,minutes,r.messageId,r.attempt]);
- let meta,media,uploading=false;
- try{
-  if(!env.SCHEDULED_MEDIA)throw Error('bridge unavailable');
-  const res=await env.SCHEDULED_MEDIA.fetch(new Request('https://publisher.internal/internal/facebook-video-prepare/'+r.messageId,{method:'POST',signal:AbortSignal.timeout(380000)}));
-  const len=Number(res.headers.get('content-length')),raw=res.headers.get('x-midan-video-metadata');
-  if(res.status!==200||!res.body||res.headers.get('content-type')!=='video/mp4'||!Number.isSafeInteger(len)||len<64||len>24*1024*1024||!raw||raw.length>8192||! /^[A-Za-z0-9_-]+$/.test(raw)||res.headers.get('x-midan-source-revision')!==r.source.revision){let reason='video_preparation_retry';if(res.status!==200){try{const x=await res.json();if(typeof x.state==='string'&&/^[a-z0-9_]{1,55}$/.test(x.state))reason='video_'+x.state}catch{} }else await res.body?.cancel();await retry(reason,reason==='video_processor_pending'?1:reason==='video_processor_http_503'?2:5);return}
-  meta=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(raw.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0))));
-  const o=meta.original,b=meta.branded,hex=/^[a-f0-9]{64}$/;
-  if(!hex.test(o?.sha256||'')||!hex.test(meta.outputSha256||'')||o.version!=='central-dhash7-v1'||!Number.isSafeInteger(o.durationMs)||o.durationMs<1||b?.originalSha256!==o.sha256||b?.sourceKey!==r.source.sourceKey||b?.bytes!==len||(r.source.group===true&&(b?.groupClips!==r.source.clips.length||JSON.stringify(o.groupClips)!==JSON.stringify(r.source.clips.map(c=>c.sha256))))){await res.body.cancel();await retry('video_invalid_metadata',5);return}
-  const reader=res.body.getReader();const bytes=new Uint8Array(len);let n=0;
-  try{for(;;){const x=await reader.read();if(x.done)break;if(n+x.value.length>len){await reader.cancel();throw Error('video size mismatch')}bytes.set(x.value,n);n+=x.value.length}}finally{reader.releaseLock()}
-  if(n!==len)throw Error('video length mismatch');
-  const digest=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
-  if(digest!==meta.outputSha256)throw Error('video checksum mismatch');
-  r.job.outputSha256=digest;
-  uploading=true;media=await uploadVideo(r.job,{blob:new Blob([bytes],{type:'video/mp4'})},r.provider,env);
- }catch(e){const limited=e?.kind==='rate_limited';
- const kind=['temporary','image_unavailable','rejected','invalid_input','unconfigured'].includes(e?.kind)?e.kind:'error';
- const diagnostic=limited?'media_rate_limited':uploading?'video_upload_'+kind:'video_read_retry';
- const delay=Math.min(45,5*2**Math.max(0,Math.min(4,(r.studioAttempts||1)-4)));
- await retry(diagnostic,limited?Math.max(60,Math.ceil((e.retryAfter||0)/60)):delay);return}
- let claimed=false;
- try{
-  claimed=await sql.begin(async tx=>{
-   await q(tx,"select pg_advisory_xact_lock(1343527822)");
-   const [row]=await q(tx,"select o.job,midan_dispatch.facebook_delivery_video_source_v1(o.message_id) as src from midan_facebook.outbox o where o.message_id=$1 and o.attempt=$2::uuid and o.state='preparing' and o.lease_until>now() and exists(select 1 from midan_facebook.control where id and enabled) and exists(select 1 from midan_facebook.delivery_items_v1 where message_id=$1 and job=$3::text::jsonb) for update",[r.messageId,r.attempt,JSON.stringify(r.freshJob)]);
-   if(!row?.src||row.src.sourceKey!==r.source.sourceKey||row.src.revision!==r.source.revision)return false;
-   const o=meta.original;
-   const [reg]=await q(tx,"select midan_facebook.reserve_video_delivery_v2($1,$2::integer,$3,$4::bigint,$5,case when $6::text is null then null else array(select jsonb_array_elements_text($6::text::jsonb)) end) as decision",[r.source.sourceKey,r.source.position||1,o.sha256,o.durationMs,o.version,o.frames===null?null:JSON.stringify(o.frames)]);
-   const knownRetry=reg?.decision==='existing_reserved'&&row.job?.videoQuotaReceipt&&row.job?.videoRegistry?.sourceKey===r.source.sourceKey&&row.job?.videoRegistry?.sha256===o.sha256&&Number(row.job?.videoRegistry?.position||1)===(r.source.position||1);
-   if(reg?.decision!=='reserved'&&!knownRetry){await q(tx,"update midan_facebook.outbox set state='hold',diagnostic=$1,lease_until=null,updated_at=now() where message_id=$2 and attempt=$3::uuid and state='preparing'",['video_'+String(reg?.decision||'registry_error'),r.messageId,r.attempt]);return false;}
-   r.job.videoRegistry={sourceKey:r.source.sourceKey,sha256:o.sha256,position:r.source.position||1};
-   if(r.provider==='publer')r.job.publerMediaIds=[media.id];
-   const sent=await q(tx,"update midan_facebook.outbox set state='sending',job=$1::text::jsonb,attempted_at=now(),lease_until=now()+interval '5 minutes',updated_at=now() where message_id=$2 and attempt=$3::uuid and state='preparing' returning message_id",[JSON.stringify(r.job),r.messageId,r.attempt]);
-   if(!sent.length)throw Error('video claim changed');return true;
-  });
- }catch(e){const code=typeof e?.code==='string'&&/^[0-9A-Z]{5}$/.test(e.code)?e.code.toLowerCase():'runtime';console.log(JSON.stringify({job:'video_registry_retry',code}));await retry('video_registry_retry_'+code,5);return}
- if(!claimed){await update(sql,r,'hold','video_source_changed_or_duplicate');return;}
- let receipt;
- try{receipt=await submitVideo(r.job,media,r.provider,env,r.attempt)}
- catch(e){
-  if(e?.kind==='rate_limited'){await q(sql,"update midan_facebook.outbox set state='unknown',diagnostic='rate_limited',next_check=now()+($1::integer*interval '1 second'),lease_until=null,updated_at=now() where message_id=$2 and attempt=$3::uuid and state='sending'",[Math.max(3600,Math.ceil(e.retryAfter||0)),r.messageId,r.attempt]);}
-  else await update(sql,r,'unknown','video_submission_uncertain');
-  return;
- }
- if(receipt.quotaDenied){await quotaDeferral(sql,r,'sending',receipt);return}
- if(receipt.state==='published'&&receipt.id&&receipt.externalUrl)await update(sql,r,'published',null,receipt);
- else await update(sql,r,'submitted',null,{id:receipt.id});
-}
-
 async function deliver(sql,r,env){
- if(r.video===true)return deliverVideo(sql,r,env);
  let ids;
  try{ids=r.regional?await regionalMedia(r,env):r.studio?await prepareStudioMedia(r.job,r.provider,env):await prepareMedia(r.job,r.provider,env,fetch,archiveMediaFetcher(env,r.job))}catch(e){
    const reason=e instanceof DeliveryError?e.kind:'media_failed';
@@ -333,7 +246,7 @@ async function deliver(sql,r,env){
  await update(sql,r,receipt.state,null,receipt);
 }
 async function poll(sql,env){
- const rows=await q(sql,"select message_id,provider,provider_id,attempt,checks,job,attempted_at from midan_facebook.outbox where state='submitted' and provider_id is not null and next_check<=now() and (checks<3 or ((provider in ('zernio','publer') or job ? 'videoRegistry') and checks<96)) order by next_check limit 3");
+ const rows=await q(sql,"select message_id,provider,provider_id,attempt,checks,job,attempted_at from midan_facebook.outbox where state='submitted' and provider_id is not null and next_check<=now() and (checks<3 or (provider in ('zernio','publer') and checks<96)) order by next_check limit 3");
  for(const r of rows){
    const reserved=await q(sql,"update midan_facebook.outbox set checks=least(checks+1,1000),next_check=now()+case when checks=0 then interval '2 minutes' when checks<3 then interval '5 minutes' when checks<16 then interval '15 minutes' when checks<48 then interval '1 hour' else interval '4 hours' end where message_id=$1 and state='submitted' and checks=$2 and next_check<=now() and attempt=$3::uuid and provider_id=$4 returning checks",[r.message_id,r.checks,r.attempt,r.provider_id]);
    if(!reserved.length)continue;
@@ -558,9 +471,8 @@ export async function run(env,eventMessageId=null){
     }catch{console.log('credential observation deferred')}
    }
    const zernioOutage=await zernioVerifiedOutage(env);
-   const backup=await backupCredentials(env,eventMessageId===null).catch(()=>({}));
    const start=Date.now();let processed=0;
-   for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady,postzenReady,publerState,zernioOutage,backup);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
+   for(let i=0;i<(eventMessageId===null?5:1)&&Date.now()-start<20000;i++){const r=await claim(sql,env,credentialReady,postzenReady,publerState,zernioOutage);if(!r)break;if(!r.skip)await deliver(sql,r,env);processed++}
    if(eventMessageId===null){await poll(sql,env);if(!processed)await warmRegional(sql,env).catch(()=>console.log('regional backup deferred'))}
    return {state:'ok',processed};
  }finally{await sql.end({timeout:2})}

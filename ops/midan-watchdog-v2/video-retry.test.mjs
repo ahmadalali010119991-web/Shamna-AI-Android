@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {recoverMissing} from './missing-video-recovery.mjs';
-const src=readFileSync(new URL('./worker.mjs',import.meta.url),'utf8');
+const src=readFileSync(new URL('./facebook-publisher.mjs',import.meta.url),'utf8');
 const policy=src.slice(src.indexOf("const limited=e?.kind==='rate_limited';"),src.indexOf(';return}',src.indexOf("const limited=e?.kind==='rate_limited';")));
 assert(policy.includes("video_upload_")&&!policy.includes('fetch('));
 const run=new Function('e','r','uploading','retry','return (async()=>{'+policy+'})()');
