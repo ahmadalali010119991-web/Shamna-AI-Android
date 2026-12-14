@@ -6,8 +6,8 @@ const {fingerprint}=require('./video-fingerprint.cjs');
 const {mergeGroup}=require('./facebook-video-group.cjs');
 const run=promisify(execFile);
 const ROUTE='/v1/facebook-video/prepare',MAX=64*1024*1024,OUT_MAX=48*1024*1024;
-function signed(key,source,hash,time,nonce,length,raw=false){
- return crypto.createHmac('sha256',key).update(['POST',ROUTE,source,hash,time,nonce,String(length),...(raw?['original-v1']:[])].join('\n')).digest('hex');
+function signed(key,source,hash,time,nonce,length,raw=false,lookup=false){
+ return crypto.createHmac('sha256',key).update(['POST',ROUTE,source,hash,time,nonce,String(length),...(raw?['original-v1']:[]),...(lookup?['lookup-v1']:[])].join('\n')).digest('hex');
 }
 function same(a,b){return typeof a==='string'&&/^[0-9a-f]{64}$/.test(a)&&crypto.timingSafeEqual(Buffer.from(a,'hex'),Buffer.from(b,'hex'))}
 function reply(res,status,code){if(!res.headersSent)res.writeHead(status,{'content-type':'application/json','cache-control':'no-store'});res.end(JSON.stringify({state:code}));}
@@ -20,14 +20,16 @@ function handler(key){
  async function sendReady(j,res){res.writeHead(200,{'content-type':'video/mp4','content-length':j.size,'cache-control':'no-store','x-midan-video-metadata':Buffer.from(JSON.stringify(j.meta)).toString('base64url')});await pipeline(fs.createReadStream(j.output),res);}
  return async function(req,res){
   if(req.method!=='POST'||req.url!==ROUTE)return reply(res,404,'not_found');
+  const lookup=req.headers['x-midan-lookup']==='1';
   const raw=req.headers['x-midan-mode']==='original-v1';
   if(raw&&req.headers['x-midan-async']!=='1'){req.resume();return reply(res,403,'not_authorized')}
   const source=req.headers['x-source-key'],hash=req.headers['x-original-sha256'],time=req.headers['x-request-time'],nonce=req.headers['x-request-nonce'],sig=req.headers['x-request-signature'],length=Number(req.headers['content-length']);
-  if(typeof key!=='string'||key.length<32||typeof source!=='string'||!sourcePolicy(source).allowed||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof time!=='string'||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(length)||length<64||length>MAX||(length>20971520&&(source.startsWith('private-source99:')||req.headers['x-midan-async']!=='1'))||!['video/mp4','application/x-midan-video-group'].includes(req.headers['content-type'])||!same(sig,signed(key,source,hash,time,nonce,length,raw))){req.resume();return reply(res,403,'not_authorized');}
+  if(typeof key!=='string'||key.length<32||typeof source!=='string'||!sourcePolicy(source).allowed||typeof hash!=='string'||!/^[a-f0-9]{64}$/.test(hash)||typeof time!=='string'||!/^\d{13}$/.test(time)||Math.abs(Date.now()-Number(time))>300000||typeof nonce!=='string'||!/^[a-f0-9]{32}$/.test(nonce)||!Number.isSafeInteger(length)||(lookup?(length!==0||req.headers['x-midan-async']!=='1'||req.headers['content-type']!=='video/mp4'):length<64)||length>MAX||(length>20971520&&(source.startsWith('private-source99:')||req.headers['x-midan-async']!=='1'))||!['video/mp4','application/x-midan-video-group'].includes(req.headers['content-type'])||!same(sig,signed(key,source,hash,time,nonce,length,raw,lookup))){req.resume();return reply(res,403,'not_authorized');}
   for(const [n,t] of seen)if(Date.now()-t>300000)seen.delete(n);
   if(seen.has(nonce)){req.resume();return reply(res,409,'replay');}
   const group=req.headers['content-type']==='application/x-midan-video-group',asynchronous=req.headers['x-midan-async']==='1',id=source+':'+hash+(group?':group':'')+(raw?':original-v1':'');if(group){req.resume();return reply(res,422,'multiple_video_attachments_unsupported');}await clean();
   if(asynchronous){const j=jobs.get(id);if(j){seen.set(nonce,Date.now());req.resume();if(j.state==='processing')return reply(res,202,'processing');if(j.state==='failed')return reply(res,422,'processing_failed');try{return await sendReady(j,res)}catch{res.destroy();return}}}
+  if(lookup){req.resume();if(seen.size>=256)return reply(res,503,'busy');seen.set(nonce,Date.now());return reply(res,404,'cache_miss');}
   if(busy||seen.size>=256||asynchronous&&jobs.size>=8){res.setHeader('Retry-After','60');req.resume();return reply(res,503,'busy');}
   busy=true;seen.set(nonce,Date.now());let dir;console.info(JSON.stringify({event:'facebook_video_request',bytes:length}));
   try{
@@ -70,7 +72,7 @@ async function child(input,output,source,hash,mode){
 function gateway({key,port,legacyPort,legacyCommand,legacyArgs=[],fallback}){
  const prepare=handler(key);
  const server=http.createServer((req,res)=>{
-  if(req.url==='/v1/facebook-video/health'&&req.method==='GET')return reply(res,200,'video_ready');
+  if(req.url==='/v1/facebook-video/health'&&req.method==='GET'){res.setHeader('x-midan-lookup','1');return reply(res,200,'video_ready');}
   if(req.url===ROUTE)return void prepare(req,res);
   if(!legacyPort)return fallback(req,res);
   const proxy=http.request({hostname:'127.0.0.1',port:legacyPort,path:req.url,method:req.method,headers:req.headers},r=>{res.writeHead(r.statusCode,r.headers);r.pipe(res);});
