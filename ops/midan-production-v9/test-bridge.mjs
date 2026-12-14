@@ -1,0 +1,14 @@
+import {readFileSync} from 'node:fs';
+let b=readFileSync('./midan-publisher/facebook-video-bridge.mjs','utf8').replace(/^import .*$/gm,'').replace(/async function identity[\s\S]*?function metadata/,'const CAP=67108864;async function identity(env){return env.row()}\nfunction metadata');
+let f=readFileSync('facebook-video-http.test.cjs','utf8').replace('  const second=',()=>`  const {facebookVideoBridge}=await import("data:text/javascript;base64,${Buffer.from(b).toString('base64')}");
+  const sourceRow={regional:true,messageId:999,sourceKey:source,revision:'b'.repeat(64),bytes:bytes.length,sha256:hash};
+  const req=new Request('https://publisher.internal/internal/facebook-video-prepare/999',{method:'POST'});
+  let hits=0;
+  const send=(url,opts)=>{if(opts.method==='POST'){hits++;assert.equal(opts.body.byteLength,0)}return fetch(base+new URL(url).pathname,opts)};
+  const env={SENDER_DB:{},MIDAN_WORKER_KEY:key,row:()=>sourceRow};
+  const got=await facebookVideoBridge(req,env,send);
+  assert.equal(got.status,200);assert.equal(hits,1);assert.deepEqual(Buffer.from(await got.arrayBuffer()),out);
+  let nRead=0;env.row=()=>++nRead===1?sourceRow:null;
+  const changed=await facebookVideoBridge(req,env,send);assert.equal(changed.status,409);
+  const second=`);
+await import('node:fs/promises').then(fs=>fs.writeFile('int.test.cjs',f));
