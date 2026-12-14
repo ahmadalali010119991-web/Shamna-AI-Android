@@ -45,3 +45,9 @@ test('authenticated HTTP processing, replay guard, legacy route preservation',as
   assert.equal(await (await fetch(base+'/old-route')).text(),'legacy:/old-route');
  }finally{server?.closeAllConnections();if(server)await new Promise(r=>server.close(r));legacy.closeAllConnections();await new Promise(r=>legacy.close(r));await fs.rm(dir,{recursive:true,force:true});}
 });
+
+test('ISF uses canonical public source with ordinary branding',()=>{
+ const {sourcePolicy}=require('./facebook-video-brand.cjs');
+ assert.deepEqual(sourcePolicy('isfmoisy:513'),{allowed:true,private:false});
+ for(const name of ['isfmoisy2:513','isfmoisy:513:1','ISFMOISY:513','voice:isfmoisy:513','isfmoisy:'])assert.equal(sourcePolicy(name).allowed,false);
+});

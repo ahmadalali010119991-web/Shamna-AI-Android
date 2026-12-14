@@ -5,7 +5,7 @@ const {execFileSync}=require('node:child_process');
 function sourcePolicy(key){
  const k=String(key||'');
  if(/^private-source99:[0-9]+$/.test(k))return {allowed:true,private:true};
- return {allowed:/^(?:(?:nahermedia|alkhabour|euphrats-post|d24net):[0-9]+|voice:suhebb0:[0-9]+)$/.test(k),private:false};
+ return {allowed:/^(?:(?:isfmoisy|nahermedia|alkhabour|euphrats-post|d24net):[0-9]+|voice:suhebb0:[0-9]+)$/.test(k),private:false};
 }
 function dedupKey(key,hash){
  const p=sourcePolicy(key);if(!p.allowed||!/^[a-f0-9]{64}$/.test(hash))throw Error('unapproved_source_or_hash');
