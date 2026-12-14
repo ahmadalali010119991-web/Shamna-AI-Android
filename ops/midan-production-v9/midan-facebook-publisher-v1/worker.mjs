@@ -155,9 +155,11 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
      }
      if(r.studio_attempts>=6&&!['preparation_retry','media_retry','media_rate_limited'].includes(r.diagnostic)){ await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='studio_retry_exhausted',updated_at=now() where message_id=$1",[r.message_id]);return {skip:true}}
      }
+   let publicCaption=false;
    // All confirmed news, regardless of original media, retain the same approved heading.
    if(job.kind==='news'){
      const [t]=await q(tx,"select n.title,exists(select 1 from midan_dispatch.jobs j where j.message_id=n.message_id and j.source_key like 'private-source99:%' and j.state='confirmed') as private_item from midan_facebook.news_caption_input n where n.message_id=$1",[r.message_id]);
+     publicCaption=t?.private_item===false;
      approvedTitle=t?.title||'';job.studioText=cleanNews(fresh.job.text,true);job.studioTitle=cleanNews(approvedTitle,true);
      if(job.hasVideo!==true&&job.images?.length){
       const [asset]=await q(tx,"select source_id,refs::text as refs,title from midan_facebook.regional_assets_v2 where message_id=$1",[r.message_id]);
@@ -171,6 +173,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
    }
    // Final Facebook-only text: Studio uses the unchanged studioText/title.
    job.text=regional?job.studioText:facebookCaption(job).text;if(job.kind==='news'&&!job.albumProgress)job.text=cleanNews(job.text,true);
+   if(publicCaption&&!job.albumProgress)job.text=collapseRepeatedLead(job.text);
    const priority=['urgent','critical','important','high','عاجل','هام'].includes(String(job.priority||'').toLowerCase())||['rates','awareness'].includes(job.kind);
    const albumRequired=Boolean(r.job?.albumProgress)||(job.images?.length||0)>10;
    const photoBudget=typeof job.text==='string'&&job.text.length<=5000&&!albumRequired?budget:{...budget,rizamo:false,publora:false};
@@ -641,3 +644,11 @@ export default {
  },
  async scheduled(controller,env,ctx){ctx.waitUntil((env.FACEBOOK_LIVE==='0'?probe(env):run(env)).catch(()=>console.log('midan-facebook run deferred')))}
 };
+
+function collapseRepeatedLead(s){
+ if(typeof s!=='string')return s;
+ const m=/^([^\r\n]{24,350})\r?\n(?:[ \t]*\r?\n)*([^\r\n]{24,420})(?=\r?\n|$)/u.exec(s);
+ if(!m)return s;
+ const key=t=>t.normalize('NFC').replace(/ـ+\.ـ+/gu,'').replace(/[ـ\u200B\u200E\u200F]/gu,'').replace(/[ \t]+/gu,' ').trim();
+ return key(m[1])===key(m[2])?m[1]+s.slice(m[0].length):s;
+}
