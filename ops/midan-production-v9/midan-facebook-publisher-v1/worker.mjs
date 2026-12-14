@@ -123,7 +123,7 @@ async function claim(sql,env,credentialReady=false,postzenReady=false,publerStat
 
    if(policy==='manual_video'&&job.hasVideo===true){
      const [authorized]=job.regionalVideo===true?[{source_key:job.sourceKey,rights:job.mediaRightsVerified===true?'true':'false'}]:await q(tx,"select source_key,approved_draft->>'mediaRightsVerified' rights from midan_dispatch.jobs where message_id=$1 and state='confirmed'",[r.message_id]);
-     if(!authorized||! /^(?:private-source99|nahermedia|alkhabour|euphrats-post|d24net|voice:suhebb0):[0-9]+$/.test(authorized.source_key||'')||authorized.rights!=='true'){
+     if(!authorized||! /^(?:private-source99|isfmoisy|nahermedia|alkhabour|euphrats-post|d24net|voice:suhebb0):[0-9]+$/.test(authorized.source_key||'')||authorized.rights!=='true'){
        await q(tx,"update midan_facebook.outbox set state='hold',diagnostic='video_source_not_approved',updated_at=now() where message_id=$1",[r.message_id]);
        return {skip:true};
      }
