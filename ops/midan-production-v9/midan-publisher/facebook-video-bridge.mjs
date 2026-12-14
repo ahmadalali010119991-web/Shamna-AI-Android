@@ -6,7 +6,7 @@ import {verifiedCompleteMp4} from './complete-mp4-v4.mjs';
 const ROUTE='/v1/facebook-video/prepare';
 const TARGET='https://midan-video-worker-preflight.onrender.com'+ROUTE;
 const HEX=/^[0-9a-f]{64}$/;
-const allowed=/^(?:private-source99|nahermedia|alkhabour|euphrats-post|d24net|voice:suhebb0):[0-9]+$/;
+const allowed=/^(?:private-source99|isfmoisy|nahermedia|alkhabour|euphrats-post|d24net|voice:suhebb0):[0-9]+$/;
 const hex=b=>Array.from(new Uint8Array(b),n=>n.toString(16).padStart(2,'0')).join('');
 const te=new TextEncoder();
 const json=(state,status=200)=>Response.json({state},{status,headers:{'cache-control':'no-store'}});
