@@ -1,0 +1,2 @@
+import {readerRoute} from './secure-reader-v10.mjs';
+import {importRegionalClip} from './regional-clip-import.mjs';export default {async fetch(r,env){if(['/reader-policy','/reader-tick'].includes(new URL(r.url).pathname))return readerRoute(r,env);if(r.method!=='POST'||new URL(r.url).pathname!=='/import'||!env.TRIGGER_KEY||r.headers.get('authorization')!=='Bearer '+env.TRIGGER_KEY)return new Response(null,{status:404});return Response.json(await importRegionalClip(env)||{state:'idle'})}}
