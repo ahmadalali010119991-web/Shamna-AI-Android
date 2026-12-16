@@ -147,7 +147,7 @@ jobs:
           github-token: ${{ github.token }}
           path: caption-crops-1811
       - name: Restore six reviewed institutional additions
-        uses: ./.github/actions/restore-institution-supplement
+        uses: ./.github/actions/restore-permanent-institutions
         with:
           github-token: ${{ github.token }}
       - name: Recover both completed catalogs
