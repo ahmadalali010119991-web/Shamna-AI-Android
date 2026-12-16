@@ -1,0 +1,15 @@
+name: Restore permanent reviewed institution archive
+description: Restore exact immutable licensed original assets without expiring collection artifacts
+inputs:
+  github-token:
+    description: Read-only repository token
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/checkout@v4
+      with:
+        ref: da0a6f0c027e5bd67651454c9b254156c82b0053
+        token: ${{ inputs.github-token }}
+        persist-credentials: false
+        path: institution-permanent
