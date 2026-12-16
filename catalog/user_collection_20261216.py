@@ -289,6 +289,12 @@ def main():
     downloaded=[];seen={x['sha1'] for x in prior_downloads};phashes={};used=0;limit=90*1024*1024
     for x in prior_downloads:
         if x.get('dhash'): phashes.setdefault(x['id'],[]).append(int(x['dhash']))
+    review_path=ROOT/'catalog/user_collection_review_20261216.json'
+    decisions={r['sha256_prefix']:r for r in load(review_path)['records']} if review_path.is_file() else {}
+    for x in prior_downloads:
+        decision=decisions.get(x['sha256'][:16])
+        if decision and (not decision.get('sha256') or decision['sha256']==x['sha256']):
+            x['editorial_review']=decision['status'];x['editorial_note']=decision['note']
     write(OUT/'download-ledger.json',prior_downloads)
     (OUT/'quarantine').mkdir(exist_ok=True)
     (OUT/'review-thumbs').mkdir(exist_ok=True)
@@ -296,6 +302,17 @@ def main():
     groups={}
     for r in candidates:
         if r['sha1'] not in seen: groups.setdefault(r['id'],[]).append(r)
+    # Prefer individually described portraits and exact place titles; do not assume title proves identity.
+    def candidate_rank(r):
+        title=r['title'].casefold(); description=r.get('description','').casefold()
+        tokens=[t for t in re.findall(r'\w{3,}',r['name_en'].casefold()) if t not in ('the','of','and','bin','al','building','ministry')]
+        exact=sum(t in title for t in tokens)
+        individual=bool(re.search(r'\b(portrait|headshot|official photo|official picture)\b',title)) if r['id'].startswith('p') else False
+        group=bool(re.search(r'\b(meets|meeting|with|delegation|handshake|group photo|greeting|bilateral|summit|joint)\b',title)) if r['id'].startswith('p') else False
+        return (int(individual),-int(group),exact,sum(t in description for t in tokens),int(r['height']>=r['width']) if r['id'].startswith('p') else 0)
+    previous_counts=Counter(x['id'] for x in prior_downloads)
+    for rs in groups.values(): rs.sort(key=candidate_rank,reverse=True)
+    groups=dict(sorted(groups.items(),key=lambda item:(previous_counts[item[0]],tuple(-n for n in candidate_rank(item[1][0])),item[0])))
     # A time-limited search is not a source cooldown. Do not retry a throttled source.
     if not interrupted or interrupted=='search time budget reached':
         try:
@@ -327,5 +344,9 @@ if __name__=='__main__':
         assert GOOD.fullmatch('CC BY 4.0') and not GOOD.fullmatch('CC BY-NC 4.0')
         assert safeurl('https://upload.wikimedia.org/a','upload.wikimedia.org')
         assert not safeurl('https://upload.wikimedia.org.evil.test/a','upload.wikimedia.org')
+        review=ROOT/'catalog/user_collection_review_20261216.json'
+        if review.is_file():
+            records=load(review)['records'];assert len(records)==len({r['sha256_prefix'] for r in records})==50
+            assert Counter(r['status'] for r in records)=={'visual_pass':4,'hold':1,'reject':45}
         print('collection guard tests passed')
     else: main()
