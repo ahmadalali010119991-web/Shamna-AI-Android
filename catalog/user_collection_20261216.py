@@ -5,7 +5,7 @@ import csv, hashlib, io, json, os, pathlib, re, sys, time, urllib.parse
 from collections import Counter
 import requests
 from PIL import Image, ImageOps
-from fast_review import triage
+from fast_review import triage, place_flags
 
 ROOT=pathlib.Path('.')
 OUT=ROOT/'user-collection-output'
@@ -245,6 +245,14 @@ def main():
         ar,en=line.split('|')
         rows.append(dict(id='X%03d'%i,ar=ar,en=en,section='places_ext',needed=3))
     assert len(EXT.splitlines())==54 and len(CORE.splitlines())==32
+    # The six integrated institutional additions are counted as existing, not collected again.
+    supp=load(ROOT/'catalog/institution_supplement_preflight_20261216.json')['entries']
+    supp_ids={'b10050':'X050','b10054':'X054','b10046':'X046'}
+    supp_counts=Counter(supp_ids.get(e['group'],e['group']) for e in supp)
+    assert len(supp)==6 and sum(supp_counts.values())==6
+    known.update(sourcekey(e['source']) for e in supp)
+    for e in rows:e['needed']=max(0,e['needed']-supp_counts[e['id']])
+    rows=[e for e in rows if e['needed']]
     write(OUT/'catalog.json',rows)
     candidates=[]; status=[]; interrupted=''
     previous=ROOT/'user-collection-previous'
@@ -290,8 +298,11 @@ def main():
     downloaded=[];seen={x['sha1'] for x in prior_downloads};phashes={};used=0;limit=90*1024*1024
     for x in prior_downloads:
         if x.get('dhash'): phashes.setdefault(x['id'],[]).append(int(x['dhash']))
-    review_path=ROOT/'catalog/user_collection_review_20261216.json'
-    decisions={r['sha256_prefix']:r for r in load(review_path)['records']} if review_path.is_file() else {}
+    decisions={}
+    for review_path in sorted((ROOT/'catalog').glob('user_collection_review_20261216*.json')):
+        for r in load(review_path)['records']:
+            prefix=r.get('sha256_prefix') or r['sha256'][:16]
+            decisions[prefix]=r
     for x in prior_downloads:
         decision=decisions.get(x['sha256'][:16])
         if decision and (not decision.get('sha256') or decision['sha256']==x['sha256']):
@@ -310,7 +321,8 @@ def main():
         exact=sum(t in title for t in tokens)
         individual=bool(re.search(r'\b(portrait|headshot|official photo|official picture)\b',title)) if r['id'].startswith('p') else False
         group=bool(re.search(r'\b(meets|meeting|with|delegation|handshake|group photo|greeting|bilateral|summit|joint)\b',title)) if r['id'].startswith('p') else False
-        return (int(individual),-int(group),exact,sum(t in description for t in tokens),int(r['height']>=r['width']) if r['id'].startswith('p') else 0)
+        crop=bool(re.search(r'\b(crop|cropped|retouched|modified|background removed)\b',title.replace('_',' ')))
+        return (-len(place_flags(r)),-int(crop),int(individual),-int(group),exact,sum(t in description for t in tokens),int(r['height']>=r['width']) if r['id'].startswith('p') else 0)
     previous_counts=Counter(x['id'] for x in prior_downloads)
     for rs in groups.values(): rs.sort(key=candidate_rank,reverse=True)
     groups=dict(sorted(groups.items(),key=lambda item:(previous_counts[item[0]],tuple(-n for n in candidate_rank(item[1][0])),item[0])))
@@ -337,7 +349,7 @@ def main():
                         print('download skipped',ident,str(ex)[:180],flush=True)
         except Stop as ex: interrupted='; '.join(filter(None,(interrupted,str(ex))))
     write(OUT/'downloaded-pending-review.json',downloaded)
-    summary=dict(entries=len(rows),target_missing=sum(x['needed'] for x in rows),searched=len(status),metadata_candidates=len(candidates),downloaded_unapproved=len(downloaded),prior_downloaded_unapproved=len(prior_downloads),cumulative_downloaded_unapproved=len(prior_downloads)+len(downloaded),approved_new=0,bytes=used,interrupted=interrupted,baseline_portraits=sum(x['screened'] for x in coverage),baseline_institutions=len(approved),downloaded_per_entry=dict(Counter(x['id'] for x in downloaded)),pending_review=['identity','solo composition','exact place','comparison against existing original pixels','license and date review'])
+    summary=dict(entries=len(rows),target_missing=sum(x['needed'] for x in rows),searched=len(status),metadata_candidates=len(candidates),downloaded_unapproved=len(downloaded),prior_downloaded_unapproved=len(prior_downloads),cumulative_downloaded_unapproved=len(prior_downloads)+len(downloaded),approved_new=0,bytes=used,interrupted=interrupted,baseline_portraits=sum(x['screened'] for x in coverage),baseline_institutions=len(approved)+len(supp),downloaded_per_entry=dict(Counter(x['id'] for x in downloaded)),pending_review=['identity','solo composition','exact place','comparison against existing original pixels','license and date review'])
     review_queue=sorted(downloaded,key=lambda r:({'high':0,'medium':1,'low':2}.get(r.get('triage',{}).get('review_priority'),3),r['id']))
     write(OUT/'priority-review.json',review_queue)
     summary['triage_counts']=dict(Counter(r['triage']['review_priority'] for r in downloaded))
@@ -346,6 +358,9 @@ if __name__=='__main__':
     if '--self-test' in sys.argv:
         assert len(CORE.splitlines())==32 and len(EXT.splitlines())==54
         assert GOOD.fullmatch('CC BY 4.0') and not GOOD.fullmatch('CC BY-NC 4.0')
+        assert 'syrian_location_unconfirmed' in place_flags(dict(id='X004',title='Ministry of Justice Japan',description='Tokyo'))
+        assert not place_flags(dict(id='X004',title='Ministry of Justice in Damascus',description='Syria'))
+        assert 'governorate_headquarters_unconfirmed' in place_flags(dict(id='gov-3',title='Street in Homs',description='Syria'))
         assert safeurl('https://upload.wikimedia.org/a','upload.wikimedia.org')
         assert not safeurl('https://upload.wikimedia.org.evil.test/a','upload.wikimedia.org')
         review=ROOT/'catalog/user_collection_review_20261216.json'
