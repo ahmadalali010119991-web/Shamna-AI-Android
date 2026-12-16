@@ -1,0 +1,63 @@
+name: Midan Studio portrait merge and original revision recovery
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+    paths:
+      - '.github/workflows/midan-studio-portrait-original-recovery.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.8.19-reviewed-48811918673
+          run-id: 48811918673
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-editorial-review-1.8.19-reviewed-48811918673
+          run-id: 48811918673
+          github-token: ${{ github.token }}
+          path: portrait-coverage
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-portrait-supplement-audit-49874021264
+          run-id: 49874021264
+          github-token: ${{ github.token }}
+          path: portrait-audit-input
+      - run: |
+          python3 -m pip install 'Pillow>=11,<14'
+          python3 -m py_compile catalog/merge_reviewed_portrait_supplement_20261216.py
+          python3 catalog/merge_reviewed_portrait_supplement_20261216.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-portrait-merge-preflight-${{ github.run_id }}
+          path: portrait-merge-preflight/
+          if-no-files-found: error
+          retention-days: 30
+  recover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          python3 -m pip install 'Pillow>=11,<14' 'requests>=2.32,<3'
+          python3 -m py_compile catalog/recover_original_revisions_20261216.py
+          python3 catalog/recover_original_revisions_20261216.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-original-revision-recovery-${{ github.run_id }}
+          path: original-revision-recovery/
+          if-no-files-found: error
+          retention-days: 30
