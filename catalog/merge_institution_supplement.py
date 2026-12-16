@@ -24,19 +24,34 @@ def merge(rows, assets, root=ROOT):
     hashes={v[0] for v in previous.values()}
     # Confirm every input before modifying any catalogue or image.
     pending=[]
+    permanent=root/'institution-permanent/catalog/reviewed_institution_supplement_20261216'
+    manifest=json.loads((permanent/'manifest.json').read_text()) if permanent.exists() else None
+    if manifest is not None:
+        assert len(manifest)==len(entries)
+        assert {r['id'] for r in manifest}=={e['id'] for e in entries}
     for e in entries:
-        base=root/('supplement-'+str(e['artifact']))
-        recs=json.loads((base/'downloaded-pending-review.json').read_text())
-        matches=[r for r in recs if r['sha256']==e['sha256']]
-        assert len(matches)==1
-        r=matches[0]
+        if manifest is not None:
+            matches=[m for m in manifest if m['id']==e['id']]
+            assert len(matches)==1
+            m=matches[0]
+            assert all(m.get(k)==v for k,v in e.items())
+            assert m['file']==e['id']+'.jpg'
+            r=m['source_record']
+            p=permanent/m['file']
+        else:
+            base=root/('supplement-'+str(e['artifact']))
+            recs=json.loads((base/'downloaded-pending-review.json').read_text())
+            matches=[r for r in recs if r['sha256']==e['sha256']]
+            assert len(matches)==1
+            r=matches[0]
+            p=base/r['file']
         assert r['source_page']==e['source'] and r['author']==e['author'] and r['license']==e['license'], e['id']
         assert (r['width'],r['height'])==(e['width'],e['height'])
         assert r['id']==(GROUPS[e['group']][3] if e['group'] in GROUPS else e['group'])
         assert re.fullmatch(r'b\d{3,5}-v\d{1,3}',e['id']) and e['id'] not in seen
         assert re.fullmatch(r'quarantine/[A-Za-z0-9-]+\.jpg',r['file'])
         assert e['sha256'] not in hashes
-        p=base/r['file'];assert sha(p)==e['sha256']
+        assert sha(p)==e['sha256']
         with Image.open(p) as im:
             im.load()
             assert im.format=='JPEG' and im.size==(e['width'],e['height'])
@@ -61,7 +76,7 @@ def merge(rows, assets, root=ROOT):
         groups[gid]['variants'].append(dict(id=ident,asset=True,width=e['width'],height=e['height'],kind='general',author=e['author'],license=e['license'],licenseUrl=r['license_url'],source=e['source'],date=r.get('date',''),reviewRequired=False,quality='reviewed-supplement',sha256=sha(dest),thumbSha256=sha(thumb),editorialCompositionVerified=True,sourceMetadataPassed=True,historicalOnly=e['historicalOnly'],illustrativeOnly=e['illustrativeOnly']))
     assert len(rows)==41 and sum(len(g['variants']) for g in rows)==44
     assert all(sha(directory/(i+'.jpg'))==a and sha(directory/(i+'-thumb.jpg'))==b for i,(a,b) in previous.items())
-    report=dict(baseline=38,added=6,total=44,groups=41,preserved_files=76,originals_verified=True,apk_built=False,ids=[e['id'] for e in entries])
+    report=dict(baseline=38,added=6,total=44,groups=41,preserved_files=76,originals_verified=True,permanent_archive=manifest is not None,apk_built=False,ids=[e['id'] for e in entries])
     (root/'institution-supplement-result.json').write_text(json.dumps(report,indent=2))
     print('Institution supplement verified:',report,flush=True)
     return report
