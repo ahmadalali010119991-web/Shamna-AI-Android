@@ -1,5 +1,6 @@
 // Original, checked Hasibat APK renderer adapter. No Telegram or scheduler here.
 import {createHash} from 'node:crypto';
+import {renderOriginalFx} from './hasibat-browser.mjs';
 import {createCanvas,GlobalFonts,loadImage} from '@napi-rs/canvas';
 const approvedAssets={
  'app-logo.png':['https://hasibat-web-pilot.hasibat-al-lira-services.workers.dev/original-renderer/app_logo.png','c5f90a8348ccaa3dbf3b30449c480aa832661edeeffb58c4c4401cdf8f96a259',51467],
@@ -516,7 +517,7 @@ export async function makeAsset({kind,data,currency,now=Date.now(),tipIndex=0}){
  const when=new Date(now);let result, expires=d.validUntil;
  if(kind==='fx'){
   const [u,e,t]=d.rows;runnable(d);
-  result=await app.generatePng(app.makeSnapshot({usd:midpoint(u),eur:midpoint(e),trY:midpoint(t),checkedAt:new Date(d.asOf),ageSeconds:(now-d.asOf)/1000},tip,when));
+  result={buffer:await renderOriginalFx({rates:{usdBuy:u.buyNew,usdSell:u.sellNew,eurBuy:e.buyNew,eurSell:e.sellNew,tryBuy:t.buyNew,trySell:t.sellNew,checkedAt:d.asOf},tipIndex})};
  }else if(kind==='gold'){
   result=await price.render(price.snapshotGold({checkedAt:d.asOf,...Object.fromEntries(d.rows.map(q=>['g'+q.karat.slice(0,-1),q]))},tip,when));
  }else{
@@ -527,7 +528,7 @@ export async function makeAsset({kind,data,currency,now=Date.now(),tipIndex=0}){
  }
  check(verifyPng(result.buffer),'invalid-original-card');
  const caption=[contentLabel[kind]+' — حاسبة الليرة السورية',kind==='fuel'?'تاريخ نشرة المصدر: '+d.sourceDate:'آخر تحديث للمصدر: '+stamp.format(d.asOf)+' (توقيت دمشق)',' #'+labelTag[kind]+' #حاسبة_الليرة'].join('\n').trim();
- return {verified:true,bytes:result.buffer,sha256:digest(result.buffer),asOf:new Date(d.asOf).toISOString(),validUntil:new Date(expires).toISOString(),caption};
+ return {verified:true,...(kind==='fx'?{engine:'hasibat-apk-share-results'}:{}),bytes:result.buffer,sha256:digest(result.buffer),asOf:new Date(d.asOf).toISOString(),validUntil:new Date(expires).toISOString(),caption};
 }
 function runnable(d){check(d.rows.length===3,'missing-conversion-row');}
 export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now,observe=()=>{}}={}){
@@ -539,7 +540,7 @@ export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now,obs
  observe(kind,'render_started',new Date(data.asOf).toISOString());
  let a;
  try{
-  await acquireAssets(fetcher);
+  if(kind!=='fx')await acquireAssets(fetcher);
   a=await makeAsset({kind,data,currency,now:clock(),tipIndex:Math.floor(clock()/86400000)%53});
  }catch(e){observe(kind,e.message==='invalid-original-card'?'image_verification_failed':'render_failed',new Date(data.asOf).toISOString());throw e;}
  if(Date.parse(a.validUntil)<=clock()){observe(kind,'expired_before_return',a.asOf);return null;}

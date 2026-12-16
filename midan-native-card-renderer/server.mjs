@@ -127,7 +127,7 @@ const server=http.createServer(async(req,res)=>{
    const a=await renderApprovedPrice(rate[1],{observe});
    if(!a)return reply(res,503,{error:'canonical_source_not_publishable'});
    observe(rate[1],'image_verified',a.asOf);
-   res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,'X-Source-As-Of':a.asOf,'X-Valid-Until':a.validUntil,'X-Card-Caption-B64':Buffer.from(a.caption,'utf8').toString('base64'),'Cache-Control':'no-store'});
+   res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,...(a.engine?{'X-Card-Engine':a.engine}:{}),'X-Source-As-Of':a.asOf,'X-Valid-Until':a.validUntil,'X-Card-Caption-B64':Buffer.from(a.caption,'utf8').toString('base64'),'Cache-Control':'no-store'});
    return res.end(a.bytes);
   }catch{return reply(res,503,{error:'original_rate_card_unavailable'});}finally{busyRates=false;}
  }
