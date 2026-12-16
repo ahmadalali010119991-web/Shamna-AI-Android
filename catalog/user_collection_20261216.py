@@ -246,29 +246,56 @@ def main():
     assert len(EXT.splitlines())==54 and len(CORE.splitlines())==32
     write(OUT/'catalog.json',rows)
     candidates=[]; status=[]; interrupted=''
+    previous=ROOT/'user-collection-previous'
+    prior_downloads=[]
+    row_ids={x['id'] for x in rows}
+    if (previous/'catalog.json').is_file():
+        old_rows={x['id']:(x['ar'],x['en']) for x in load(previous/'catalog.json')}
+        eligible={x['id'] for x in rows if old_rows.get(x['id'])==(x['ar'],x['en'])}
+        if (previous/'candidates.json').is_file():
+            candidates=[x for x in load(previous/'candidates.json') if x['id'] in eligible and sourcekey(x['source_page']) not in known and safeurl(x['source_page'],'commons.wikimedia.org') and safeurl(x['original_url'],'upload.wikimedia.org') and not x.get('approved')]
+        if (previous/'search-status.json').is_file():
+            status=[x for x in load(previous/'search-status.json') if x['id'] in eligible]
+        ledger=previous/'download-ledger.json'
+        if ledger.is_file():
+            prior_downloads=[x for x in load(ledger) if x['id'] in eligible and sourcekey(x['source_page']) not in known and not x.get('approved')]
+        elif (previous/'downloaded-pending-review.json').is_file():
+            prior_downloads=[dict(x,run_id=os.environ.get('PREVIOUS_COLLECTION_RUN','')) for x in load(previous/'downloaded-pending-review.json') if x['id'] in eligible and sourcekey(x['source_page']) not in known and not x.get('approved')]
+    prior_counts=Counter(x['id'] for x in candidates)
+    completed={x['id'] for x in status if 'error' not in x and x.get('candidates',0)>0}
+    status_by_id={x['id']:x for x in status}
     # Interleave people and places; start with Syrian subjects, then cover all remaining entries.
     buckets={k:[e for e in rows if e['section']==k] for k in ('persons','places_core','places_ext')}
     ordered=[]
     while any(buckets.values()):
         for b in buckets.values():
             if b: ordered.append(b.pop(0))
+    ordered.sort(key=lambda e:(e['id'] in completed, e['id'] in status_by_id))
     for e in ordered:
+        if prior_counts[e['id']]>=e['needed']*4: continue
         try:
-            a=search(e,known);candidates+=a
-            status.append(dict(id=e['id'],candidates=len(a),needed=e['needed']))
+            a=search(e,known)
+            seen_keys={(x['id'],x['sha1']) for x in candidates}
+            candidates.extend(x for x in a if (x['id'],x['sha1']) not in seen_keys)
+            status_by_id[e['id']]=dict(id=e['id'],candidates=sum(x['id']==e['id'] for x in candidates),needed=e['needed'])
         except Stop as ex:
             interrupted=str(ex);break
         except (requests.RequestException,ValueError,KeyError) as ex:
-            status.append(dict(id=e['id'],error=str(ex),needed=e['needed']))
+            status_by_id[e['id']]=dict(id=e['id'],error=str(ex),needed=e['needed'])
+        status=list(status_by_id.values())
         write(OUT/'candidates.json',candidates);write(OUT/'search-status.json',status)
-        print(e['id'],status[-1],flush=True)
+        print(e['id'],status_by_id[e['id']],flush=True)
     write(OUT/'candidates.json',candidates);write(OUT/'search-status.json',status)
-    downloaded=[];seen=set();phashes={};used=0;limit=90*1024*1024
+    downloaded=[];seen={x['sha1'] for x in prior_downloads};phashes={};used=0;limit=90*1024*1024
+    for x in prior_downloads:
+        if x.get('dhash'): phashes.setdefault(x['id'],[]).append(int(x['dhash']))
+    write(OUT/'download-ledger.json',prior_downloads)
     (OUT/'quarantine').mkdir(exist_ok=True)
     (OUT/'review-thumbs').mkdir(exist_ok=True)
     # Download round-robin, not only the first entry. Never mark candidates approved.
     groups={}
-    for r in candidates: groups.setdefault(r['id'],[]).append(r)
+    for r in candidates:
+        if r['sha1'] not in seen: groups.setdefault(r['id'],[]).append(r)
     # A time-limited search is not a source cooldown. Do not retry a throttled source.
     if not interrupted or interrupted=='search time budget reached':
         try:
@@ -285,13 +312,14 @@ def main():
                         path=OUT/'quarantine'/(name+'.'+ext)
                         path.write_bytes(b);thumb.save(OUT/'review-thumbs'/(name+'.jpg'),quality=85)
                         used+=len(b);seen.add(r['sha1']);phashes.setdefault(ident,[]).append(dh)
-                        downloaded.append(dict(r,file=str(path.relative_to(OUT)),sha256=hashlib.sha256(b).hexdigest(),dhash=str(dh)))
+                        downloaded.append(dict(r,file=str(path.relative_to(OUT)),sha256=hashlib.sha256(b).hexdigest(),dhash=str(dh),run_id=os.environ.get('GITHUB_RUN_ID','')))
                         write(OUT/'downloaded-pending-review.json',downloaded)
+                        write(OUT/'download-ledger.json',prior_downloads+downloaded)
                     except (requests.RequestException,ValueError,OSError,KeyError) as ex:
                         print('download skipped',ident,str(ex)[:180],flush=True)
         except Stop as ex: interrupted='; '.join(filter(None,(interrupted,str(ex))))
     write(OUT/'downloaded-pending-review.json',downloaded)
-    summary=dict(entries=len(rows),target_missing=sum(x['needed'] for x in rows),searched=len(status),metadata_candidates=len(candidates),downloaded_unapproved=len(downloaded),approved_new=0,bytes=used,interrupted=interrupted,baseline_portraits=sum(x['screened'] for x in coverage),baseline_institutions=len(approved),downloaded_per_entry=dict(Counter(x['id'] for x in downloaded)),pending_review=['identity','solo composition','exact place','comparison against existing original pixels','license and date review'])
+    summary=dict(entries=len(rows),target_missing=sum(x['needed'] for x in rows),searched=len(status),metadata_candidates=len(candidates),downloaded_unapproved=len(downloaded),prior_downloaded_unapproved=len(prior_downloads),cumulative_downloaded_unapproved=len(prior_downloads)+len(downloaded),approved_new=0,bytes=used,interrupted=interrupted,baseline_portraits=sum(x['screened'] for x in coverage),baseline_institutions=len(approved),downloaded_per_entry=dict(Counter(x['id'] for x in downloaded)),pending_review=['identity','solo composition','exact place','comparison against existing original pixels','license and date review'])
     write(OUT/'summary.json',summary);print(summary,flush=True)
 if __name__=='__main__':
     if '--self-test' in sys.argv:
