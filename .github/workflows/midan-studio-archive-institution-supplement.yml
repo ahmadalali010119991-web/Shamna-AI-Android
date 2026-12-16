@@ -1,0 +1,68 @@
+name: Midan Studio archive verified institution supplement
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+    paths:
+      - '.github/workflows/midan-studio-archive-institution-supplement.yml'
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: midan-studio-reviewed-institution-archive-20261216
+  cancel-in-progress: false
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/restore-institution-supplement
+        with:
+          github-token: ${{ github.token }}
+      - name: Archive only the six exact reviewed originals and metadata
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib,json,pathlib,re,shutil
+          root=pathlib.Path('.')
+          ledger=json.loads((root/'catalog/institution_supplement_preflight_20261216.json').read_text())
+          target=root/'catalog/reviewed_institution_supplement_20261216'
+          target.mkdir(exist_ok=False)
+          records=[]
+          for e in ledger['entries']:
+              base=root/('supplement-'+str(e['artifact']))
+              matches=[r for r in json.loads((base/'downloaded-pending-review.json').read_text()) if r['sha256']==e['sha256']]
+              assert len(matches)==1
+              r=matches[0]
+              assert r['source_page']==e['source'] and r['author']==e['author'] and r['license']==e['license']
+              assert r['width']==e['width'] and r['height']==e['height']
+              assert re.fullmatch(r'quarantine/[A-Za-z0-9-]+\.jpg',r['file'])
+              p=base/r['file']
+              assert hashlib.sha256(p.read_bytes()).hexdigest()==e['sha256']
+              assert re.fullmatch(r'b\d{3,5}-v\d{1,3}',e['id'])
+              n=e['id']+'.jpg'
+              shutil.copyfile(p,target/n)
+              records.append(dict(e,file=n,source_record=r))
+          assert len(records)==6
+          (target/'manifest.json').write_text(json.dumps(records,ensure_ascii=False,indent=2))
+          print('Six exact original files archived and hash verified')
+          PY
+          branch=midan-studio-reviewed-institutions-20261216
+          if git ls-remote --exit-code --heads origin "refs/heads/$branch" >/dev/null; then
+            echo 'Archive branch already exists; refusing to overwrite it'
+            exit 1
+          fi
+          git switch -c "$branch"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- catalog/reviewed_institution_supplement_20261216
+          git commit -m 'Preserve six reviewed institutional originals and provenance'
+          git push origin "HEAD:refs/heads/$branch"
+          git rev-parse HEAD | tee archive-commit.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-institution-archive-receipt
+          path: archive-commit.txt
+          if-no-files-found: error
+          retention-days: 30
