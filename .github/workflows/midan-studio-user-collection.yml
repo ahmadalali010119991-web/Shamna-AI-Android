@@ -55,7 +55,38 @@ jobs:
           run-id: 48760083536
           github-token: ${{ github.token }}
           path: user-institution-baseline
+      - name: Locate previous successful supplemental checkpoint
+        id: previous
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          def api(p):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+p]))
+          runs=api('actions/workflows/midan-studio-user-collection.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100')['workflow_runs']
+          for run in sorted(runs,key=lambda r:r['created_at'],reverse=True):
+              if str(run['id'])==os.environ['GITHUB_RUN_ID']: continue
+              artifacts=api('actions/runs/'+str(run['id'])+'/artifacts?per_page=100')['artifacts']
+              matches=[a for a in artifacts if not a['expired'] and a['name'].startswith('Midan-Studio-user-collection-quarantine-')]
+              if not matches: continue
+              x=max(matches,key=lambda a:a['created_at'])
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                  print('run='+str(run['id']),file=f)
+                  print('artifact='+x['name'],file=f)
+              break
+          PY
+      - uses: actions/download-artifact@v4
+        if: steps.previous.outputs.run != ''
+        with:
+          name: ${{ steps.previous.outputs.artifact }}
+          run-id: ${{ steps.previous.outputs.run }}
+          github-token: ${{ github.token }}
+          path: user-collection-previous
       - name: Verify and execute supplemental collector
+        env:
+          PREVIOUS_COLLECTION_RUN: ${{ steps.previous.outputs.run }}
         run: |
           python3 -m pip install 'requests>=2.32,<3' 'Pillow>=11,<14'
           python3 -m py_compile catalog/user_collection_20261216.py
@@ -67,4 +98,4 @@ jobs:
           name: Midan-Studio-user-collection-quarantine-${{ github.run_id }}
           path: user-collection-output/
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 30
