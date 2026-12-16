@@ -108,7 +108,10 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
  const logo=fs.readFileSync(logoPath);if(!logo||logo.length<64||logo.length>5*1024*1024||logo.subarray(0,8).toString('hex')!=='89504e470d0a1a0a')throw Error('approved_logo_missing');
  const audioBps=before.streams.filter(s=>s.codec_type==='audio').reduce((sum,s)=>sum+(Number(s.bit_rate)||128000),0);
  if(!Number.isSafeInteger(maxBytes)||maxBytes<100000||maxBytes>22*1024*1024)throw Error('invalid_size_budget');
- const budgetBps=Math.floor((maxBytes*8/seconds)*.94-audioBps);
+ // Bound long renders on the first pass, accounting for the actual AAC output.
+ const longRender=seconds>=180 && seconds<=360 && Math.max(ow,oh)<=960 && originalBytes>12*1024*1024;
+ const audioBudget=longRender&&slateSeconds?128000*before.streams.filter(s=>s.codec_type==='audio').length:audioBps;
+ const budgetBps=Math.floor((maxBytes*8/seconds)*.94-audioBudget);
  const compactK=Math.min(4200,Math.floor(budgetBps/1000));
  const hash=await sha256(input),dir=fs.mkdtempSync(path.join(os.tmpdir(),'midan-fb-video-')),overlay=path.join(dir,'overlay.svg'),temp=path.join(dir,'output.mp4');
  let w,h,barHeight,quality='normal';
@@ -122,14 +125,14 @@ async function brandVideo(input,output,key,{timeout=240000,maxBytes=22*1024*1024
   const L=overlayLayout(w,h,box,bar);const roi=(x,y,rw,rh)=>',addroi=x='+x+':y='+y+':w='+rw+':h='+rh+':qoffset=-1/4';
   let filter='[0:'+v.index+']scale='+w+':'+ch+(compact&&compactK<550?',fps=15':'')+',setsar=1,pad=iw:'+h+':0:0:color=0x061c35[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(L.tx,L.ty,L.tw,L.th)+roi(L.bx,L.by,L.bw,L.bh)+'[out]';
   const slate=path.join(dir,'end.svg');if(slateSeconds){fs.writeFileSync(slate,khabourSlate(w,h,logo));filter='[0:'+v.index+']scale='+w+':'+ch+(compact&&compactK<550?',fps=15':'')+',setsar=1,pad=iw:'+h+':0:0:color=0x061c35[base];[base][1:v]overlay=eof_action=repeat:repeatlast=1'+roi(L.tx,L.ty,L.tw,L.th)+roi(L.bx,L.by,L.bw,L.bh)+'[branded];[branded][2:v]overlay=enable=\'gte(t,'+endAt+')\':eof_action=repeat:repeatlast=1[out]';}
-  const rate=compact?['-crf','32','-maxrate',compactK+'k','-bufsize',Math.max(128,compactK*2)+'k']:['-crf','22'];
+  const rate=longRender&&!compact&&compactK>=64?['-crf','22','-maxrate',compactK+'k','-bufsize',Math.max(128,compactK*2)+'k']:compact?['-crf','32','-maxrate',compactK+'k','-bufsize',Math.max(128,compactK*2)+'k']:['-crf','22'];
   execFileSync('ffmpeg',['-hide_banner','-loglevel','error','-nostdin','-filter_complex_threads','1','-i',input,'-i',overlay,...(slateSeconds?['-i',slate]:[]),'-filter_complex',filter,'-map','[out]','-map','0:a?','-c:v','libx264','-threads','1','-preset','superfast',...rate,'-pix_fmt','yuv420p',...(slateSeconds?['-af','volume=0:enable=\'gte(t,'+endAt+')\'','-c:a','aac','-b:a','128k']:['-c:a','copy']),'-map_metadata','-1','-movflags','+faststart',temp],{timeout:ms,maxBuffer:1024*1024});
  };
  try{
   const started=Date.now();
   // Keep source dimensions and frame rate unless actual size or time budget requires fallback.
-  try{encode(false,originalBytes>12*1024*1024?Math.max(1000,Math.floor(timeout*.55)):Math.max(1000,Math.floor(timeout*.8)));if(fs.statSync(temp).size>maxBytes)throw Error('output_size_budget');}
-  catch(e){if(e.message!=='output_size_budget'&&!(originalBytes>12*1024*1024&&(e.code==='ETIMEDOUT'||e.signal==='SIGTERM')))throw e;quality='compact';encode(true,Math.max(1000,timeout-(Date.now()-started)));}
+  try{encode(false,longRender&&compactK>=64?Math.max(1000,timeout-12000):originalBytes>12*1024*1024?Math.max(1000,Math.floor(timeout*.55)):Math.max(1000,Math.floor(timeout*.8)));if(fs.statSync(temp).size>maxBytes)throw Error('output_size_budget');}
+  catch(e){if(e.message!=='output_size_budget'&&!(originalBytes>12*1024*1024&&(e.code==='ETIMEDOUT'||e.signal==='SIGTERM')))throw e;if(longRender&&timeout-(Date.now()-started)<30000)throw e;quality='compact';encode(true,Math.max(1000,timeout-(Date.now()-started)));}
   if(fs.statSync(temp).size>Math.min(24*1024*1024,Math.floor(maxBytes*1.09)))throw Error('output_size_budget');
   const after=probe(temp),diff=Math.abs(+after.format.duration-+before.format.duration),audio=x=>x.streams.filter(s=>s.codec_type==='audio').map(s=>s.codec_name).join(',');
   if(!Number.isFinite(diff)||diff>.25||(!khabour&&audio(after)!==audio(before))||(khabour&&after.streams.filter(s=>s.codec_type==='audio').length!==before.streams.filter(s=>s.codec_type==='audio').length)||after.streams.find(x=>x.codec_type==='video')?.codec_name!=='h264')throw Error('output_validation_failed');
