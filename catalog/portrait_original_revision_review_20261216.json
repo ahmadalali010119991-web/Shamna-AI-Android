@@ -1,0 +1,62 @@
+{
+  "date": "2026-12-16",
+  "auditRun": 49874021264,
+  "auditArtifact": 17034638816,
+  "baselineOriginalsCompared": 1002,
+  "entries": [
+    {
+      "id": "p041",
+      "sha256": "e3f00b75357fc78aa25f37922365ee4c6662f1e2856f6386a517d6e59ef42446",
+      "decision": "approved_source_and_composition",
+      "source": "https://commons.wikimedia.org/wiki/File:Mostafa_Madbouly_(2023).jpg",
+      "author": "Christophe Licoppe / European Union",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0",
+      "date": "2023-10-25",
+      "width": 2667,
+      "height": 4000,
+      "sourceEvidence": "Official EC source P-062178/00-03, file title and embedded IPTC image title explicitly name the subject. Full-frame visual composition review: one visible person. Commons records single uploaded original, CC BY 4.0 review confirmed 2025-09-03. No full-image duplicate in audit of 1002 baseline originals.",
+      "originalSource": "https://audiovisual.ec.europa.eu/en/media/photo/P-062178/00-03",
+      "historicalOnly": true
+    },
+    {
+      "id": "p014",
+      "sha256": "a43644dc3189c78c3a156fa59c8e16b35a1315790898021f04616f0fda728f63",
+      "decision": "hold_recover_original",
+      "source": "https://commons.wikimedia.org/wiki/File:Mohammed_Bin_Salman_al-Saud2.jpg",
+      "archiveUrl": "https://upload.wikimedia.org/wikipedia/commons/archive/a/ab/20160409204742!Mohammed_Bin_Salman_al-Saud2.jpg",
+      "archiveWidth": 3264,
+      "archiveHeight": 4896,
+      "license": "CC BY-SA 3.0",
+      "author": "Mazen AlDarrab",
+      "date": "2014 (approx.)",
+      "reason": "Current file was cropped on 2016-04-09. Recover 2014-04-26 published version; Commons VRT permission confirmed."
+    },
+    {
+      "id": "p107",
+      "sha256": "e6a4e6a62be84a546eb30487426b83a5f874c7be6feaf43206942c3f719a50d2",
+      "decision": "hold_recover_original",
+      "source": "https://commons.wikimedia.org/wiki/File:Jonas_Gahr_St%C3%B8re_-_25061469895.jpg",
+      "archiveUrl": "https://upload.wikimedia.org/wikipedia/commons/archive/6/6d/20200920020040!Jonas_Gahr_St%C3%B8re_-_25061469895.jpg",
+      "archiveWidth": 5906,
+      "archiveHeight": 3937,
+      "license": "CC BY 2.0",
+      "author": "Kommunesektorens organisasjon; photo Sondre Steen Holvik / NTB scanpix Produksjon",
+      "date": "2016-02-16",
+      "reason": "Current file cropped on 2020-09-20; recover initial upload. Commons Flickr license review confirmed."
+    },
+    {
+      "id": "X033",
+      "sha256": "a57e737e5afcdb7731ec9d7a3dbaf2a5f6a47964a407c1ef6b926170f433b8b9",
+      "decision": "hold_recover_original",
+      "source": "https://commons.wikimedia.org/wiki/File:Aleppo_University,_Faculty_of_Arts_and_Humanities.jpg",
+      "archiveUrl": "https://upload.wikimedia.org/wikipedia/commons/archive/8/8f/20140608045205!Aleppo_University,_Faculty_of_Arts_and_Humanities.jpg",
+      "archiveWidth": 3648,
+      "archiveHeight": 2736,
+      "license": "CC BY 2.0",
+      "author": "Majd Mohabek",
+      "date": "2011-05-28",
+      "reason": "Current version cropped and straightened after initial upload; recover original 2013-12-28. Historical reference of Faculty of Arts and Humanities, not whole university."
+    }
+  ]
+}
