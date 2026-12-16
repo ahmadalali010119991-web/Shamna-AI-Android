@@ -1,0 +1,420 @@
+{
+  "date": "2026-12-16",
+  "reviewed": 50,
+  "visual_pass": 4,
+  "hold": 1,
+  "reject": 45,
+  "production_approved": 0,
+  "note": "Decisions based on exact downloaded artifacts, source pages for visual passes, image composition and byte-integrity review. Do not treat visual pass as production acceptance; preserve originals and verify existing assets and license obligations.",
+  "records": [
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 0,
+      "sha256_prefix": "34788733b359dba4",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 1,
+      "sha256_prefix": "e4ae6b0b99846f61",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 2,
+      "sha256_prefix": "e614010c24c4cc64",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 3,
+      "sha256_prefix": "16ae5a3be08c7991",
+      "status": "reject",
+      "note": "Visible watermark, not compliant."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 4,
+      "sha256_prefix": "a8f16606c1764066",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 5,
+      "sha256_prefix": "e64e992ae99eeace",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 6,
+      "sha256_prefix": "e4800c20f73d7bdf",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 7,
+      "sha256_prefix": "bb0cc8fe4f0cbd31",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 8,
+      "sha256_prefix": "282651f3a61c0e9c",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 9,
+      "sha256_prefix": "1e6fc6781b0dccd3",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 10,
+      "sha256_prefix": "345684848cafc64a",
+      "status": "visual_pass",
+      "sha256": "345684848cafc64a22a5667ebd446f7184efdfc4f7b04eebe595899105d8077b",
+      "id": "b013",
+      "note": "Illustrative only; Altona refinery, Australia, not a Syrian facility; compare existing originals; CC BY-SA 4.0."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 11,
+      "sha256_prefix": "ce2f8b1950ea5428",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 12,
+      "sha256_prefix": "d6e30f7a6c2946e1",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 13,
+      "sha256_prefix": "4679c52f032360c2",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 14,
+      "sha256_prefix": "9622a846b75943ac",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 15,
+      "sha256_prefix": "f2eed57944a87062",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 16,
+      "sha256_prefix": "51aef802cf355cf8",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 17,
+      "sha256_prefix": "1c9bd962733b9b90",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 18,
+      "sha256_prefix": "9f3cf6c933afca83",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 19,
+      "sha256_prefix": "c741756dd9d4330c",
+      "status": "visual_pass",
+      "sha256": "c741756dd9d4330ccc5c278b96dd1beeb6385d9e26ac6ec02dd01d938c3319d0",
+      "id": "X050",
+      "note": "Historical 2016 night exterior; CC BY-SA 4.0."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 20,
+      "sha256_prefix": "37b291bdee939a42",
+      "status": "hold",
+      "sha256": "37b291bdee939a42763b1743bbbd66810e9d44631769fe686e720bad08c56b1a",
+      "note": "Source is extracted crop; public domain mark and press agency copyright metadata require verification."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 21,
+      "sha256_prefix": "0e14522b8b9984b7",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 22,
+      "sha256_prefix": "fb42dffa54b1f0ab",
+      "status": "visual_pass",
+      "sha256": "fb42dffa54b1f0ab71e93442a74615cfc7b55d4b169d85862ec767f2f5aeac37",
+      "id": "X054",
+      "note": "2025 exterior; author-released CC0 verified at source."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 23,
+      "sha256_prefix": "f0791a39475c276f",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 24,
+      "sha256_prefix": "9d19c75aa26e6e67",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 25,
+      "sha256_prefix": "e26471e5fce4254e",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 26,
+      "sha256_prefix": "ed55da69cdfdac81",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49830623687,
+      "artifact_id": 17015143886,
+      "index": 27,
+      "sha256_prefix": "7ff29ab35086fbc2",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 0,
+      "sha256_prefix": "e48a1b47a6ced5ff",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 1,
+      "sha256_prefix": "44c3366b8d64a5e6",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 2,
+      "sha256_prefix": "20e5fe77050f1f88",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 3,
+      "sha256_prefix": "e993a3f0269e8ce7",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 4,
+      "sha256_prefix": "3aba2285938a8844",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 5,
+      "sha256_prefix": "28079d2d49cfd20f",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 6,
+      "sha256_prefix": "ffa955298f90efdd",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 7,
+      "sha256_prefix": "7e82da01b0671ffa",
+      "status": "reject",
+      "note": "Refinery too distant; obstructing foreground."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 8,
+      "sha256_prefix": "9b1e772a9aab4758",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 9,
+      "sha256_prefix": "0660b2bce3260308",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 10,
+      "sha256_prefix": "416c8e18f1bdbad4",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 11,
+      "sha256_prefix": "84f985a07e36131f",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 12,
+      "sha256_prefix": "d6624213d97a89e6",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 13,
+      "sha256_prefix": "de119e20a1f2ee73",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 14,
+      "sha256_prefix": "efc928f6fdba585f",
+      "status": "reject",
+      "note": "Wrong person, place, or subject."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 15,
+      "sha256_prefix": "e8bf1df1fa4040db",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 16,
+      "sha256_prefix": "434959c52d32dc0f",
+      "status": "visual_pass",
+      "sha256": "434959c52d32dc0f61e0288eebeb8d8a8e7a735f62e9b4e27cf44bea925d9df3",
+      "id": "X050",
+      "note": "Historical 2016 daytime exterior; CC BY-SA 4.0."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 17,
+      "sha256_prefix": "1a3c8b71d7482c06",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 18,
+      "sha256_prefix": "05a3cb7b256781e1",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 19,
+      "sha256_prefix": "2004a2ad50a05121",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 20,
+      "sha256_prefix": "f680c45c2de9a4a2",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    },
+    {
+      "run_id": 49832617300,
+      "artifact_id": 17018125237,
+      "index": 21,
+      "sha256_prefix": "087b15ea604d18eb",
+      "status": "reject",
+      "note": "Additional people or group scene."
+    }
+  ]
+}
