@@ -1,0 +1,287 @@
+{
+  "date": "2026-12-16",
+  "run_id": 49839073187,
+  "artifact_id": 17018144456,
+  "reviewed": 33,
+  "visual_source_pass": 2,
+  "hold": 9,
+  "reject": 22,
+  "production_approved": 0,
+  "records": [
+    {
+      "index": 0,
+      "id": "p075",
+      "sha256": "846125be21523180d89333897ba510dda182219f0fc14c37b586b09e33c5b9ff",
+      "sha256_prefix": "846125be21523180",
+      "status": "hold",
+      "note": "Likely alternate copy of existing official portrait; compare original pixels."
+    },
+    {
+      "index": 1,
+      "id": "p078",
+      "sha256": "e33ac8a63539ddbbdb35d70c50c52aef9827c80195bf97ef17cfbe19c3dbb2ed",
+      "sha256_prefix": "e33ac8a63539ddbb",
+      "status": "hold",
+      "note": "Existing borderless official portrait appears to be the same photograph; compare original pixels."
+    },
+    {
+      "index": 2,
+      "id": "p057",
+      "sha256": "5fff98b7fff210911792dc65f11329b30054364ab32322c6806b63c78da0f963",
+      "sha256_prefix": "5fff98b7fff21091",
+      "status": "hold",
+      "note": "Extracted close crop; original frame and quality require verification."
+    },
+    {
+      "index": 3,
+      "id": "p107",
+      "sha256": "614326b74b3a92f7e348d8c15d40167e4aa04b78a0c24dc67a74f41862277607",
+      "sha256_prefix": "614326b74b3a92f7",
+      "status": "reject",
+      "note": "Multiple people"
+    },
+    {
+      "index": 4,
+      "id": "X046",
+      "sha256": "0774a1ace7265238934f2e0806d255ef4d929ee88faa645877b097ef12743120",
+      "sha256_prefix": "0774a1ace7265238",
+      "status": "reject",
+      "note": "Distant partly obscured complex"
+    },
+    {
+      "index": 5,
+      "id": "b006",
+      "sha256": "a7a8f3201276112e8c7512c7e571bcf7f26ba36a5ac7242d346857c0230d6700",
+      "sha256_prefix": "a7a8f3201276112e",
+      "status": "reject",
+      "note": "Dome only, not whole building"
+    },
+    {
+      "index": 6,
+      "id": "b019",
+      "sha256": "e627ad6a510920d1b9c30d09906f5c74006403d588cab59d0a907622e3b793a3",
+      "sha256_prefix": "e627ad6a510920d1",
+      "status": "reject",
+      "note": "Tower only, not entire airport"
+    },
+    {
+      "index": 7,
+      "id": "p019",
+      "sha256": "cf2267539ead9706365beaf9d03573f14f9f28b247196219eeb77acfa5d95042",
+      "sha256_prefix": "cf2267539ead9706",
+      "status": "reject",
+      "note": "Group scene"
+    },
+    {
+      "index": 8,
+      "id": "p059",
+      "sha256": "5abacab1a02da88a5b0b52c29a4492b62e40434f5127ec37f805d887a92e34db",
+      "sha256_prefix": "5abacab1a02da88a",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 9,
+      "id": "p033",
+      "sha256": "3cc8c02f852ca89447b2bbfe9e8fb0d485ee3b9d4a63264d8cfd7d325800b096",
+      "sha256_prefix": "3cc8c02f852ca894",
+      "status": "reject",
+      "note": "Additional people visible"
+    },
+    {
+      "index": 10,
+      "id": "p035",
+      "sha256": "9fc63f520613c6fd31dc137163be5ac4af32cd0b8da3d0ee33e026e9799620ae",
+      "sha256_prefix": "9fc63f520613c6fd",
+      "status": "hold",
+      "note": "Extracted crop; external license verification pending on Commons."
+    },
+    {
+      "index": 11,
+      "id": "p041",
+      "sha256": "e3f00b75357fc78aa25f37922365ee4c6662f1e2856f6386a517d6e59ef42446",
+      "sha256_prefix": "e3f00b75357fc78a",
+      "status": "visual_source_pass",
+      "note": "Single-person published original; source page confirms European Commission attribution and CC BY 4.0. No existing approved photo under p041. Full-library pixel comparison and integration pending.",
+      "source": "https://commons.wikimedia.org/wiki/File:Mostafa_Madbouly_(2023).jpg",
+      "author": "Christophe Licoppe / European Union",
+      "license": "CC BY 4.0",
+      "width": 2667,
+      "height": 4000
+    },
+    {
+      "index": 12,
+      "id": "p055",
+      "sha256": "b50f86a0a0fbd31c7a2dd3e40f302b24fd7438c2d11fb91daba2e52d12a6e065",
+      "sha256_prefix": "b50f86a0a0fbd31c",
+      "status": "hold",
+      "note": "Source file history shows crop and color/noise modification."
+    },
+    {
+      "index": 13,
+      "id": "p101",
+      "sha256": "11a0f36e5f0d6cdb5ad54ccf2d267fb6c03bdce081862fb2d5819db92aa01f70",
+      "sha256_prefix": "11a0f36e5f0d6cdb",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 14,
+      "id": "p110",
+      "sha256": "e23ab7e20601bf254a07423c148a148b8f92c341db4e4bd299357ba1a4c03675",
+      "sha256_prefix": "e23ab7e20601bf25",
+      "status": "hold",
+      "note": "Same official photo series as existing portraits; distinctness unresolved."
+    },
+    {
+      "index": 15,
+      "id": "p136",
+      "sha256": "5dcf9757f09c080ea57735f62469a8c2d5f01fe034465844eec808e37da8ee2f",
+      "sha256_prefix": "5dcf9757f09c080e",
+      "status": "reject",
+      "note": "Crowd and obstructed subject"
+    },
+    {
+      "index": 16,
+      "id": "p014",
+      "sha256": "c49580ef93c664d63704d2eba5a7cd33ed813d322d7dee0412c530bc3baa41b2",
+      "sha256_prefix": "c49580ef93c664d6",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 17,
+      "id": "p026",
+      "sha256": "9aa943bf46b2030b0c8aeee00361bcb57894bd85adc725dcedd19a0d1a611431",
+      "sha256_prefix": "9aa943bf46b2030b",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 18,
+      "id": "p044",
+      "sha256": "cb2dcea17ecfb888ce5dc29ebb7fb33c793483f281165881888bf41e6813e728",
+      "sha256_prefix": "cb2dcea17ecfb888",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 19,
+      "id": "p052",
+      "sha256": "9b2c854eafc3ea803761c877043ec46ea36237a4f0bd6fd4ea8d19824d00f216",
+      "sha256_prefix": "9b2c854eafc3ea80",
+      "status": "reject",
+      "note": "Multiple people"
+    },
+    {
+      "index": 20,
+      "id": "p119",
+      "sha256": "cbe4ca94b89e405994159b83ad0e41bc15f371e5f3259790c474404f3b83f8e2",
+      "sha256_prefix": "cbe4ca94b89e4059",
+      "status": "reject",
+      "note": "Additional people partly visible"
+    },
+    {
+      "index": 21,
+      "id": "X004",
+      "sha256": "53cca3892eba8f273b9e359fcf5a0ee4ee43a07c01b8957f95958f5b8de031e2",
+      "sha256_prefix": "53cca3892eba8f27",
+      "status": "reject",
+      "note": "Incorrect country and institution"
+    },
+    {
+      "index": 22,
+      "id": "X019",
+      "sha256": "1a529c494dea13ef8c1f061f569e687fb94b5271097fca0b074be777d78082ad",
+      "sha256_prefix": "1a529c494dea13ef",
+      "status": "reject",
+      "note": "Broadcast tower rather than requested institution headquarters"
+    },
+    {
+      "index": 23,
+      "id": "X051",
+      "sha256": "f99f4e32624c915bc7fa18dc454de580b2035f9c9ebcd6ea3a1c9dddecaca5e8",
+      "sha256_prefix": "f99f4e32624c915b",
+      "status": "hold",
+      "note": "Archival aerial image with distant main subject; prefer a current clear public exterior."
+    },
+    {
+      "index": 24,
+      "id": "b008",
+      "sha256": "15812a845945a2863555d5e85ffec8109cfe776f9441aaeb3929c15319f3a1f4",
+      "sha256_prefix": "15812a845945a286",
+      "status": "visual_source_pass",
+      "note": "Public exterior, 2007 archival published panorama; source and CC BY-SA 3.0 confirmed. Compared with b008-v1: unequal SHA256, only 7 ORB/RANSAC inliers. Label historical; integration and attribution compliance pending.",
+      "source": "https://commons.wikimedia.org/wiki/File:Reichstag_building_Berlin_view_from_west_before_sunset.jpg",
+      "author": "Jürgen Matern / Wikimedia Commons",
+      "license": "CC BY-SA 3.0",
+      "width": 8347,
+      "height": 3157,
+      "historical": true
+    },
+    {
+      "index": 25,
+      "id": "gov-4",
+      "sha256": "38fec7cfdf4739e6739366c6defdfdfc142e94b85bb9231474862636ef6d20bb",
+      "sha256_prefix": "38fec7cfdf4739e6",
+      "status": "reject",
+      "note": "Street scene instead of governorate building"
+    },
+    {
+      "index": 26,
+      "id": "p086",
+      "sha256": "2a5c28ee1c3f1b3034f7c1e353d95794c5e6e8b51c571de1c36e50a7108ab663",
+      "sha256_prefix": "2a5c28ee1c3f1b30",
+      "status": "reject",
+      "note": "Food instead of portrait"
+    },
+    {
+      "index": 27,
+      "id": "p120",
+      "sha256": "4f6242b03a64119edc4da815ed51a24f1374a03625ef67844b39751120ee22e1",
+      "sha256_prefix": "4f6242b03a64119e",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 28,
+      "id": "b020",
+      "sha256": "fcc9a2901c84a8e8a963fcfe341875f19d14789c921081fa7174ce3618ff64b4",
+      "sha256_prefix": "fcc9a2901c84a8e8",
+      "status": "reject",
+      "note": "Unrelated building"
+    },
+    {
+      "index": 29,
+      "id": "p095",
+      "sha256": "6708470f43a30607cff65ff101de70c589a0bbeb4482d9732d683402d8da8895",
+      "sha256_prefix": "6708470f43a30607",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 30,
+      "id": "p090",
+      "sha256": "a75e462f6b6880106d0729ca721893af2651cafd21e1ab96fe5b61c9c15f37e1",
+      "sha256_prefix": "a75e462f6b688010",
+      "status": "hold",
+      "note": "Extracted crop, not original complete camera frame."
+    },
+    {
+      "index": 31,
+      "id": "p131",
+      "sha256": "5a2bfa6aa3853cf51e7f07dd9b7e8192b04dd5ff3aabf5b3612df87566f74c01",
+      "sha256_prefix": "5a2bfa6aa3853cf5",
+      "status": "hold",
+      "note": "Single visible subject; exact Commons source page not independently retrieved; license pending."
+    },
+    {
+      "index": 32,
+      "id": "gov-5",
+      "sha256": "7b761c1d4f1b055bc42cc2ee2ac7f5706208f57310dd4fc2ac8b176447dd565a",
+      "sha256_prefix": "7b761c1d4f1b055b",
+      "status": "reject",
+      "note": "Landscape instead of governorate building"
+    }
+  ]
+}
