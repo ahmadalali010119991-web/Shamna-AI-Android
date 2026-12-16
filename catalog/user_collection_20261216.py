@@ -5,6 +5,7 @@ import csv, hashlib, io, json, os, pathlib, re, sys, time, urllib.parse
 from collections import Counter
 import requests
 from PIL import Image, ImageOps
+from fast_review import triage
 
 ROOT=pathlib.Path('.')
 OUT=ROOT/'user-collection-output'
@@ -329,7 +330,7 @@ def main():
                         path=OUT/'quarantine'/(name+'.'+ext)
                         path.write_bytes(b);thumb.save(OUT/'review-thumbs'/(name+'.jpg'),quality=85)
                         used+=len(b);seen.add(r['sha1']);phashes.setdefault(ident,[]).append(dh)
-                        downloaded.append(dict(r,file=str(path.relative_to(OUT)),sha256=hashlib.sha256(b).hexdigest(),dhash=str(dh),run_id=os.environ.get('GITHUB_RUN_ID','')))
+                        downloaded.append(dict(r,file=str(path.relative_to(OUT)),sha256=hashlib.sha256(b).hexdigest(),dhash=str(dh),run_id=os.environ.get('GITHUB_RUN_ID',''),triage=triage(thumb,r)))
                         write(OUT/'downloaded-pending-review.json',downloaded)
                         write(OUT/'download-ledger.json',prior_downloads+downloaded)
                     except (requests.RequestException,ValueError,OSError,KeyError) as ex:
@@ -337,6 +338,9 @@ def main():
         except Stop as ex: interrupted='; '.join(filter(None,(interrupted,str(ex))))
     write(OUT/'downloaded-pending-review.json',downloaded)
     summary=dict(entries=len(rows),target_missing=sum(x['needed'] for x in rows),searched=len(status),metadata_candidates=len(candidates),downloaded_unapproved=len(downloaded),prior_downloaded_unapproved=len(prior_downloads),cumulative_downloaded_unapproved=len(prior_downloads)+len(downloaded),approved_new=0,bytes=used,interrupted=interrupted,baseline_portraits=sum(x['screened'] for x in coverage),baseline_institutions=len(approved),downloaded_per_entry=dict(Counter(x['id'] for x in downloaded)),pending_review=['identity','solo composition','exact place','comparison against existing original pixels','license and date review'])
+    review_queue=sorted(downloaded,key=lambda r:({'high':0,'medium':1,'low':2}.get(r.get('triage',{}).get('review_priority'),3),r['id']))
+    write(OUT/'priority-review.json',review_queue)
+    summary['triage_counts']=dict(Counter(r['triage']['review_priority'] for r in downloaded))
     write(OUT/'summary.json',summary);print(summary,flush=True)
 if __name__=='__main__':
     if '--self-test' in sys.argv:
