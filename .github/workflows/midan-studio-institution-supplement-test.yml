@@ -24,7 +24,7 @@ jobs:
           run-id: 48760083536
           github-token: ${{ github.token }}
           path: institution-input
-      - uses: ./.github/actions/restore-institution-supplement
+      - uses: ./.github/actions/restore-permanent-institutions
         with:
           github-token: ${{ github.token }}
       - run: |
