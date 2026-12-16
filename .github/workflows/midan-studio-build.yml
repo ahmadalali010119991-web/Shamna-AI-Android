@@ -154,7 +154,7 @@ jobs:
         run: |
           python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
           python3 catalog/recover_reviewed_expansion.py
-          python3 catalog/merge_institutions.py
+          python3 catalog/merge_institutions.py --supplement
           node catalog/test_institutions.cjs
       - name: Bundle licensed Arabic fonts for offline rendering
         run: |
