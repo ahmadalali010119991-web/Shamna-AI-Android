@@ -1,0 +1,53 @@
+name: Midan Studio portrait supplement duplicate audit
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+    paths:
+      - '.github/workflows/midan-studio-portrait-supplement-audit.yml'
+      - 'catalog/audit_portrait_supplement_20261216.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-expanded-catalog-1.8.19-reviewed-48811918673
+          run-id: 48811918673
+          github-token: ${{ github.token }}
+          path: previous
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-editorial-review-1.8.19-reviewed-48811918673
+          run-id: 48811918673
+          github-token: ${{ github.token }}
+          path: portrait-coverage
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-user-collection-quarantine-49839073187
+          run-id: 49839073187
+          github-token: ${{ github.token }}
+          path: supplement-17018144456
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-user-collection-quarantine-49840624051
+          run-id: 49840624051
+          github-token: ${{ github.token }}
+          path: supplement-17020273495
+      - run: |
+          python3 -m pip install 'Pillow>=11,<14' 'opencv-python-headless==4.12.0.88' 'numpy>=2,<2.3'
+          python3 -m py_compile catalog/audit_portrait_supplement_20261216.py
+          python3 catalog/audit_portrait_supplement_20261216.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Midan-Studio-portrait-supplement-audit-${{ github.run_id }}
+          path: portrait-supplement-audit/
+          if-no-files-found: error
+          retention-days: 30
