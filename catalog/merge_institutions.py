@@ -28,8 +28,10 @@ for e in rows:
  e['variants']=accepted
 assert seen==approved|held,'Review ledger mismatch'
 # Supplemental assets are additive, with exact pinned source hashes.
-from merge_institution_supplement import merge
-merge(rows,assets,root)
+import sys
+if '--supplement' in sys.argv:
+ from merge_institution_supplement import merge
+ merge(rows,assets,root)
 h=assets/'index.html';s=h.read_text();marker='const institutionalCatalog=[]; /* CI_INSTITUTIONS */'
 assert marker in s
 h.write_text(s.replace(marker,'const institutionalCatalog='+json.dumps(rows,ensure_ascii=False,separators=(',',':')).replace('<','\\u003c')+'; /* CI_INSTITUTIONS */'))
