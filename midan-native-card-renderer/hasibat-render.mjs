@@ -542,7 +542,7 @@ export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now,obs
  try{
   if(kind!=='fx')await acquireAssets(fetcher);
   a=await makeAsset({kind,data,currency,now:clock(),tipIndex:Math.floor(clock()/86400000)%53});
- }catch(e){observe(kind,e.message==='invalid-original-card'?'image_verification_failed':'render_failed',new Date(data.asOf).toISOString());throw e;}
+ }catch(e){observe(kind,e.message==='invalid-original-card'?'image_verification_failed':'render_failed',new Date(data.asOf).toISOString());if(kind==='fx'){const m=String(e?.message||'');const type=/target.*closed|browser.*closed/i.test(m)?'browser_closed':/Timeout|timed out/i.test(m)?'browser_timeout':/cannot launch|failed to launch|shared libraries/i.test(m)?'browser_launch':/^(hasibat_[a-z_]+|invalid-original-card)$/.test(m)?m:'other';console.info(JSON.stringify({job:'hasibat-card',kind:'fx',stage:'failure_detail',type}));}throw e;}
  if(Date.parse(a.validUntil)<=clock()){observe(kind,'expired_before_return',a.asOf);return null;}
  return a;
 }

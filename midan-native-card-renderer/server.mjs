@@ -6,6 +6,7 @@ import path from 'node:path';
 import {Canvas,FontLibrary,loadImage} from 'skia-canvas';
 import sharp from 'sharp';
 import {renderApprovedPrice} from './hasibat-render.mjs';
+import {warmOriginalFx} from './hasibat-browser.mjs';
 import {renderStudioText} from './studio-text.mjs';
 import {createTemplate} from './template.mjs';
 import {archiveAssetRequestOptions} from './asset-fetch.mjs';
@@ -151,4 +152,4 @@ async function startupTest(){
  console.log(JSON.stringify({event:'startup_verified',engine:'skia-cpu',main:true,documentary:true,actualBrandAssets:true}));
 }
 server.requestTimeout=30000;server.headersTimeout=10000;server.listen(PORT,'0.0.0.0');
-startupTest().catch(e=>{console.error(JSON.stringify({event:'startup_failed',reason:String(e?.message||'error').slice(0,80)}));server.close(()=>process.exit(1));});
+startupTest().then(()=>{void warmOriginalFx().then(()=>console.info(JSON.stringify({event:'fx_browser_assets_warmed'}))).catch(e=>console.info(JSON.stringify({event:'fx_browser_warm_failed',errorType:e?.name||'Error'})));}).catch(e=>{console.error(JSON.stringify({event:'startup_failed',reason:String(e?.message||'error').slice(0,80)}));server.close(()=>process.exit(1));});

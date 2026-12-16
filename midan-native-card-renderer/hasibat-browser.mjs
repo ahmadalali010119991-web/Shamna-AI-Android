@@ -44,11 +44,17 @@ export async function assertCleanFxPng(bytes){
  }
  if(heavy>80)throw Error('invalid-original-card');
 }
+let execPromise;
+function browserPath(){
+ if(!execPromise)execPromise=binary.executablePath().catch(e=>{execPromise=null;throw e;});
+ return execPromise;
+}
+export async function warmOriginalFx(){await Promise.all([assets(),browserPath()]);}
 export async function renderOriginalFx({rates,tipIndex}){
  if(!Number.isInteger(tipIndex)||tipIndex<0||tipIndex>=53)throw Error('hasibat_tip_index');
  const order=Array.from({length:53},(_,i)=>(i+tipIndex)%53);
- const [files,executablePath]=await Promise.all([assets(),binary.executablePath()]);
- const browser=await chromium.launch({executablePath,headless:true,timeout:6500,args:binary.args.filter(a=>a!=='--single-process')});
+ const [files,executablePath]=await Promise.all([assets(),browserPath()]);
+ const browser=await chromium.launch({executablePath,headless:true,timeout:6500,args:[...binary.args,'--disable-gpu']});
  try{
   const c=await browser.newContext({timezoneId:'Asia/Damascus',locale:'ar-SY',viewport:{width:1080,height:1800},serviceWorkers:'block'});
   await c.addInitScript(({key,order})=>localStorage.setItem(key,JSON.stringify({order,index:0,last:-1})),{key,order});
