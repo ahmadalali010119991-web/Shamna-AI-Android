@@ -1,0 +1,33 @@
+name: Restore reviewed institution supplements
+description: Restore exact reviewed acquisition artifacts
+inputs:
+  github-token:
+    description: Read-only Actions token
+    required: true
+runs:
+  using: composite
+  steps:
+    - uses: actions/download-artifact@v4
+      with:
+        name: Midan-Studio-user-collection-quarantine-49830623687
+        run-id: 49830623687
+        github-token: ${{ inputs.github-token }}
+        path: supplement-17015143886
+    - uses: actions/download-artifact@v4
+      with:
+        name: Midan-Studio-user-collection-quarantine-49832617300
+        run-id: 49832617300
+        github-token: ${{ inputs.github-token }}
+        path: supplement-17018125237
+    - uses: actions/download-artifact@v4
+      with:
+        name: Midan-Studio-user-collection-quarantine-49839073187
+        run-id: 49839073187
+        github-token: ${{ inputs.github-token }}
+        path: supplement-17018144456
+    - uses: actions/download-artifact@v4
+      with:
+        name: Midan-Studio-user-collection-quarantine-49840624051
+        run-id: 49840624051
+        github-token: ${{ inputs.github-token }}
+        path: supplement-17020273495
