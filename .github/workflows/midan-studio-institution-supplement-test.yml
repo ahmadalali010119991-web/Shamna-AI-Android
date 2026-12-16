@@ -4,6 +4,8 @@ on:
     branches: [midan-studio-v1.2-apk-build]
     paths:
       - '.github/workflows/midan-studio-institution-supplement-test.yml'
+      - 'catalog/merge_institutions.py'
+      - 'catalog/merge_institution_supplement.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -29,7 +31,7 @@ jobs:
           python3 -m pip install 'Pillow>=11,<14'
           mkdir -p app/src/main/assets/portraits
           python3 -m py_compile catalog/merge_institution_supplement.py catalog/merge_institutions.py
-          python3 catalog/merge_institutions.py
+          python3 catalog/merge_institutions.py --supplement
           node catalog/test_institutions.cjs
       - uses: actions/upload-artifact@v4
         with:
