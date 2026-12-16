@@ -1,0 +1,99 @@
+{
+  "date": "2026-12-16",
+  "status": "verified local merge; pending production integration",
+  "baseline": {
+    "run": 48760083536,
+    "artifact": 16510566198,
+    "sha256": "0ed7ab064ae4a0358f1cb0e7b2ddef1cf2c5a604c566f09a23ebc8477b9dfdf1",
+    "approved": 38,
+    "verifiedOriginalAndThumbnailFiles": 104,
+    "preservedApprovedOriginalAndThumbnailFiles": 76
+  },
+  "supplement": {
+    "added": 6,
+    "total": 44,
+    "groups": 41,
+    "wholeImageDuplicateCheck": "Compared all 52 baseline originals and preceding new candidates by SHA256 and ORB/RANSAC. No strong match. Heuristic, not identity recognition.",
+    "originalBytesPreserved": true
+  },
+  "entries": [
+    {
+      "group": "b013",
+      "id": "b013-v3",
+      "artifact": 17015143886,
+      "sha256": "345684848cafc64a22a5667ebd446f7184efdfc4f7b04eebe595899105d8077b",
+      "source": "https://commons.wikimedia.org/wiki/File:Altona_oil_refinery_2.jpg",
+      "author": "Sgroey",
+      "license": "CC BY-SA 4.0",
+      "width": 4032,
+      "height": 1860,
+      "historicalOnly": false,
+      "illustrativeOnly": true
+    },
+    {
+      "group": "b10050",
+      "id": "b10050-v1",
+      "artifact": 17015143886,
+      "sha256": "c741756dd9d4330ccc5c278b96dd1beeb6385d9e26ac6ec02dd01d938c3319d0",
+      "source": "https://commons.wikimedia.org/wiki/File:London,_Westminster_Palace_--_2016_--_4648.jpg",
+      "author": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 5319,
+      "height": 2992,
+      "historicalOnly": true,
+      "illustrativeOnly": false
+    },
+    {
+      "group": "b10054",
+      "id": "b10054-v1",
+      "artifact": 17015143886,
+      "sha256": "fb42dffa54b1f0ab71e93442a74615cfc7b55d4b169d85862ec767f2f5aeac37",
+      "source": "https://commons.wikimedia.org/wiki/File:Ministry_of_Foreign_Affairs_of_Turkey_main_building.jpg",
+      "author": "FactFindersEnigma",
+      "license": "CC0",
+      "width": 8064,
+      "height": 6048,
+      "historicalOnly": false,
+      "illustrativeOnly": false
+    },
+    {
+      "group": "b10050",
+      "id": "b10050-v2",
+      "artifact": 17018125237,
+      "sha256": "434959c52d32dc0f61e0288eebeb8d8a8e7a735f62e9b4e27cf44bea925d9df3",
+      "source": "https://commons.wikimedia.org/wiki/File:London,_Palace_of_Westminster_--_2016_--_4800.jpg",
+      "author": "Dietmar Rabich",
+      "license": "CC BY-SA 4.0",
+      "width": 5348,
+      "height": 3008,
+      "historicalOnly": true,
+      "illustrativeOnly": false
+    },
+    {
+      "group": "b008",
+      "id": "b008-v2",
+      "artifact": 17018144456,
+      "sha256": "15812a845945a2863555d5e85ffec8109cfe776f9441aaeb3929c15319f3a1f4",
+      "source": "https://commons.wikimedia.org/wiki/File:Reichstag_building_Berlin_view_from_west_before_sunset.jpg",
+      "author": "Jürgen Matern",
+      "license": "CC BY-SA 3.0",
+      "width": 8347,
+      "height": 3157,
+      "historicalOnly": true,
+      "illustrativeOnly": false
+    },
+    {
+      "group": "b10046",
+      "id": "b10046-v1",
+      "artifact": 17020273495,
+      "sha256": "beedbeabf1e6519396cd158864e327fa1836588ff673009ba83285685f9d4330",
+      "source": "https://commons.wikimedia.org/wiki/File:Presidential_Complex_in_Turkey_-_55379077042.jpg",
+      "author": "Estonian Foreign Ministry",
+      "license": "CC BY 4.0",
+      "width": 2048,
+      "height": 1536,
+      "historicalOnly": false,
+      "illustrativeOnly": false
+    }
+  ]
+}
