@@ -157,11 +157,19 @@ def metadata(title,ii):
     if not safeurl(ii.get('url',''),'upload.wikimedia.org') or not safeurl(ii.get('descriptionurl',''),'commons.wikimedia.org'): return
     if not ii.get('sha1'): return
     return dict(title=title,original_url=ii['url'],source_page=ii['descriptionurl'],thumb_url=ii.get('thumburl',''),width=w,height=h,sha1=ii['sha1'],license=lic,license_url=lu,author=author,date=f('DateTimeOriginal'),description=f('ImageDescription')[:600],approved=False,status='pending_editorial_review')
+WD_DISABLED=False
+
 def search(e,known):
+    global WD_DISABLED
     titles={}
     cat,q=('', '')
     if e['section']=='persons':
-        cat,q=category(e['en'])
+        if not WD_DISABLED:
+            try:
+                cat,q=category(e['en'])
+            except (Stop,requests.RequestException,ValueError,KeyError) as ex:
+                WD_DISABLED=True
+                print('Wikidata deferred for this run; independent Commons search continues:',str(ex)[:250],flush=True)
         if cat:
             d=api(COMMONS,action='query',list='categorymembers',cmtitle='Category:'+cat,cmtype='file',cmlimit=100)
             titles.update({x['title']:'wikidata-category:'+q for x in d.get('query',{}).get('categorymembers',[])})
