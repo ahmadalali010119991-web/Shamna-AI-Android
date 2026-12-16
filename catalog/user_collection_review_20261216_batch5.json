@@ -1,0 +1,235 @@
+{
+  "date": "2026-12-16",
+  "run_id": 49874215317,
+  "artifact_id": 17037785077,
+  "reviewed": 28,
+  "hold": 5,
+  "reject": 23,
+  "production_approved": 0,
+  "records": [
+    {
+      "index": 0,
+      "id": "b011",
+      "sha256": "903d6baaac063546dda00c507f6b00d3a4b4359327f877e260043370d4e43c1f",
+      "sha256_prefix": "903d6baaac063546",
+      "status": "reject",
+      "note": "Wall ornament only"
+    },
+    {
+      "index": 1,
+      "id": "p013",
+      "sha256": "8f6c430d25ece3d06358b5223c96700bad030026458c06d121929b37b8c8db27",
+      "sha256_prefix": "8f6c430d25ece3d0",
+      "status": "reject",
+      "note": "Additional visible people"
+    },
+    {
+      "index": 2,
+      "id": "p112",
+      "sha256": "180d11b0fd8c187ac078d71e85279a063826e6be95fac8a35fa5cba2d20be5ec",
+      "sha256_prefix": "180d11b0fd8c187a",
+      "status": "hold",
+      "note": "Solo-looking photograph; source page history and whole-image duplicate check pending"
+    },
+    {
+      "index": 3,
+      "id": "p133",
+      "sha256": "5eaad21c518cf86890b7f19daf346cfb788707b9403d746866db8c315ef6ec7c",
+      "sha256_prefix": "5eaad21c518cf868",
+      "status": "reject",
+      "note": "Document not portrait"
+    },
+    {
+      "index": 4,
+      "id": "X033",
+      "sha256": "a57e737e5afcdb7731ec9d7a3dbaf2a5f6a47964a407c1ef6b926170f433b8b9",
+      "sha256_prefix": "a57e737e5afcdb77",
+      "status": "hold",
+      "note": "Correct faculty exterior, but current version cropped and straightened; recover earliest original"
+    },
+    {
+      "index": 5,
+      "id": "gov-2",
+      "sha256": "dbf62a30d3bc2f986f5eb8c7bf0e319c47507c5ced81afd0ecf71680bf31d9bb",
+      "sha256_prefix": "dbf62a30d3bc2f98",
+      "status": "reject",
+      "note": "Pilgrims, not governorate headquarters"
+    },
+    {
+      "index": 6,
+      "id": "p121",
+      "sha256": "be995e9c1f3ec8c0586d47e556bbc7f9c67990a065b3613b8025904a6217eefe",
+      "sha256_prefix": "be995e9c1f3ec8c0",
+      "status": "hold",
+      "note": "Single foreground subject; verify original Flickr frame and potential crop, source date and attribution"
+    },
+    {
+      "index": 7,
+      "id": "p053",
+      "sha256": "dfab3879dc1b91e5531f415630ddb90b73cae46be37b65d6185c6eb64cb16225",
+      "sha256_prefix": "dfab3879dc1b91e5",
+      "status": "reject",
+      "note": "Group photograph"
+    },
+    {
+      "index": 8,
+      "id": "p116",
+      "sha256": "5888b4c02390cfc7292e06add33be37be3ff4f80b600fe061f6b802382c3af44",
+      "sha256_prefix": "5888b4c02390cfc7",
+      "status": "reject",
+      "note": "Title names a different person"
+    },
+    {
+      "index": 9,
+      "id": "b013",
+      "sha256": "7567868b3dfa9aea7143aab1a119ac58da990a7da042201d8827429a1a0c9e3d",
+      "sha256_prefix": "7567868b3dfa9aea",
+      "status": "reject",
+      "note": "Obstructed distant refinery scene"
+    },
+    {
+      "index": 10,
+      "id": "b025",
+      "sha256": "16b59aa2f7b0fee941ee168a5a93d3c2d7453c0b53a1b89c5106ee2288fd20ce",
+      "sha256_prefix": "16b59aa2f7b0fee9",
+      "status": "reject",
+      "note": "Stained glass in Princeton, wrong institution"
+    },
+    {
+      "index": 11,
+      "id": "X046",
+      "sha256": "7a8c2ee7dadf029d5057ec9cfd6b68b0e252a4854085b55002c2d8489f557482",
+      "sha256_prefix": "7a8c2ee7dadf029d",
+      "status": "reject",
+      "note": "Meeting participants, not exterior"
+    },
+    {
+      "index": 12,
+      "id": "gov-3",
+      "sha256": "a863f7010bac6948400c09cdbacbab504df4e4cac973875acf0dd88dfb6e54ce",
+      "sha256_prefix": "a863f7010bac6948",
+      "status": "reject",
+      "note": "Municipality office, not governorate headquarters"
+    },
+    {
+      "index": 13,
+      "id": "p002",
+      "sha256": "dc958699436618a101cd70a95a264a7df93346d6c154ed6f938620aae1d65f5b",
+      "sha256_prefix": "dc958699436618a1",
+      "status": "reject",
+      "note": "Wide meeting hall and additional people"
+    },
+    {
+      "index": 14,
+      "id": "p012",
+      "sha256": "a4eab8e737c5dc6dc5b43ccd3b6ec61be430a1c618c3298f9eb03b63a1c1942d",
+      "sha256_prefix": "a4eab8e737c5dc6d",
+      "status": "reject",
+      "note": "Group scene"
+    },
+    {
+      "index": 15,
+      "id": "b020",
+      "sha256": "1881e6d60d80ae57f252bb324bf640d91a6b09e28562c9fadcfb5a42fb06c113",
+      "sha256_prefix": "1881e6d60d80ae57",
+      "status": "reject",
+      "note": "Unrelated road in Japan"
+    },
+    {
+      "index": 16,
+      "id": "p095",
+      "sha256": "ba7763bc47626786725f5ca7569eb617741d64d4d92c3dac69c9237bcd6ec46f",
+      "sha256_prefix": "ba7763bc47626786",
+      "status": "reject",
+      "note": "Additional people"
+    },
+    {
+      "index": 17,
+      "id": "p049",
+      "sha256": "3a08ea2152c5e20a7a58c12217ec7d52fae4143cf65998bd827c2bd7bbae79f8",
+      "sha256_prefix": "3a08ea2152c5e20a",
+      "status": "hold",
+      "note": "Original-size reverted edition and license verified; full-frame and duplicate review pending"
+    },
+    {
+      "index": 18,
+      "id": "X038",
+      "sha256": "9e68d280ea793bbe5c16e74a2026246ed3ce95bca99f752dc79ea004073b391d",
+      "sha256_prefix": "9e68d280ea793bbe",
+      "status": "reject",
+      "note": "Meeting participants, not headquarters"
+    },
+    {
+      "index": 19,
+      "id": "p107",
+      "sha256": "c74e843ab80e55a879558b6583ccb32c19ca61d8262e3c084408394fef21e717",
+      "sha256_prefix": "c74e843ab80e55a8",
+      "status": "reject",
+      "note": "Additional visible person behind main subject"
+    },
+    {
+      "index": 20,
+      "id": "p132",
+      "sha256": "ba79878684f917901c6fb74f58061095c912089ba5f5211dd175fffde7abea69",
+      "sha256_prefix": "ba79878684f91790",
+      "status": "reject",
+      "note": "Architecture and multiple people"
+    },
+    {
+      "index": 21,
+      "id": "p019",
+      "sha256": "d4d354049bbc7b14ca084e73de9771e1bbda7143721f4067ecfa0e29e045bca7",
+      "sha256_prefix": "d4d354049bbc7b14",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 22,
+      "id": "p022",
+      "sha256": "f1ac3bb28f885caa56d51bd2cba307e5c874861b1bf21ad61e541de38b98fc6d",
+      "sha256_prefix": "f1ac3bb28f885caa",
+      "status": "reject",
+      "note": "Multiple people"
+    },
+    {
+      "index": 23,
+      "id": "p059",
+      "sha256": "4b86e316d2a14dafee3c1308e2715b33c53b3a71067882b442295d52434b262e",
+      "sha256_prefix": "4b86e316d2a14daf",
+      "status": "reject",
+      "note": "Multiple people"
+    },
+    {
+      "index": 24,
+      "id": "p091",
+      "sha256": "5835807b5cac43892fe571d407460b47457ecb707033ddd4f5b0437ec663fdda",
+      "sha256_prefix": "5835807b5cac4389",
+      "status": "reject",
+      "note": "Two people"
+    },
+    {
+      "index": 25,
+      "id": "b006",
+      "sha256": "803828eb66562a7c70278be6b45697101c8a0c720bda2eb652fa92a504d69d2b",
+      "sha256_prefix": "803828eb66562a7c",
+      "status": "reject",
+      "note": "Building largely obscured; temporary fencing"
+    },
+    {
+      "index": 26,
+      "id": "p100",
+      "sha256": "862c4977fae98ade6b92912ef2909b021e51561713f16b2514facdabe3754a0c",
+      "sha256_prefix": "862c4977fae98ade",
+      "status": "hold",
+      "note": "Historical naval portrait; source history and duplicate checks pending"
+    },
+    {
+      "index": 27,
+      "id": "b019",
+      "sha256": "810ace25ffd18889eaee491b1f704702ff49feff37e3b1fd4493b1c0c1f20bb3",
+      "sha256_prefix": "810ace25ffd18889",
+      "status": "reject",
+      "note": "Distant airport behind foreground"
+    }
+  ]
+}
