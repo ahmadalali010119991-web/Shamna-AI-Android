@@ -1,0 +1,70 @@
+name: Midan Studio supplemental photo collection
+on:
+  push:
+    branches: [midan-studio-v1.2-apk-build]
+    paths:
+      - '.github/workflows/midan-studio-user-collection.yml'
+      - 'catalog/user_collection_20261216.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: midan-studio-user-collection
+  cancel-in-progress: false
+jobs:
+  collect:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[user-collection]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Resolve current portrait editorial checkpoint
+        id: baseline
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess
+          repo=os.environ['GITHUB_REPOSITORY']
+          def api(p):
+              return json.loads(subprocess.check_output(['gh','api','repos/'+repo+'/'+p]))
+          runs=api('actions/workflows/midan-studio-expand.yml/runs?branch=midan-studio-v1.2-apk-build&status=success&per_page=100')['workflow_runs']
+          for run in sorted(runs,key=lambda r:r['created_at'],reverse=True):
+              a=[a for a in api('actions/runs/'+str(run['id'])+'/artifacts?per_page=100')['artifacts'] if a['name'].startswith('Midan-Studio-editorial-review-')]
+              if not a: continue
+              x=max(a,key=lambda a:a['created_at'])
+              if x['expired'] or run['id']<48811918673: raise SystemExit('Refusing older or expired checkpoint')
+              with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+                  print('run='+str(run['id']),file=f)
+                  print('artifact='+x['name'],file=f)
+              break
+          else: raise SystemExit('No current editorial checkpoint')
+          PY
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ steps.baseline.outputs.artifact }}
+          run-id: ${{ steps.baseline.outputs.run }}
+          github-token: ${{ github.token }}
+          path: user-portrait-baseline
+      - uses: actions/download-artifact@v4
+        with:
+          name: Midan-Studio-institution-catalog-expanded-48760083536
+          run-id: 48760083536
+          github-token: ${{ github.token }}
+          path: user-institution-baseline
+      - name: Verify and execute supplemental collector
+        run: |
+          python3 -m pip install 'requests>=2.32,<3' 'Pillow>=11,<14'
+          python3 -m py_compile catalog/user_collection_20261216.py
+          python3 catalog/user_collection_20261216.py --self-test
+          python3 catalog/user_collection_20261216.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Midan-Studio-user-collection-quarantine-${{ github.run_id }}
+          path: user-collection-output/
+          if-no-files-found: warn
+          retention-days: 7
