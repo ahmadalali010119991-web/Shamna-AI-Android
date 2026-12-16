@@ -56,6 +56,11 @@ function createServer(env=process.env){
  }
  const server=http.createServer(async(req,res)=>{try{
   const pathname=req.url||'';
+  if(pathname==='/v1/independent-sender'){
+   if(closing||active?.state==='running'||receiptBusy)return reply(res,503,{ok:false,stage:'reader_busy'});
+   const {handleIndependentSender}=await import('./independent-sender-v1.mjs');
+   return await handleIndependentSender(req,res,env,readBody,reply);
+  }
   if(pathname==='/v1/apk/inspect-upload')return await verifyUpload(req,res);
   if(pathname.startsWith('/v1/apk/'))return await apkRoutes.handle(req,res,pathname);
   if(req.method==='GET'&&pathname==='/health')return reply(res,200,{ok:true,ready:configured(env),mode:'read-only-adaptive',busy:active?.state==='running'});
