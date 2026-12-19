@@ -1,28 +1,14 @@
 {
   "pagesScanned": 3,
-  "approved": 11,
-  "rejected": 18,
+  "approved": 7,
+  "rejected": 15,
   "reasons": {
-    "insufficient_news_evidence": 17,
-    "opinion_or_advice": 1
+    "insufficient_news_evidence": 12,
+    "opinion_or_advice": 1,
+    "promotion": 1,
+    "very_short": 1
   },
   "excludedUrls": [
-    {
-      "url": "https://t.me/suhebb0/49784",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/49787",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/49788",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/49789",
-      "reason": "insufficient_news_evidence"
-    },
     {
       "url": "https://t.me/suhebb0/49790",
       "reason": "insufficient_news_evidence"
@@ -52,31 +38,35 @@
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/49772",
+      "url": "https://t.me/suhebb0/49804",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/49773",
+      "url": "https://t.me/suhebb0/49805",
+      "reason": "promotion"
+    },
+    {
+      "url": "https://t.me/suhebb0/49807",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/49775",
+      "url": "https://t.me/suhebb0/49808",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/49779",
+      "url": "https://t.me/suhebb0/49809",
+      "reason": "very_short"
+    },
+    {
+      "url": "https://t.me/suhebb0/49787",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/49781",
+      "url": "https://t.me/suhebb0/49788",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/49782",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/49783",
+      "url": "https://t.me/suhebb0/49789",
       "reason": "insufficient_news_evidence"
     }
   ]
