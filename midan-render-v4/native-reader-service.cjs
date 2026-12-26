@@ -4,6 +4,7 @@ const os=require('node:os'),path=require('node:path'),crypto=require('node:crypt
 const {pipeline}=require('node:stream/promises');
 const {readAndPrepare,validateRef,connectBot,MAX_BYTES,validateAlbumRef,readPrivateAlbumManifest}=require('./native-reader.cjs');
 const {createApkRoutes}=require('./apk-recovery.cjs');
+const {createAlbumComposeRoutes}=require('./album-compose-routes.cjs');
 const {createUploadVerifier}=require('./apk-upload-verifier.cjs');
 const {findVideoReceipt,validate:validateVideoReceipt}=require('./native-video-receipt.cjs');
 const codes=new Set(['INVALID_REF','UNAPPROVED_REF','INVALID_SIZE','INVALID_DOCUMENT_ID','INVALID_REVISION','MESSAGE_IDENTITY_MISMATCH','NATIVE_VIDEO_REQUIRED','MEDIA_IDENTITY_MISMATCH','RESTRICTED_MEDIA','PEER_IDENTITY_MISMATCH','DOWNLOAD_SIZE_MISMATCH','WRITE_FAILED','DOWNLOAD_INCOMPLETE','DOCUMENT_REPLACED','OUTPUT_PROOF_INVALID','READER_NOT_CONFIGURED','BOT_IDENTITY_MISMATCH','INVALID_VIDEO','OUTPUT_VALIDATION_FAILED','AUDIO_CHANNELS_CHANGED','UNSUPPORTED_EXTRA_MEDIA_TRACKS','NON_SQUARE_PIXELS_REQUIRE_REVIEW']);
@@ -13,7 +14,7 @@ const hex64=/^[a-f0-9]{64}$/;
 const JOB_TIMEOUT=480000,RESULT_TTL=600000;
 function configured(env){return env.MIDAN_NATIVE_READER_ENABLED==='1'&&hex64.test(env.MIDAN_READER_HMAC||'')&&/^[1-9]\d{0,10}$/.test(env.MIDAN_MT_API_ID||'')&&/^[a-f0-9]{32}$/i.test(env.MIDAN_MT_API_HASH||'')&&/^\d{5,16}:[A-Za-z0-9_-]{20,}$/.test(env.MIDAN_MT_BOT_TOKEN||'');}
 function reply(res,status,data,extra={}){res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff',...extra});res.end(JSON.stringify(data));}
-async function readBody(req){const chunks=[];let n=0;for await(const b of req){n+=b.length;if(n>4096)throw Error('BODY_LIMIT');chunks.push(b);}return Buffer.concat(chunks);}
+async function readBody(req,limit=4096){const chunks=[];let n=0;for await(const b of req){n+=b.length;if(n>limit)throw Error('BODY_LIMIT');chunks.push(b);}return Buffer.concat(chunks);}
 function createAuthenticator(key){const nonces=new Map();return (req,pathname,body)=>{
  if(!hex64.test(key||''))return false;
  const ts=req.headers['x-midan-timestamp'],nonce=req.headers['x-midan-nonce'],sig=req.headers['x-midan-signature'];
@@ -32,6 +33,7 @@ async function worker(){process.once('message',async ref=>{let client;try{
 function createServer(env=process.env){
  const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false,receiptBusy=false,lastReceiptRead=0,receiptJob=null,albumJob=null;
  const apkRoutes=createApkRoutes(env,{authenticate,configured,readBody,reply});
+ const albumCompose=createAlbumComposeRoutes({authenticate,configured,readBody,reply},env,()=>active?.state==='running'||receiptBusy);
  const verifyUpload=createUploadVerifier({authenticate,configured,reply},env);
  const safeJob=j=>({jobId:j.id,state:j.state,...(j.error?{error:j.error}:{}),...(j.result?{result:j.result}:{})});
  async function clear(j){if(active!==j||j.streams>0)return false;clearTimeout(j.timer);active=null;await fs.rm(j.dir,{recursive:true,force:true});return true;}
@@ -56,6 +58,7 @@ function createServer(env=process.env){
  }
  const server=http.createServer(async(req,res)=>{try{
   const pathname=req.url||'';
+  if(pathname.startsWith('/v1/album-compose/'))return await albumCompose.handle(req,res,pathname);
   if(pathname==='/v1/independent-sender'){
    if(closing||active?.state==='running'||receiptBusy)return reply(res,503,{ok:false,stage:'reader_busy'});
    const {handleIndependentSender}=await import('./independent-sender-v1.mjs');
@@ -68,8 +71,8 @@ function createServer(env=process.env){
    const body=await readBody(req);if(!authenticate(req,pathname,body))return reply(res,401,{error:'unauthorized'});
    if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
    if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return reply(res,415,{error:'json_required'});
-   let query;try{query=validateAlbumRef(JSON.parse(body.toString('utf8')));}catch{return reply(res,400,{error:'bad_album_ref'});}
-   const key=sha(JSON.stringify(query));
+   let query,observation;try{const input=JSON.parse(body.toString('utf8'));observation=input.observation??'0';if(typeof observation!=='string'||!/^\d{1,10}$/.test(observation))throw Error('bad_observation');query=validateAlbumRef(input);}catch{return reply(res,400,{error:'bad_album_ref'});}
+   const key=sha(JSON.stringify({query,observation}));
    if(albumJob?.key===key&&(albumJob.state==='running'||albumJob.expiresAt>Date.now())){
     if(albumJob.state==='running')return reply(res,202,{state:'running'});
     return reply(res,albumJob.result?.state==='reader_failed'?503:200,albumJob.result);
@@ -78,7 +81,7 @@ function createServer(env=process.env){
    receiptBusy=true;lastReceiptRead=Date.now();let client;
    const job={key,state:'running',expiresAt:0,result:null};albumJob=job;
    const timer=setTimeout(()=>{if(client)void client.disconnect().catch(()=>{});},75000);timer.unref();
-   void (async()=>{try{client=await connectBot(env);job.result=await readPrivateAlbumManifest(client,query);}catch{job.result={state:'reader_failed'};}finally{clearTimeout(timer);if(client)await client.disconnect().catch(()=>{});receiptBusy=false;job.state='done';job.expiresAt=Date.now()+55000;}})();
+   void (async()=>{try{client=await connectBot(env);job.result=await readPrivateAlbumManifest(client,query);}catch{job.result={state:'reader_failed'};}finally{clearTimeout(timer);if(client)await client.disconnect().catch(()=>{});receiptBusy=false;job.state='done';job.expiresAt=Date.now()+180000;}})();
    return reply(res,202,{state:'running'});
   }
   if(req.method==='POST'&&pathname==='/v1/video-receipt'){
@@ -109,6 +112,7 @@ function createServer(env=process.env){
   const body=await readBody(req);if(!authenticate(req,pathname,body))return reply(res,401,{error:'unauthorized'});
   if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
   if(pathname==='/v1/prepare'){
+   if(albumCompose.busy())return reply(res,429,{error:'reader_busy'},{'retry-after':'60'});
    if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return reply(res,415,{error:'json_required'});
    let ref;try{const raw=JSON.parse(body.toString('utf8')),v=validateRef(raw);ref={channel:v.channel,peerId:v.peerId,messageId:v.mid,expectedBytes:v.expectedBytes,expectedDocumentId:v.expectedDocumentId,expectedEditedAt:v.expectedEditedAt};}catch(e){return reply(res,400,{error:codes.has(e?.message)?e.message:'INVALID_REF'});}
    const key=sha(JSON.stringify(ref));if(active){if(active.key===key)return reply(res,active.state==='running'?202:200,safeJob(active));return reply(res,429,{error:'reader_busy'},{'retry-after':'30'});}
@@ -121,7 +125,7 @@ function createServer(env=process.env){
   j.streams++;try{res.writeHead(200,{'content-type':'video/mp4','content-length':String(j.result.bytes),'cache-control':'no-store','x-content-type-options':'nosniff','x-midan-sha256':j.result.sha256});await pipeline(createReadStream(j.file),res);}catch{res.destroy();}finally{j.streams--;}
  }catch(e){if(!res.headersSent)reply(res,e?.message==='BODY_LIMIT'?413:503,{error:e?.message==='BODY_LIMIT'?'body_limit':'reader_unavailable'});else res.destroy();}});
  server.requestTimeout=15000;server.headersTimeout=10000;
- server.shutdown=async()=>{closing=true;await apkRoutes.shutdown();if(active?.state==='running'){stop(active);return;}if(active)await clear(active);};
+ server.shutdown=async()=>{closing=true;await albumCompose.shutdown();await apkRoutes.shutdown();if(active?.state==='running'){stop(active);return;}if(active)await clear(active);};
  return server;
 }
 if(require.main===module){if(process.argv.includes('--job'))void worker();else{const server=createServer();server.listen(Number(process.env.PORT||8080),'0.0.0.0');for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{void server.shutdown();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),10000).unref();});}}
