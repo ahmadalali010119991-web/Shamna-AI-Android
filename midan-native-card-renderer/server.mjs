@@ -102,6 +102,22 @@ const server=http.createServer(async(req,res)=>{
    return res.end(bytes);
   }catch(e){const reason=['invalid','size','unavailable','layout','overflow','small'].includes(e.message)?e.message:'unavailable';console.info(JSON.stringify({event:'regional_photo_fallback',reason}));return reply(res,422,{error:reason})}finally{busy=false}
  }
+ // Additive recovery presentation: preserve the original Studio canvas and all layout.
+ if(req.method==='POST'&&req.url==='/v1/studio/text/jpeg'){
+  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
+  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
+  if(!ready||busy||busyRates)return reply(res,503,{error:'renderer_busy'});
+  busy=true;
+  try{
+   const a=await renderStudioText(await read(req));
+   if(a.width!==1200||a.height!==1500||sha(a.bytes)!==a.sha256)throw Error('studio_input_integrity');
+   const {data:bytes,info}=await sharp(a.bytes,{limitInputPixels:1800000,failOn:'error'}).resize(1080,1350,{fit:'inside',withoutEnlargement:true}).flatten({background:'#0a192a'}).jpeg({quality:92,chromaSubsampling:'4:4:4'}).toBuffer({resolveWithObject:true});
+   if(info.width!==1080||info.height!==1350||info.format!=='jpeg'||bytes.length<100||bytes.length>1350000||bytes[0]!==255||bytes[1]!==216||bytes.at(-2)!==255||bytes.at(-1)!==217)throw Error('studio_jpeg_integrity');
+   console.info(JSON.stringify({event:'studio_text_jpeg_verified',width:info.width,height:info.height,bytes:bytes.length}));
+   res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':bytes.length,'X-Card-SHA256':sha(bytes),'X-Card-Engine':'midan-studio-text-jpeg-v1','Cache-Control':'no-store'});
+   return res.end(bytes);
+  }catch{return reply(res,503,{error:'studio_card_unavailable'});}finally{busy=false}
+ }
  if(req.method==='POST'&&req.url==='/v1/studio/text'){
   if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
   if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
