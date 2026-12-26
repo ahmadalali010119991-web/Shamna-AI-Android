@@ -11,6 +11,29 @@ import {renderStudioText} from './studio-text.mjs';
 import {createTemplate} from './template.mjs';
 import {archiveAssetRequestOptions} from './asset-fetch.mjs';
 
+import {fileURLToPath} from 'node:url';
+const FIELD_LOGO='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';
+const fieldEscape=s=>s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&apos;'}[c]));
+async function fieldText(text,{size,width,color,fontfile,fontFamily,align='right'}){
+ const layer=await sharp({text:{text:'<span foreground="'+color+'">'+fieldEscape(text)+'</span>',font:fontFamily+' '+size,fontfile,width,align,rgba:true,spacing:9,dpi:72}}).png().toBuffer({resolveWithObject:true});
+ if(!layer.info.width||!layer.info.height||layer.info.width>width)throw Error('field_text_geometry');return layer;
+}
+async function renderFieldPng(input,{fontfile=fileURLToPath(new URL('./Cairo.ttf',import.meta.url)),fontFamily='Cairo Bold'}={}){
+ if(!input||Object.keys(input).some(k=>k!=='title')||typeof input.title!=='string'||input.title!==input.title.trim()||input.title.length<10||input.title.length>180||/[\r\n\u202a-\u202e\u2066-\u2069]/u.test(input.title)||/(?:صهيب اليعربي|suhebb0|متداول)/iu.test(input.title))throw Error('field_title_invalid');
+ const title=input.title,W=1080,H=900;
+ const base=Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="900"><rect width="1080" height="900" fill="#06142B"/><rect x="54" y="171" width="972" height="3" fill="#00BDF5"/><rect x="1019" y="192" width="7" height="564" fill="#00BDF5"/><rect x="54" y="774" width="972" height="72" rx="13" fill="#0A2D60"/></svg>');
+ let text;for(let size=title.length>145?44:title.length>100?50:60;size>=33;size--){const a=await fieldText(title,{size,width:864,color:'#F4F7FC',fontfile,fontFamily});if(a.info.height<=492){text=a;break}}
+ if(!text)throw Error('field_title_overflow');
+ const logo=await sharp(Buffer.from(FIELD_LOGO,'base64')).resize(92,92,{fit:'contain',background:'#06142B'}).png().toBuffer();
+ const header=await fieldText('أخبار سوريا والعالم',{size:26,width:400,color:'#F0BC55',fontfile,fontFamily,align:'left'});
+ const footer=await fieldText('متابعة ميدانية',{size:25,width:340,color:'#F4F7FC',fontfile,fontFamily});
+ const handle=await fieldText('@maydan_alkhabar',{size:24,width:400,color:'#00BDF5',fontfile,fontFamily,align:'left'});
+ const bytes=await sharp(base).composite([{input:logo,left:934,top:54},{input:header.data,left:54,top:Math.round(112-header.info.height/2)},{input:text.data,left:983-text.info.width,top:Math.round(474-text.info.height/2)},{input:footer.data,left:1002-footer.info.width,top:Math.round(810-footer.info.height/2)},{input:handle.data,left:78,top:Math.round(810-handle.info.height/2)}]).removeAlpha().png({compressionLevel:9,palette:false}).toBuffer();
+ const m=await sharp(bytes).metadata();if(m.width!==W||m.height!==H||m.format!=='png'||bytes.length<1000||bytes.length>1350000)throw Error('field_png_integrity');
+ return {bytes,width:W,height:H,sha256:createHash('sha256').update(bytes).digest('hex')};
+}
+
+let fieldReady=false;
 const ROOT='https://midan-archive.midan-khabar.workers.dev';
 const TOKEN=process.env.MIDAN_CARD_RENDER_TOKEN||'';
 if(!/^[a-f0-9]{64}$/.test(TOKEN))throw Error('render token not configured');
@@ -130,6 +153,17 @@ const server=http.createServer(async(req,res)=>{
    return res.end(a.bytes);
   }catch(e){const reason=String(e?.message||'');console.info(JSON.stringify({event:'studio_text_failed',reason:/^[a-z0-9_]{1,60}$/.test(reason)?reason:'render_failed'}));return reply(res,503,{error:'studio_card_unavailable'});}finally{busy=false}
  }
+ if(req.method==='POST'&&req.url==='/v1/studio/field/png'){
+  if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
+  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
+  if(!ready||!fieldReady||busy||busyRates)return reply(res,503,{error:'renderer_busy'});
+  busy=true;
+  try{
+   const a=await renderFieldPng(await read(req));
+   res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,'X-Card-Engine':'midan-field-png-v1','Cache-Control':'no-store'});
+   return res.end(a.bytes);
+  }catch(e){return reply(res,422,{error:'field_card_unavailable'});}finally{busy=false}
+ }
  const rate=/^\/v1\/hasibat\/(fx|gold|fuel)$/.exec(req.url||'');
  if(rate&&req.method==='GET'){
   if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
@@ -166,6 +200,7 @@ async function startupTest(){
   const r=await render({item:{...base,position},photo});
   if(r.hash!==sha(r.jpg))throw Error('startup_hash');
  }
+ try{const a=await renderFieldPng({title:'اختبار داخلي لسلامة عرض العناوين العربية'});if(a.sha256!==sha(a.bytes)||a.width!==1080||a.height!==900)throw Error('field_startup');fieldReady=true;console.info(JSON.stringify({event:'field_native_startup_verified',width:a.width,height:a.height}));}catch(e){console.warn(JSON.stringify({event:'field_native_startup_failed',reason:String(e.message).slice(0,80)}))}
  ready=true;
  console.log(JSON.stringify({event:'startup_verified',engine:'skia-cpu',main:true,documentary:true,actualBrandAssets:true}));
 }
