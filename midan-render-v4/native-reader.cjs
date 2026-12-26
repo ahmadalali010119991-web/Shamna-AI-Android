@@ -67,4 +67,32 @@ async function connectBot(env=process.env){
  const client=new TelegramClient(new StringSession(''),apiId,apiHash,{connectionRetries:2,requestRetries:2,floodSleepThreshold:0,baseLogger:new Logger('none')});
  try{await stage('MT_AUTH',()=>client.start({botAuthToken:token}));const me=await stage('MT_IDENTITY',()=>client.getMe());if(!me?.bot||String(me.id)!==token.split(':')[0])fail('BOT_IDENTITY_MISMATCH');return client;}catch(e){await client.disconnect().catch(()=>{});throw e;}
 }
-module.exports={readAndPrepare,validateRef,identity,connectBot,MAX_BYTES,PINS};
+const crypto=require('node:crypto');
+const groupId=v=>{try{const n=BigInt(String(v));return n===0n?null:BigInt.asUintN(64,n).toString()}catch{return null}};
+const captionText=m=>String(m.message??'').replace(/&(?:amp;)*(?:rlm|lrm|#0*(?:8206|8207)|#x0*200[ef]);/gi,'').replace(/[\u200e\u200f]/g,'').replace(/\r\n/g,'\n').trim();
+function validateAlbumRef(raw){
+ if(!raw||raw.channel!=='private_source99'||String(raw.peerId)!==PINS.private_source99||!Number.isSafeInteger(raw.messageId)||raw.messageId<=0||raw.messageId>=2147483637||typeof raw.groupId!=='string'||!/^\d{1,40}$/.test(raw.groupId)||!groupId(raw.groupId)||!Number.isSafeInteger(raw.publishedAt)||raw.publishedAt<=0||raw.publishedAt>Date.now()/1000+60)return fail('INVALID_REF');
+ return {channel:'private_source99',peerId:PINS.private_source99,messageId:raw.messageId,groupId:groupId(raw.groupId),publishedAt:raw.publishedAt};
+}
+async function readPrivateAlbumManifest(client,raw){
+ const ref=validateAlbumRef(raw),entity=await stage('MT_RESOLVE',()=>client.getEntity(ref.channel));
+ if(String(entity?.id||'')!==ref.peerId||entity?.className!=='Channel'||entity?.noforwards||entity?.restricted||entity?.megagroup===true)fail('PEER_IDENTITY_MISMATCH');
+ const ids=Array.from({length:21},(_,i)=>ref.messageId+i-10).filter(i=>i>0);
+ const messages=await stage('MT_READ',()=>client.getMessages(entity,{ids}));
+ if(!Array.isArray(messages)||messages.length>ids.length)fail('MESSAGE_IDENTITY_MISMATCH');
+ const same=messages.filter(m=>groupId(m?.groupedId)===ref.groupId);
+ const anchor=same.find(m=>m.id===ref.messageId);
+ if(!anchor||seconds(anchor.date)!==ref.publishedAt||same.length<2||same.length>10)fail('MEDIA_IDENTITY_MISMATCH');
+ const items=same.map(m=>{
+  if(String(m.peerId?.channelId||'')!==ref.peerId||!Number.isSafeInteger(m.id)||!ids.includes(m.id)||m.noforwards||m.media?.ttlSeconds||m.restrictionReason?.length)fail('RESTRICTED_MEDIA');
+  const doc=m.media?.document,photo=m.media?.photo,kind=photo&&!doc?'photo':doc&&!photo&&Array.isArray(doc.attributes)&&doc.attributes.some(a=>a.className==='DocumentAttributeVideo')&&/^video\//i.test(doc.mimeType||'')?'video':null;
+  if(!kind)fail('NATIVE_VIDEO_REQUIRED');
+  const body=captionText(m),sourceAt=seconds(m.date),editedAt=seconds(m.editDate);if(!Number.isSafeInteger(sourceAt)||Math.abs(sourceAt-ref.publishedAt)>60||!Number.isSafeInteger(editedAt)||body.length>30000)fail('MEDIA_IDENTITY_MISMATCH');
+  const bytes=kind==='video'?Number(doc.size?.toString()):null;if(kind==='video'&&(!Number.isSafeInteger(bytes)||bytes<64||bytes>MAX_BYTES))fail('INVALID_SIZE');
+  return {messageId:m.id,kind,sourceAt,editedAt,bytes,captionHash:crypto.createHash('sha256').update(body).digest('hex')};
+ }).sort((a,b)=>a.messageId-b.messageId);
+ if(items.some((m,i)=>i>0&&m.messageId!==items[i-1].messageId+1))fail('MEDIA_IDENTITY_MISMATCH');
+ return {state:'observed',channel:ref.channel,peerId:ref.peerId,groupId:ref.groupId,items,observedAt:Math.floor(Date.now()/1000)};
+}
+module.exports={readAndPrepare,validateRef,identity,connectBot,MAX_BYTES,PINS,validateAlbumRef,readPrivateAlbumManifest};
+
