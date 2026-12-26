@@ -2,7 +2,7 @@
 const http=require('node:http'),fs=require('node:fs/promises'),{createReadStream}=require('node:fs');
 const os=require('node:os'),path=require('node:path'),crypto=require('node:crypto'),{fork}=require('node:child_process');
 const {pipeline}=require('node:stream/promises');
-const {readAndPrepare,validateRef,connectBot,MAX_BYTES}=require('./native-reader.cjs');
+const {readAndPrepare,validateRef,connectBot,MAX_BYTES,validateAlbumRef,readPrivateAlbumManifest}=require('./native-reader.cjs');
 const {createApkRoutes}=require('./apk-recovery.cjs');
 const {createUploadVerifier}=require('./apk-upload-verifier.cjs');
 const {findVideoReceipt,validate:validateVideoReceipt}=require('./native-video-receipt.cjs');
@@ -30,7 +30,7 @@ async function worker(){process.once('message',async ref=>{let client;try{
  process.send({ok:true,file:r.file,result:publicResult(r)},()=>process.disconnect());
  }catch(e){if(client)await client.disconnect().catch(()=>{});process.send({ok:false,error:errorCode(e)},()=>process.disconnect());}});}
 function createServer(env=process.env){
- const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false,receiptBusy=false,lastReceiptRead=0,receiptJob=null;
+ const authenticate=createAuthenticator(env.MIDAN_READER_HMAC);let active=null,closing=false,receiptBusy=false,lastReceiptRead=0,receiptJob=null,albumJob=null;
  const apkRoutes=createApkRoutes(env,{authenticate,configured,readBody,reply});
  const verifyUpload=createUploadVerifier({authenticate,configured,reply},env);
  const safeJob=j=>({jobId:j.id,state:j.state,...(j.error?{error:j.error}:{}),...(j.result?{result:j.result}:{})});
@@ -64,6 +64,23 @@ function createServer(env=process.env){
   if(pathname==='/v1/apk/inspect-upload')return await verifyUpload(req,res);
   if(pathname.startsWith('/v1/apk/'))return await apkRoutes.handle(req,res,pathname);
   if(req.method==='GET'&&pathname==='/health')return reply(res,200,{ok:true,ready:configured(env),mode:'read-only-adaptive',busy:active?.state==='running'});
+  if(req.method==='POST'&&pathname==='/v1/private-album-manifest'){
+   const body=await readBody(req);if(!authenticate(req,pathname,body))return reply(res,401,{error:'unauthorized'});
+   if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
+   if(!/^application\/json(?:;|$)/i.test(req.headers['content-type']||''))return reply(res,415,{error:'json_required'});
+   let query;try{query=validateAlbumRef(JSON.parse(body.toString('utf8')));}catch{return reply(res,400,{error:'bad_album_ref'});}
+   const key=sha(JSON.stringify(query));
+   if(albumJob?.key===key&&(albumJob.state==='running'||albumJob.expiresAt>Date.now())){
+    if(albumJob.state==='running')return reply(res,202,{state:'running'});
+    return reply(res,albumJob.result?.state==='reader_failed'?503:200,albumJob.result);
+   }
+   if(receiptBusy||active?.state==='running'||Date.now()-lastReceiptRead<45000)return reply(res,429,{error:'receipt_reader_busy'},{'retry-after':'60'});
+   receiptBusy=true;lastReceiptRead=Date.now();let client;
+   const job={key,state:'running',expiresAt:0,result:null};albumJob=job;
+   const timer=setTimeout(()=>{if(client)void client.disconnect().catch(()=>{});},75000);timer.unref();
+   void (async()=>{try{client=await connectBot(env);job.result=await readPrivateAlbumManifest(client,query);}catch{job.result={state:'reader_failed'};}finally{clearTimeout(timer);if(client)await client.disconnect().catch(()=>{});receiptBusy=false;job.state='done';job.expiresAt=Date.now()+55000;}})();
+   return reply(res,202,{state:'running'});
+  }
   if(req.method==='POST'&&pathname==='/v1/video-receipt'){
    const body=await readBody(req);if(!authenticate(req,pathname,body))return reply(res,401,{error:'unauthorized'});
    if(!configured(env)||closing)return reply(res,503,{error:'reader_not_configured'});
@@ -109,3 +126,4 @@ function createServer(env=process.env){
 }
 if(require.main===module){if(process.argv.includes('--job'))void worker();else{const server=createServer();server.listen(Number(process.env.PORT||8080),'0.0.0.0');for(const sig of ['SIGINT','SIGTERM'])process.on(sig,()=>{void server.shutdown();server.close(()=>process.exit(0));setTimeout(()=>process.exit(0),10000).unref();});}}
 module.exports={createServer,createAuthenticator,configured};
+
