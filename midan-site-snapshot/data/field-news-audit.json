@@ -1,32 +1,12 @@
 {
   "pagesScanned": 2,
-  "approved": 4,
-  "rejected": 7,
+  "approved": 0,
+  "rejected": 2,
   "reasons": {
-    "insufficient_news_evidence": 6,
+    "insufficient_news_evidence": 1,
     "very_short": 1
   },
   "excludedUrls": [
-    {
-      "url": "https://t.me/suhebb0/50088",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50092",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50093",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50095",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50097",
-      "reason": "insufficient_news_evidence"
-    },
     {
       "url": "https://t.me/suhebb0/50098",
       "reason": "insufficient_news_evidence"
