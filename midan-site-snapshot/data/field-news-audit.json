@@ -1,23 +1,12 @@
 {
-  "pagesScanned": 4,
-  "approved": 23,
-  "rejected": 17,
+  "pagesScanned": 3,
+  "approved": 16,
+  "rejected": 16,
   "reasons": {
-    "insufficient_news_evidence": 17
+    "insufficient_news_evidence": 15,
+    "very_short": 1
   },
   "excludedUrls": [
-    {
-      "url": "https://t.me/suhebb0/50126",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50127",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50130",
-      "reason": "insufficient_news_evidence"
-    },
     {
       "url": "https://t.me/suhebb0/50134",
       "reason": "insufficient_news_evidence"
@@ -27,31 +16,31 @@
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50103",
+      "url": "https://t.me/suhebb0/50143",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50104",
+      "url": "https://t.me/suhebb0/50145",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50111",
+      "url": "https://t.me/suhebb0/50147",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50113",
+      "url": "https://t.me/suhebb0/50148",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50114",
+      "url": "https://t.me/suhebb0/50149",
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50115",
-      "reason": "insufficient_news_evidence"
+      "url": "https://t.me/suhebb0/50150",
+      "reason": "very_short"
     },
     {
-      "url": "https://t.me/suhebb0/50116",
+      "url": "https://t.me/suhebb0/50151",
       "reason": "insufficient_news_evidence"
     },
     {
@@ -71,7 +60,15 @@
       "reason": "insufficient_news_evidence"
     },
     {
-      "url": "https://t.me/suhebb0/50101",
+      "url": "https://t.me/suhebb0/50126",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50127",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50130",
       "reason": "insufficient_news_evidence"
     }
   ]
