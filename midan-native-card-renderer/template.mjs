@@ -1,5 +1,10 @@
 export function omitNamedSource(item){
- try{const u=new URL(String(item?.sourceUrl||''));return u.protocol==='https:'&&u.hostname==='t.me'&&!u.username&&!u.password&&!u.port&&/^\/(?:s\/)?(?:Private_Source99|alkhabour|suhebb0|sohebb1993|d24net|euphrats_post|nahermedia|alekhbariahsy)\/[1-9]\d*\/?$/i.test(u.pathname)}catch{return false}
+ try{
+  const u=new URL(String(item?.sourceUrl||''));
+  if(u.protocol!=='https:'||u.port||u.username||u.password)return true;
+  if(['sana.sy','www.sana.sy','aa.com.tr','www.aa.com.tr'].includes(u.hostname))return false;
+  return u.hostname!=='t.me'||!/^\/(?:s\/)?(?:aa_arabic|ISFMOISY|SyPresidency|syrianmoi|syrianmofaex1|SyrMOfF|SyMOfE|SyrMOfh|SyrMOEgov|MOPWAH)\/[1-9]\d*\/?$/i.test(u.pathname);
+ }catch{return true}
 }
 export function createTemplate(runtime){const document=runtime.document,FontFace=runtime.FontFace;return (()=>{"use strict";
 const W=1080,H=1350, F='"Midan Plex Arabic"', C={navy:"#06142B",blue:"#0A2D60",gold:"#F0BC55",white:"#F4F7FC",muted:"#C7D8EC"};
@@ -31,7 +36,7 @@ async function render(item){
  const title=clean(item.title),summary=brief(title,item.fullText||item.summary||"");if(!title||!item.photo)throw Error("missing_title_or_photo");
  const [regular,semibold]=await Promise.all([new FontFace("Midan Plex Arabic","url(/assets/midan-plex-regular.ttf)",{weight:"400"}).load(),new FontFace("Midan Plex Arabic","url(/assets/midan-plex-semibold.ttf)",{weight:"600"}).load()]);document.fonts.add(regular);document.fonts.add(semibold);
  const [photo,brand]=await Promise.all([image(item.photo),image("/assets/icon-192-v2.png")]);
- const logoUrl=omitNamedSource(item)?"":/سانا/.test(item.source)?"/source-logos/sana.png":/الجزيرة/.test(item.source)?"/source-logos/aljazeera.png":/صهيب/.test(item.source)?"/source-logos/suhaib.png":/بي بي سي/.test(item.source)?"/source-logos/bbc.png":"";
+ const logoUrl=!omitNamedSource(item)&&/سانا/.test(item.source)?"/source-logos/sana.png":"";
  const logo=logoUrl?await image(logoUrl).catch(()=>null):null;
  if(item.position>0)return documentary(item,photo,brand,logo);
  const c=document.createElement("canvas");c.width=W;c.height=H;const g=c.getContext("2d",{alpha:false});

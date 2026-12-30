@@ -1,3 +1,4 @@
+import {readFile} from 'node:fs/promises';
 import {createHash} from 'node:crypto';
 import {chromium} from 'playwright-core';
 import binary from '@sparticuz/chromium';
@@ -13,10 +14,26 @@ const paths={
  'fuel-widget.css':['8c171785051c48290d8393241731b032f7e4defbe3ceee0367c507f750cff359','text/css',1821],
  'world-currencies.css':['42b387818406f741dbf042374d2a9d8d276de333e66c1edb3107c81a28355fa9','text/css',2774],
  'app_logo.png':['c5f90a8348ccaa3dbf3b30449c480aa832661edeeffb58c4c4401cdf8f96a259','image/png',51467],
- 'awareness-53.json':['3e7f34f0f43bef32c3946fc2561f6cfa8f133d1c68abbe17eb7d5914a74377dd','application/json',15217]
 };
-const key='hasibat:image-awareness:0cab30d6538203bef04a';
 const hash=b=>createHash('sha256').update(b).digest('hex');
+export function pricesOnly(body){
+ if(hash(body)!==paths['share-results.js'][0])throw Error('share_script_changed');
+ let code=body.toString('utf8');
+ function replaceRange(a,b,value=''){
+  const i=code.indexOf(a),j=code.indexOf(b,i+1);
+  if(i<0||j<i)throw Error('share_script_layout_changed');
+  code=code.slice(0,i)+value+code.slice(j);
+ }
+ replaceRange('  // Exactly 53 owner-provided','  function allVisibleKeys()');
+ replaceRange('    if (!snapshot.awareness','    canvas.height=H;', '    const H=1560+Math.max(0,snapshot.results.length-5)*156;\n');
+ replaceRange('    // Exact text chosen once', '    try { return canvas.toDataURL');
+ replaceRange('      const nextAwareness=', '      const png=await generatePng');
+ replaceRange('      // Persist before preview:', '      showPreview(png,filename);');
+ code=code.replace('showPreview,reserveImageAwareness,timeLabel','showPreview,timeLabel');
+ if(/awareness|رسالة نافعة|messageBoxHeight/i.test(code)||!code.includes('const amountOut = calculate(')||!code.includes('snapshot.checkedAt'))throw Error('share_script_policy');
+ code=code.replace('(weight || 700)', 'Math.round((weight||700)/100)*100').replace('Tahoma, Arial, sans-serif','Tahoma, Arial, MidanArabic, sans-serif');
+ return Buffer.from(code);
+}
 let pending;
 async function assets(){
  if(!pending)pending=Promise.all(Object.entries(paths).map(async([name,[sha,type,len]])=>{
@@ -26,7 +43,8 @@ async function assets(){
   for await(const chunk of r.body){size+=chunk.length;if(size>len)throw Error('hasibat_app_assets_size');chunks.push(chunk)}
   const body=Buffer.concat(chunks);
   if(body.length!==len||hash(body)!==sha)throw Error('hasibat_app_assets_hash');
-  return [name,{body,contentType:type}];
+  // The downloaded APK asset is verified before removing the optional message section.
+  return [name,{body:name==='share-results.js'?pricesOnly(body):body,contentType:type}];
  })).then(Object.fromEntries).catch(e=>{pending=null;throw e;});
  return pending;
 }
@@ -50,22 +68,23 @@ function browserPath(){
  return execPromise;
 }
 export async function warmOriginalFx(){await Promise.all([assets(),browserPath()]);}
-export async function renderOriginalFx({rates,tipIndex}){
- if(!Number.isInteger(tipIndex)||tipIndex<0||tipIndex>=53)throw Error('hasibat_tip_index');
- const order=Array.from({length:53},(_,i)=>(i+tipIndex)%53);
+export async function renderOriginalFx({rates}){
  const [files,executablePath]=await Promise.all([assets(),browserPath()]);
  const browser=await chromium.launch({executablePath,headless:true,timeout:6500,args:[...binary.args,'--disable-gpu']});
  try{
   const c=await browser.newContext({timezoneId:'Asia/Damascus',locale:'ar-SY',viewport:{width:1080,height:1800},serviceWorkers:'block'});
-  await c.addInitScript(({key,order})=>localStorage.setItem(key,JSON.stringify({order,index:0,last:-1})),{key,order});
+  const arabicFont=await readFile(new URL('./Cairo.ttf',import.meta.url));
   await c.route('**/*',async r=>{
    const u=new URL(r.request().url()),name=u.pathname.slice(1)||'index.html';
+   if(u.href===ORIGIN+'/Cairo.ttf'&&r.request().method()==='GET')return r.fulfill({status:200,body:arabicFont,contentType:'font/ttf'});
    if(u.origin!==ORIGIN||u.search||!Object.hasOwn(files,name)||r.request().method()!=='GET')return r.abort();
    return r.fulfill({status:200,...files[name]});
   });
   const p=await c.newPage();p.setDefaultTimeout(4500);
   await p.goto(ORIGIN+'/index.html',{waitUntil:'load'});
   await p.evaluate(async x=>{
+    const face=new FontFace('MidanArabic','url(/Cairo.ttf)',{weight:'700'});
+    document.fonts.add(await face.load());
     await document.fonts.ready;
     window.onAppRates(x);
     const a=document.getElementById('amountInput'),s=document.getElementById('currencySelect');

@@ -33,3 +33,10 @@ test('source diagnostics separate stale data, fetch failure and recovery on retr
  assert.equal(recovered.asOf,Date.parse(t));
  assert.deepEqual(seen,[['currency','source_stale',t],['currency','source_fetch_failed',null],['currency','source_verified',t]]);
 });
+
+test('a later retry in the same hour is eligible, never the previous hour',()=>{
+ for(let minutes of [30,40,50,55,60]){const when=stamp+minutes*60000;assert.deepEqual(slotKinds(when,when),minutes===60?[]:['fx'])}
+});
+test('refuse data whose oldest timestamp differs from the declared one',()=>{
+ assert.throws(()=>validate({...fixture,sourceUpdatedAt:new Date(stamp-1000).toISOString()},'currency',stamp),/timestamp-mismatch/);
+});
