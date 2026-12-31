@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import path from 'node:path';
 import {Canvas,FontLibrary,loadImage} from 'skia-canvas';
 import sharp from 'sharp';
-import {renderApprovedPrice} from './hasibat-render.mjs';
+import {createPriceRunner} from './hasibat-render.mjs';
 import {warmOriginalFx} from './hasibat-browser.mjs';
 import {renderStudioText} from './studio-text.mjs';
 import {createTemplate} from './template.mjs';
@@ -48,6 +48,10 @@ const HASHES=Object.freeze({
 const OPTIONAL=new Set(['/source-logos/aljazeera.png','/source-logos/suhaib.png','/source-logos/bbc.png']);
 const sha=b=>createHash('sha256').update(b).digest('hex');
 let init=null,busy=false,ready=false,busyRates=false;
+const runPrice=createPriceRunner({
+ tryEnter(){if(!ready||busy||busyRates)return false;busyRates=true;return true;},
+ leave(){busyRates=false;}
+});
 const images=new Map();
 async function download(p){
  if(!Object.hasOwn(HASHES,p)&&!OPTIONAL.has(p))throw Error('asset_not_allowed');
@@ -169,18 +173,14 @@ const server=http.createServer(async(req,res)=>{
   if(!authenticated(req))return reply(res,403,{error:'unauthorized'});
   const observe=(feed,stage,sourceTime)=>console.info(JSON.stringify({job:'hasibat-card',kind:rate[1],feed,stage,sourceTime}));
   observe(rate[1],'request_received',null);
-  if(!ready||busy||busyRates){
-   observe(rate[1],'renderer_busy',null);
-   return reply(res,503,{error:'renderer_busy'});
-  }
-  busyRates=true;
   try{
-   const a=await renderApprovedPrice(rate[1],{observe});
+   const a=await runPrice(rate[1],{observe,cancelled:()=>res.destroyed});
+   if(res.destroyed)return;
    if(!a)return reply(res,503,{error:'canonical_source_not_publishable'});
    observe(rate[1],'image_verified',a.asOf);
    res.writeHead(200,{'Content-Type':'image/png','Content-Length':a.bytes.length,'X-Card-SHA256':a.sha256,...(a.engine?{'X-Card-Engine':a.engine}:{}),'X-Midan-Card-Policy':'prices-only-v1','X-Source-As-Of':a.asOf,'X-Valid-Until':a.validUntil,'X-Card-Caption-B64':Buffer.from(a.caption,'utf8').toString('base64'),'Cache-Control':'no-store'});
    return res.end(a.bytes);
-  }catch{return reply(res,503,{error:'original_rate_card_unavailable'});}finally{busyRates=false;}
+  }catch{if(!res.destroyed)return reply(res,503,{error:'original_rate_card_unavailable'});}
  }
  if(req.method!=='POST'||req.url!=='/v1/render')return reply(res,404,{error:'not_found'});
  const recoveryKey=String(req.headers['x-midan-independent']||'');
@@ -188,7 +188,7 @@ const server=http.createServer(async(req,res)=>{
  if(!authenticated(req)&&!recoveryAuthorized)return reply(res,403,{error:'unauthorized'});
  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
  if(!ready)return reply(res,503,{error:'renderer_initializing'});
- if(busy){res.setHeader('Retry-After','3');return reply(res,503,{error:'renderer_busy'});}
+ if(busy||busyRates){res.setHeader('Retry-After','3');return reply(res,503,{error:'renderer_busy'});}
  busy=true;try{const {jpg,hash}=await render(await read(req));res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':jpg.length,'X-Card-SHA256':hash,'X-Card-Engine':'skia-cpu','Cache-Control':'no-store'});res.end(jpg);}
  catch(e){const m=String(e?.message||'');reply(res,503,{error:/^[a-z0-9_]{1,70}$/.test(m)?m:'render_failed'});}finally{busy=false;}
 });

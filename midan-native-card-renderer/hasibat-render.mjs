@@ -286,12 +286,42 @@ export async function makeAsset({kind,data,currency,now=Date.now()}){
  return {verified:true,...(kind==='fx'?{engine:'hasibat-apk-share-results'}:{}),bytes:result.buffer,sha256:digest(result.buffer),asOf:new Date(d.asOf).toISOString(),validUntil:new Date(expires).toISOString(),caption};
 }
 function runnable(d){check(d.rows.length===3,'missing-conversion-row');}
-export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now,observe=()=>{}}={}){
+// Feed I/O must not lock the news renderer. Only the image step needs exclusive access.
+export function createPriceRunner({tryEnter,leave,render=renderApprovedPrice,wait=ms=>new Promise(r=>setTimeout(r,ms))}){
+ const pending=new Set();
+ return async function run(kind,{clock=Date.now,observe=()=>{},cancelled=()=>false,...rest}={}){
+  if(!Object.hasOwn(allowed,kind))throw Error('invalid_kind');
+  if(pending.has(kind)){observe(kind,'duplicate_request',null);return null;}
+  pending.add(kind);
+  const started=clock();
+  let held=false;
+  try{
+   const enter=async (expires,asOf)=>{
+    const deadline=Math.min(started+15500,clock()+3500);
+    for(;;){
+     const now=clock();
+     if(cancelled()){observe(kind,'client_disconnected',asOf);return false;}
+     if(expires-now<=20000){observe(kind,'expired_before_render',asOf);return false;}
+     if(now>deadline){observe(kind,'renderer_busy',asOf);return false;}
+     if(tryEnter()){held=true;return true;}
+     if(now===deadline){observe(kind,'renderer_busy',asOf);return false;}
+     await wait(Math.min(75,deadline-now));
+    }
+   };
+   return await render(kind,{...rest,clock,observe,enter});
+  }finally{
+   pending.delete(kind);
+   if(held)leave();
+  }
+ };
+}
+export async function renderApprovedPrice(kind,{fetcher=fetch,clock=Date.now,observe=()=>{},enter}={}){
  if(!Object.hasOwn(allowed,kind))throw Error('invalid_kind');
  const data=await readFeed(allowed[kind],{fetcher,clock,observe});
  if(!data)return null;
  let currency;
  if(kind==='fuel'){currency=await readFeed('currency',{fetcher,clock,observe});if(!currency)return null;}
+ if(enter&&!await enter(Math.min(data.validUntil,currency?.validUntil??Infinity),new Date(data.asOf).toISOString()))return null;
  observe(kind,'render_started',new Date(data.asOf).toISOString());
  let a;
  try{

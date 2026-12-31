@@ -40,3 +40,47 @@ test('a later retry in the same hour is eligible, never the previous hour',()=>{
 test('refuse data whose oldest timestamp differs from the declared one',()=>{
  assert.throws(()=>validate({...fixture,sourceUpdatedAt:new Date(stamp-1000).toISOString()},'currency',stamp),/timestamp-mismatch/);
 });
+
+import {createPriceRunner} from './hasibat-render.mjs';
+test('unpublishable quote never occupies the renderer even if news is busy',async()=>{
+ let calls=0;
+ const run=createPriceRunner({tryEnter(){calls++;return false;},leave(){throw Error('not held');}});
+ const log=[];
+ const fetcher=async()=>Response.json({error:'canonical_source_stale',sourceUpdatedAt:t},{status:503});
+ assert.equal(await run('fx',{clock:()=>stamp,fetcher,observe:(_,s)=>log.push(s)}),null);
+ assert.deepEqual(log,['source_stale']);assert.equal(calls,0);
+});
+test('news can finish during a short wait and releases are balanced after exceptions', async()=>{
+ let n=0,held=0,t0=0,finish=false;
+ const run=createPriceRunner({tryEnter(){n++;if(t0<225)return false;held++;return true},leave(){held--;},
+  wait:async ms=>{t0+=ms},render:async(_,opts)=>{
+   if(!await opts.enter(100000,t))return null;
+   assert.equal(held,1);
+   if(!finish)throw Error('render fault');
+   return 'done';
+  }});
+ await assert.rejects(run('gold',{clock:()=>t0}),/render fault/);
+ assert.equal(held,0);assert.equal(n,4);finish=true;
+ assert.equal(await run('gold',{clock:()=>t0}),'done');
+ assert.equal(held,0);assert.equal(n,5);
+});
+test('never waits beyond the time budget, starts on a short quote or renders after disconnect',async()=>{
+ let now=0,expires=100000;
+ const log=[],opts={observe:(_,s)=>log.push(s),clock:()=>now};
+ const run=createPriceRunner({tryEnter(){return false;},leave(){assert.fail()},wait:async ms=>{now+=ms;},render:async(_,o)=>o.enter(expires,t)});
+ assert.equal(await run('fuel',opts),false);assert.equal(now,3500);
+ expires=now+20000;assert.equal(await run('fx',opts),false);
+ assert.equal(await run('gold',{...opts,cancelled:()=>true}),false);
+ assert.deepEqual(log,['renderer_busy','expired_before_render','client_disconnected']);
+});
+test('deduplicate identical concurrent requests, serialize different cards',async()=>{
+ let held=false,maxActive=0,active=0,resolve,ready;
+ const started=new Promise(r=>ready=r);
+ const wait=new Promise(r=>resolve=r);
+ const run=createPriceRunner({tryEnter(){if(held)return false;held=true;return true;},leave(){assert(held);active--;held=false;},
+  render:async(k,o)=>{if(!await o.enter(Date.now()+80000,t))return null;active++;maxActive=Math.max(maxActive,active);
+   if(k==='gold'){ready();await wait;}return k;}});
+ const gold=run('gold');await started;
+ assert.equal(await run('gold'),null);const fuel=run('fuel');resolve();
+ assert.deepEqual(await Promise.all([gold,fuel]),['gold','fuel']);assert.equal(maxActive,1);assert.equal(active,0);
+});
