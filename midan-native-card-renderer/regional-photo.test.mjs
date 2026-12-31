@@ -62,3 +62,17 @@ test('independent gallery family selects three formats and accepts only image da
  const x={source:'alkhabour',title:'عنوان الخبر'};
  assert.deepEqual(await compose(x,photo),await compose({...x,cardRole:'cover'},photo));
 });
+
+test('dispatch portrait uses the source studio and never replaces an album member with text',async()=>{
+ const {dispatchCard}=await import('./regional-photo.mjs');
+ const item={title:'ميدان الخبر',fullText:'ميدان الخبر',total:2,position:0};
+ const src=await sharp({create:{width:800,height:450,channels:3,background:'#bababa'}}).jpeg().toBuffer();
+ for(const position of [0,1]){
+  const {jpg,mode}=await dispatchCard({...item,position},src,'alkhabour');
+  const {width,height}=await sharp(jpg).metadata();
+  assert.equal(mode,position?'identity':'cover');assert.equal(width,1080);assert.equal(height,1350);
+ }
+ const uncertain=await sharp({create:{width:700,height:700,channels:3,background:'#eee'}}).jpeg().toBuffer();
+ await assert.rejects(dispatchCard(item,uncertain,'alkhabour'),/layout/);
+ await assert.rejects(dispatchCard(item,src,'alekhbariahsy'),/studio_input/);
+});

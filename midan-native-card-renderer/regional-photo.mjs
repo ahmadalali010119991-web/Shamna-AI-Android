@@ -83,26 +83,30 @@ export async function cropBox(source,bytes){
  if(box.height<h*.34)throw Error('small');
  return box;
 }
-export async function compose(x,bytes){
+export async function compose(x,bytes,portrait=false){
  const box=await cropBox(x.source,bytes);
  const {statement:isStatement,corner,...rect}=box;
  const crop=await sharp(bytes).extract(rect).png().toBuffer();
- if(x.cardRole==='identity')return renderGalleryPhoto(crop,corner);
+ if(x.cardRole==='identity')return renderGalleryPhoto(crop,corner,portrait);
  if(isStatement)return statement(x,crop);
- const w=1126,h=535;
+ const extra=portrait?314:0,w=1126,h=535+extra;
  const background=await sharp(crop).resize(w,h).blur(34).modulate({brightness:.54}).png().toBuffer();
  const fg=await sharp(crop).resize(w,h,{fit:'inside'}).png().toBuffer();
- const c=createCanvas(1254,1254),g=c.getContext('2d');
- g.drawImage(await loadImage(await frame()),0,0);
+ const c=createCanvas(1254,1254+extra),g=c.getContext('2d'),base=await loadImage(await frame());
+ if(extra){
+  g.drawImage(base,0,0,1254,201,0,0,1254,201);
+  g.drawImage(base,0,201,1254,535,0,201,1254,h);
+  g.drawImage(base,0,736,1254,518,0,736+extra,1254,518);
+ }else g.drawImage(base,0,0);
  g.drawImage(await loadImage(background),64,201);
  const img=await loadImage(fg);
- g.drawImage(img,Math.round(627-img.width/2),Math.round(468-img.height/2));
- if(corner==='institution'){g.fillStyle='#203765';g.fillRect(Math.round(627+img.width*.465),Math.round(468-img.height/2),Math.ceil(img.width*.036),Math.ceil(img.height*.18))}
+ g.drawImage(img,Math.round(627-img.width/2),Math.round(468+extra/2-img.height/2));
+ if(corner==='institution'){g.fillStyle='#203765';g.fillRect(Math.round(627+img.width*.465),Math.round(468+extra/2-img.height/2),Math.ceil(img.width*.036),Math.ceil(img.height*.18))}
  if(corner==="nh"){
-  const x0=Math.round(627-img.width/2),y0=Math.round(468-img.height/2);g.fillStyle="#061c35";g.beginPath();g.moveTo(x0,y0+img.height*.31);g.lineTo(x0+img.width*.066,y0+img.height);g.lineTo(x0,y0+img.height);g.fill();
+  const x0=Math.round(627-img.width/2),y0=Math.round(468+extra/2-img.height/2);g.fillStyle="#061c35";g.beginPath();g.moveTo(x0,y0+img.height*.31);g.lineTo(x0+img.width*.066,y0+img.height);g.lineTo(x0,y0+img.height);g.fill();
  }
  if(corner==="kh"||corner==="nh"){
-  const x0=Math.round(627-img.width/2),y0=Math.round(468-img.height/2);
+  const x0=Math.round(627-img.width/2),y0=Math.round(468+extra/2-img.height/2);
   const nx=(corner==='kh'?.635:.797),ny=(corner==='kh'?.171:.18);
   const x1=x0+img.width,y1=y0+Math.ceil(ny*img.height),x2=x0+Math.floor(nx*img.width);
   g.fillStyle='#061c35';g.fillRect(x2,y0,x1-x2,y1-y0);
@@ -111,6 +115,7 @@ export async function compose(x,bytes){
   g.font='bold 25px "Midan Plex Arabic","Noto Sans Arabic"';g.fillText('ميدان الخبر',(x1+x2)/2,(y0+y1)/2-3,x1-x2-8);
  }
  g.direction='rtl';g.textAlign='center';g.textBaseline='middle';
+ if(extra)g.translate(0,extra);
  g.fillStyle='#ffce61';g.font='bold 34px "Midan Plex Arabic","Noto Sans Arabic"';
  g.fillText('ميدان الخبر',627,1050);
  let layout;
@@ -198,4 +203,20 @@ export async function regionalCard(input,attempt=fetchPhoto){
   }
   return {bytes:await sharp(image).jpeg({quality:94,chromaSubsampling:'4:4:4'}).toBuffer(),mode};
  }
+}
+
+export async function dispatchCard(i,bytes,source){
+ if(!sources.includes(source)||!Number.isInteger(i.position)||i.position<0||i.position>=i.total||i.total>30||!i.title?.trim()||i.title.length>170)throw Error('studio_input');
+ const x={source,title:i.title.trim(),body:i.fullText?.trim()||i.title,cardRole:i.position?'identity':i.total>1?'cover':undefined};
+ let image,mode=x.cardRole||'photo';
+ try{image=await compose(x,bytes,true);}
+ catch(e){
+  if(x.cardRole||!['layout','unsupported','small','overflow'].includes(e?.message))throw e;
+  const {card,kind}=require('./text-cards.cjs');
+  mode=kind(x);
+  try{image=await card(x,mode)}catch(err){if(err.message!=='overflow')throw err;mode='News';image=await card({...x,body:x.title},mode)}
+ }
+ const jpg=await sharp(image).resize(1080,1350,{fit:'contain',background:'#061c35'}).jpeg({quality:93,chromaSubsampling:'4:4:4'}).toBuffer();
+ if(jpg.length<10000||jpg.length>1350000)throw Error('studio_size');
+ return {jpg,mode};
 }

@@ -102,8 +102,14 @@ function validate(data){
  const bytes=Buffer.from(p.base64,'base64');if(!bytes.length||bytes.length>MAX_BYTES||sha(bytes)!==p.sha256)throw Error('photo_integrity');
  return {i,bytes};
 }
-async function render(data){
+async function render(data,studio){
  const {i,bytes}=validate(data);await initialize();
+ if(studio){
+  const {dispatchCard}=await import('./regional-photo.mjs');
+  const {jpg,mode}=await dispatchCard(i,bytes,studio);
+  console.info(JSON.stringify({event:'dispatch_studio_rendered',mode,position:i.position}));
+  return {jpg,hash:sha(jpg)};
+ }
  const photo=await decodeImage(bytes);
  const t=createTemplate({document:{createElement(tag){if(tag!=='canvas')throw Error('unexpected_element');return createCanvas();},fonts:{add(){}}},FontFace:class{async load(){return this}},image:p=>p==='local:photo'?Promise.resolve(photo):loadAsset(p)});
  const r=await t.render({...i,photo:'local:photo'}),main=i.position===0;
@@ -189,7 +195,9 @@ const server=http.createServer(async(req,res)=>{
  if(!/^application\/json(?:;|$)/i.test(String(req.headers['content-type']||'')))return reply(res,415,{error:'content_type'});
  if(!ready)return reply(res,503,{error:'renderer_initializing'});
  if(busy||busyRates){res.setHeader('Retry-After','3');return reply(res,503,{error:'renderer_busy'});}
- busy=true;try{const {jpg,hash}=await render(await read(req));res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':jpg.length,'X-Card-SHA256':hash,'X-Card-Engine':'skia-cpu','Cache-Control':'no-store'});res.end(jpg);}
+ const studio=req.headers['x-midan-studio']||'';
+ if(studio&&(!authenticated(req)||!['alkhabour','euphrats-post','nahermedia'].includes(studio)))return reply(res,400,{error:'invalid_studio'});
+ busy=true;try{const {jpg,hash}=await render(await read(req),studio);res.writeHead(200,{'Content-Type':'image/jpeg','Content-Length':jpg.length,'X-Card-SHA256':hash,'X-Card-Engine':studio?'midan-dispatch-v1':'skia-cpu','Cache-Control':'no-store'});res.end(jpg);}
  catch(e){const m=String(e?.message||'');reply(res,503,{error:/^[a-z0-9_]{1,70}$/.test(m)?m:'render_failed'});}finally{busy=false;}
 });
 async function startupTest(){
