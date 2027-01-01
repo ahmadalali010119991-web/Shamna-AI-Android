@@ -1,14 +1,70 @@
 {
   "pagesScanned": 3,
   "approved": 8,
-  "rejected": 16,
+  "rejected": 22,
   "reasons": {
-    "insufficient_news_evidence": 14,
-    "very_short": 2
+    "insufficient_news_evidence": 19,
+    "very_short": 3
   },
   "excludedUrls": [
     {
-      "url": "https://t.me/suhebb0/50285",
+      "url": "https://t.me/suhebb0/50299",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50300",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50301",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50302",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50303",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50306",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50307",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50309",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50310",
+      "reason": "very_short"
+    },
+    {
+      "url": "https://t.me/suhebb0/50311",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50312",
+      "reason": "very_short"
+    },
+    {
+      "url": "https://t.me/suhebb0/50313",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50314",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50315",
+      "reason": "insufficient_news_evidence"
+    },
+    {
+      "url": "https://t.me/suhebb0/50317",
       "reason": "insufficient_news_evidence"
     },
     {
@@ -37,38 +93,6 @@
     },
     {
       "url": "https://t.me/suhebb0/50297",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50299",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50300",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50301",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50302",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50303",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50281",
-      "reason": "very_short"
-    },
-    {
-      "url": "https://t.me/suhebb0/50283",
-      "reason": "insufficient_news_evidence"
-    },
-    {
-      "url": "https://t.me/suhebb0/50284",
       "reason": "insufficient_news_evidence"
     }
   ]
