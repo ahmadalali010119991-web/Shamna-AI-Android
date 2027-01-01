@@ -174,7 +174,9 @@ async function statement(x,crop){
  g.fillStyle=gold;g.font='bold 172px Georgia,serif';g.fillText('“',1142,292);
  g.fillRect(635,278,418,2);
  g.direction='rtl';g.textAlign='right';g.fillStyle='#fff';
- const body=x.body?.trim()&&x.body!==x.title?x.body:x.title;
+ const copy=x.body?.trim()||x.title;
+ const tail=copy.startsWith(x.title)?copy.slice(x.title.length):'';
+ const body=/^\s*[:：\n]/u.test(tail)?tail.replace(/^[\s:：]+/u,'')||x.title:copy;
  const hasCredit=body!==x.title;
  const limit=hasCredit?827:1040;
  const a=fitBlock(g,body,568,limit,54,32);
@@ -187,9 +189,26 @@ async function statement(x,crop){
  }
  return sharp(await c.encode('png')).jpeg({quality:93,chromaSubsampling:'4:4:4'}).toBuffer();
 }
+// Compare complete words without changing the saved article or its social caption.
+// Ignore display-only hashtag markers, hashtag word separators and line wrapping.
+// Keep all other punctuation and every number. Preserve the original suffix verbatim.
+export function studioBody(title,body){
+ if(!title||!body||body.startsWith(title))return body;
+ const parts=s=>s.replace(/(^|[\s،(])#(\p{Script=Arabic}[\p{L}\p{N}\p{M}_]*)/gu,
+    (_,sep,tag)=>sep+' '+tag.replaceAll('_',' ')).matchAll(/[\p{L}\p{M}\p{N}_]+|[^\s]/gu);
+ let end=0;
+ const actual=parts(body);
+ for(const [key] of parts(title)){
+  const token=actual.next().value;
+  if(!token||key!==token[0])return body;
+  end=token.index+token[0].length;
+ }
+ return end?title+body.slice(end):body;
+}
 export async function regionalCard(input,attempt=fetchPhoto){
  if(!valid(input))throw Error('invalid');
  const x={...input,body:typeof input.body==='string'&&input.body.trim()&&input.body.length<=5000?input.body:input.title};
+ x.body=studioBody(x.title,x.body);
  try{return {bytes:await attempt(x),mode:x.cardRole==='identity'?'album-identity':x.cardRole==='cover'?'album-cover':'photo'}}catch(e){
   // Never substitute a title-only card for an album member.
   if(x.cardRole)throw e;
@@ -208,6 +227,7 @@ export async function regionalCard(input,attempt=fetchPhoto){
 export async function dispatchCard(i,bytes,source){
  if(!sources.includes(source)||!Number.isInteger(i.position)||i.position<0||i.position>=i.total||i.total>30||!i.title?.trim()||i.title.length>170)throw Error('studio_input');
  const x={source,title:i.title.trim(),body:i.fullText?.trim()||i.title,cardRole:i.position?'identity':i.total>1?'cover':undefined};
+ x.body=studioBody(x.title,x.body);
  let image,mode=x.cardRole||'photo';
  try{image=await compose(x,bytes,true);}
  catch(e){

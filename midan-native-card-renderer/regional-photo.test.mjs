@@ -76,3 +76,20 @@ test('dispatch portrait uses the source studio and never replaces an album membe
  await assert.rejects(dispatchCard(item,uncertain,'alkhabour'),/layout/);
  await assert.rejects(dispatchCard(item,src,'alekhbariahsy'),/studio_input/);
 });
+
+test('one visible lead despite tags and line wrapping, without losing any details',async()=>{
+ const {studioBody}=await import('./regional-photo.mjs');
+ const title='سوريا: الرئيس يُصدر مرسوماً بإعفاء الجرارات الزراعية والحصادات';
+ const input='#سوريا:\nالرئيس يُصدر مرسوماً بإعفاء الجرارات الزراعية والحصادات';
+ assert.equal(studioBody(title,input),title);
+ const tail='، ونشر التفاصيل.\n#حلب ١٢:٣٠';
+ assert.equal(studioBody(title,input+tail),title+tail);
+ assert.equal(studioBody('دير الزور اليوم','#دير_الزور  اليوم'),'دير الزور اليوم');
+ assert.equal(studioBody('عاجل | دمشق','#عاجل  | #دمشق\nتفاصيل'),'عاجل | دمشق\nتفاصيل');
+ assert.equal(studioBody('دمشق 10','#دمشق 100'),'#دمشق 100');
+ assert.equal(studioBody('سوريا: الرئيس يعلن','#سوريا:\nالرئيس ينفي'),'#سوريا:\nالرئيس ينفي');
+ assert.equal(studioBody('سوريا: الرئيس','#سوريا: الرئاسة'),'#سوريا: الرئاسة');
+ assert.equal(studioBody('رئيس الحكومة','أعلن رئيس الحكومة'),'أعلن رئيس الحكومة');
+ assert.equal(studioBody('التكلفة 3.2','التكلفة 3.3'),'التكلفة 3.3');
+ assert.equal(studioBody('القرار 5','القرار #5'),'القرار #5');
+});
